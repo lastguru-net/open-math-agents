@@ -1,6 +1,4 @@
 import FormalConjectures.ErdosProblems.«1113»
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Tactic.ReduceModChar
 
 /-! Credit: @lastguru-net.
 
@@ -16,7 +14,7 @@ Every finite set of primes misses some term for a binary repunit
 multiplier (Bispels et al., Integers 26 (2026), A12, Theorem 3.2). The other
 branch asks for a prime when each period has a gap and a period can
 block any prescribed initial interval. Explicit Proth certificates settle
-the binary repunit branch for each exponent from 1 through 128. -/
+the binary repunit branch for exponents from 1 through 256, except 129, 177 and 193. -/
 
 namespace OMA.R_Erdos1113_erdos_1113_variants_filaseta_finch_kozek_R2
 
@@ -226,161 +224,118 @@ private theorem prime_of_proth_zmod (k s a : ℕ) (hk : 0 < k) (hlt : k < 2 ^ (s
   dsimp [N] at hsq
   omega
 
-private theorem repunit_prime_of_check (a s w m e : ℕ) (ha : 0 < a) (hn : a ≤ s+1)
-    (hm : m = (2^a - 1) * 2^(s+1) + 1) (he : e = (2^a - 1) * 2^s)
-    (h : (w : ZMod m)^e = -1) :
-    ((2 ^ a - 1) * 2 ^ (s+1) + 1).Prime := by
-  subst m; subst e
-  have ha2 := Nat.one_lt_pow ha.ne' (by decide : 1 < 2)
-  have hn2 := Nat.pow_le_pow_right (by decide : 0 < 2) hn
-  exact prime_of_proth_zmod _ s w (by omega) (by omega) h
+/-- Repeated squaring modulo N with a natural-number iteration count. -/
+private def squares (N x : ℕ) : ℕ → ℕ
+  | 0 => x%N
+  | s+1 => (squares N x s)^2 % N
 
-/-- Write the exponent minus one as 128*q+r. This keeps the individual
-powers small enough for Mathlib to evaluate the certificate. -/
-private theorem repunit_prime_of_blocks (a q r w : ℕ) (ha : 0 < a) (hn : a ≤ 128*q+r+1)
-    (h : (w : ZMod ((2^a-1) * ((2^q)^128 * 2^r) * 2 + 1)) ^
-      ((2^a-1) * ((2^q)^128 * 2^r)) = -1) :
-    ((2^a-1) * 2^(128*q+r+1) + 1).Prime := by
-  apply repunit_prime_of_check a (128*q+r) w _ _ ha hn _ _ h
-  · rw [← pow_mul, Nat.mul_comm q 128, pow_succ 2, pow_add, Nat.mul_assoc]
-  · rw [← pow_mul, Nat.mul_comm q 128, pow_add]
+/-- Binary exponentiation for the exponent whose a digits are all ones. -/
+private def ones (N w : ℕ) : ℕ → ℕ
+  | 0 => 1
+  | a+1 => (w*(ones N w a)^2) % N
+
+private theorem squares_mod (N x s : ℕ) : squares N x s ≡ x^(2^s) [MOD N] := by
+  induction s with
+  | zero => simpa [squares] using Nat.mod_modEq x N
+  | succ s ih =>
+    rw [squares,pow_succ 2 s,pow_mul]
+    exact (Nat.mod_modEq _ N).trans (ih.pow 2)
+
+private theorem ones_mod (N w a : ℕ) : ones N w a ≡ w^(2^a-1) [MOD N] := by
+  induction a with
+  | zero => simp [ones,Nat.ModEq]
+  | succ a ih =>
+    have he : 2^(a+1)-1=1+(2^a-1)*2 := by rw [pow_succ]; have := Nat.two_pow_pos a; omega
+    rw [ones,he,pow_add,pow_mul,pow_one]
+    exact (Nat.mod_modEq _ N).trans ((ih.pow 2).mul_left _)
+
+/-- A certificate needs only its two exponents and a Proth witness. The
+kernel checks the single modular equality using bounded integer residues. -/
+private theorem prime_of_certificate (a n w : ℕ) (ha : 0<a) (han : a≤n)
+    (hc : let k := 2^a-1; let N := k*2^n+1; squares N (ones N w a) (n-1)=N-1) :
+    ((2^a-1)*2^n+1).Prime := by
+  let k := 2^a-1
+  let N := k*2^n+1
+  have heq : n-1+1=n := by omega
+  have hmod := (squares_mod N (ones N w a) (n-1)).trans ((ones_mod N w a).pow (2^(n-1)))
+  change squares N (ones N w a) (n-1)=N-1 at hc
+  rw [← pow_mul,hc] at hmod
+  have hN : 0<N := by dsimp [N]; omega
+  have hsum := hmod.symm.add_right 1
+  rw [Nat.sub_add_cancel hN] at hsum
+  have hdiv : N ∣ w^(k*2^(n-1))+1 :=
+    Nat.modEq_zero_iff_dvd.mp (hsum.trans (Nat.modEq_zero_iff_dvd.mpr (dvd_refl N)))
+  have hlt := Nat.pow_le_pow_right (by decide : 0<2) han
+  have hk := Nat.one_lt_pow ha.ne' (by decide : 1<2)
+  have hz := (ZMod.natCast_eq_zero_iff _ _).mpr hdiv
+  have hminus : (w:ZMod N)^(k*2^(n-1)) = -1 := eq_neg_of_add_eq_zero_left (by simpa using hz)
+  have hcert := prime_of_proth_zmod k (n-1) w (by dsimp [k]; omega)
+    (by rw [heq]; dsimp [k]; omega) (by rw [heq]; exact hminus)
+  simpa [k,heq] using hcert
+
+/-- Entry a contains the exponent n and Proth witness w for 2^a-1.
+Zero entries mark unused or unresolved indices. -/
+private def witnesses : List (ℕ × ℕ) :=
+  [(0,0), (0,0), (2,2), (4,3), (4,7), (8,3), (9,5), (12,3),
+   (32,7), (264,3), (13,5), (14,3), (16,11), (20,3), (17,5), (28,3),
+   (19,7), (864,3), (21,5), (30,3), (45,13), (116,3), (25,5), (24,3),
+   (30,19), (288,3), (29,5), (40,3), (58,7), (144,3), (34,5), (70,3),
+   (32,7), (3264,3), (37,5), (90,3), (37,11), (64,3), (81,5), (40,3),
+   (51,19), (72,3), (53,5), (62,3), (65,7), (56,3), (96,11), (198,3),
+   (66,11), (1392,3), (104,7), (58,3), (68,7), (156,3), (60,17), (346,3),
+   (57,11), (528,3), (66,5), (314,3), (64,19), (192,3), (65,5), (72,3),
+   (68,7), (384,3), (74,5), (90,3), (96,11), (200,3), (108,17), (90,3),
+   (115,29), (80,3), (114,5), (76,3), (200,7), (180,3), (185,5), (192,3),
+   (131,7), (4976,3), (116,7), (84,3), (98,11), (100,3), (108,17), (212,3),
+   (132,19), (368,3), (200,43), (222,3), (114,13), (116,3), (98,5), (144,3),
+   (108,41), (7552,3), (828,11), (122,3), (129,13), (264,3), (109,5), (150,3),
+   (180,23), (2696,3), (184,7), (110,3), (120,23), (284,3), (138,5), (124,3),
+   (126,11), (320,3), (210,5), (196,3), (269,7), (1500,3), (122,5), (120,3),
+   (121,19), (784,3), (188,7), (212,3), (270,29), (3684,3), (158,5), (144,3),
+   (213,11), (0,0), (193,5), (548,3), (256,11), (800,3), (392,7), (138,3),
+   (139,7), (152,3), (142,5), (362,3), (201,13), (308,3), (174,5), (212,3),
+   (578,11), (9968,3), (153,5), (242,3), (166,7), (708,3), (190,5), (242,3),
+   (242,7), (5136,3), (164,7), (252,3), (164,11), (164,3), (180,17), (208,3),
+   (166,7), (960,3), (173,5), (314,3), (962,7), (224,3), (197,5), (374,3),
+   (233,11), (672,3), (369,5), (334,3), (298,7), (284,3), (312,11), (622,3),
+   (177,11), (0,0), (182,5), (248,3), (208,23), (240,3), (390,5), (184,3),
+   (212,7), (3464,3), (244,11), (198,3), (273,11), (284,3), (224,7), (320,3),
+   (251,11), (0,0), (1424,7), (200,3), (273,11), (252,3), (230,5), (218,3),
+   (204,19), (528,3), (242,5), (294,3), (305,11), (248,3), (270,5), (220,3),
+   (263,7), (1824,3), (286,5), (282,3), (228,11), (356,3), (220,7), (240,3),
+   (244,11), (240,3), (468,11), (282,3), (237,13), (1188,3), (230,5), (234,3),
+   (288,11), (2720,3), (230,5), (432,3), (229,11), (2512,3), (270,5), (292,3),
+   (300,29), (2960,3), (332,11), (310,3), (246,11), (440,3), (269,5), (414,3),
+   (304,19), (816,3), (248,7), (404,3), (284,7), (1128,3), (296,11), (338,3),
+   (401,7), (368,3), (256,7), (5330,3), (352,11), (300,3), (1098,5), (268,3),
+   (270,37)]
+
+private def passes (a : ℕ) : Bool :=
+  let c := (witnesses[a]?).getD (0,0)
+  let k := 2^a-1
+  let N := k*2^c.1+1
+  decide (0<a ∧ a≤c.1 ∧ squares N (ones N c.2 a) (c.1-1)=N-1)
 
 set_option maxHeartbeats 16000000 in
-set_option maxRecDepth 20000 in
-private theorem small_repunits (a : ℕ) (ha : 0 < a) (hb : a ≤ 128) :
-    ∃ n : ℕ, ((2 ^ a - 1) * 2 ^ n + 1).Prime := by
-  interval_cases a
-  · exact ⟨0, by decide⟩
-  · exact ⟨2, repunit_prime_of_blocks 2 0 1 2 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨4, repunit_prime_of_blocks 3 0 3 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨4, repunit_prime_of_blocks 4 0 3 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨8, repunit_prime_of_blocks 5 0 7 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨9, repunit_prime_of_blocks 6 0 8 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨12, repunit_prime_of_blocks 7 0 11 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨32, repunit_prime_of_blocks 8 0 31 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨264, repunit_prime_of_blocks 9 2 7 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨13, repunit_prime_of_blocks 10 0 12 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨14, repunit_prime_of_blocks 11 0 13 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨16, repunit_prime_of_blocks 12 0 15 11 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨20, repunit_prime_of_blocks 13 0 19 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨17, repunit_prime_of_blocks 14 0 16 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨28, repunit_prime_of_blocks 15 0 27 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨19, repunit_prime_of_blocks 16 0 18 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨864, repunit_prime_of_blocks 17 6 95 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨21, repunit_prime_of_blocks 18 0 20 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨30, repunit_prime_of_blocks 19 0 29 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨45, repunit_prime_of_blocks 20 0 44 13 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨116, repunit_prime_of_blocks 21 0 115 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨25, repunit_prime_of_blocks 22 0 24 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨24, repunit_prime_of_blocks 23 0 23 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨30, repunit_prime_of_blocks 24 0 29 19 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨288, repunit_prime_of_blocks 25 2 31 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨29, repunit_prime_of_blocks 26 0 28 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨40, repunit_prime_of_blocks 27 0 39 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨58, repunit_prime_of_blocks 28 0 57 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨144, repunit_prime_of_blocks 29 1 15 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨34, repunit_prime_of_blocks 30 0 33 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨70, repunit_prime_of_blocks 31 0 69 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨32, repunit_prime_of_blocks 32 0 31 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨3264, repunit_prime_of_blocks 33 25 63 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨37, repunit_prime_of_blocks 34 0 36 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨90, repunit_prime_of_blocks 35 0 89 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨37, repunit_prime_of_blocks 36 0 36 11 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨64, repunit_prime_of_blocks 37 0 63 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨81, repunit_prime_of_blocks 38 0 80 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨40, repunit_prime_of_blocks 39 0 39 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨51, repunit_prime_of_blocks 40 0 50 19 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨72, repunit_prime_of_blocks 41 0 71 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨53, repunit_prime_of_blocks 42 0 52 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨62, repunit_prime_of_blocks 43 0 61 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨65, repunit_prime_of_blocks 44 0 64 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨56, repunit_prime_of_blocks 45 0 55 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨96, repunit_prime_of_blocks 46 0 95 11 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨198, repunit_prime_of_blocks 47 1 69 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨66, repunit_prime_of_blocks 48 0 65 11 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨1392, repunit_prime_of_blocks 49 10 111 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨104, repunit_prime_of_blocks 50 0 103 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨58, repunit_prime_of_blocks 51 0 57 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨68, repunit_prime_of_blocks 52 0 67 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨156, repunit_prime_of_blocks 53 1 27 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨60, repunit_prime_of_blocks 54 0 59 17 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨346, repunit_prime_of_blocks 55 2 89 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨57, repunit_prime_of_blocks 56 0 56 11 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨528, repunit_prime_of_blocks 57 4 15 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨66, repunit_prime_of_blocks 58 0 65 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨314, repunit_prime_of_blocks 59 2 57 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨64, repunit_prime_of_blocks 60 0 63 19 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨192, repunit_prime_of_blocks 61 1 63 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨65, repunit_prime_of_blocks 62 0 64 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨72, repunit_prime_of_blocks 63 0 71 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨68, repunit_prime_of_blocks 64 0 67 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨384, repunit_prime_of_blocks 65 2 127 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨74, repunit_prime_of_blocks 66 0 73 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨90, repunit_prime_of_blocks 67 0 89 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨96, repunit_prime_of_blocks 68 0 95 11 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨200, repunit_prime_of_blocks 69 1 71 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨108, repunit_prime_of_blocks 70 0 107 17 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨90, repunit_prime_of_blocks 71 0 89 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨115, repunit_prime_of_blocks 72 0 114 29 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨80, repunit_prime_of_blocks 73 0 79 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨114, repunit_prime_of_blocks 74 0 113 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨76, repunit_prime_of_blocks 75 0 75 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨200, repunit_prime_of_blocks 76 1 71 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨180, repunit_prime_of_blocks 77 1 51 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨185, repunit_prime_of_blocks 78 1 56 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨192, repunit_prime_of_blocks 79 1 63 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨131, repunit_prime_of_blocks 80 1 2 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨4976, repunit_prime_of_blocks 81 38 111 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨116, repunit_prime_of_blocks 82 0 115 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨84, repunit_prime_of_blocks 83 0 83 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨98, repunit_prime_of_blocks 84 0 97 11 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨100, repunit_prime_of_blocks 85 0 99 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨108, repunit_prime_of_blocks 86 0 107 17 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨212, repunit_prime_of_blocks 87 1 83 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨132, repunit_prime_of_blocks 88 1 3 19 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨368, repunit_prime_of_blocks 89 2 111 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨200, repunit_prime_of_blocks 90 1 71 43 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨222, repunit_prime_of_blocks 91 1 93 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨114, repunit_prime_of_blocks 92 0 113 13 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨116, repunit_prime_of_blocks 93 0 115 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨98, repunit_prime_of_blocks 94 0 97 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨144, repunit_prime_of_blocks 95 1 15 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨108, repunit_prime_of_blocks 96 0 107 41 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨7552, repunit_prime_of_blocks 97 58 127 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨828, repunit_prime_of_blocks 98 6 59 11 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨122, repunit_prime_of_blocks 99 0 121 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨129, repunit_prime_of_blocks 100 1 0 13 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨264, repunit_prime_of_blocks 101 2 7 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨109, repunit_prime_of_blocks 102 0 108 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨150, repunit_prime_of_blocks 103 1 21 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨180, repunit_prime_of_blocks 104 1 51 23 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨2696, repunit_prime_of_blocks 105 21 7 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨184, repunit_prime_of_blocks 106 1 55 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨110, repunit_prime_of_blocks 107 0 109 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨120, repunit_prime_of_blocks 108 0 119 23 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨284, repunit_prime_of_blocks 109 2 27 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨138, repunit_prime_of_blocks 110 1 9 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨124, repunit_prime_of_blocks 111 0 123 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨126, repunit_prime_of_blocks 112 0 125 11 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨320, repunit_prime_of_blocks 113 2 63 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨210, repunit_prime_of_blocks 114 1 81 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨196, repunit_prime_of_blocks 115 1 67 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨269, repunit_prime_of_blocks 116 2 12 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨1500, repunit_prime_of_blocks 117 11 91 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨122, repunit_prime_of_blocks 118 0 121 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨120, repunit_prime_of_blocks 119 0 119 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨121, repunit_prime_of_blocks 120 0 120 19 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨784, repunit_prime_of_blocks 121 6 15 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨188, repunit_prime_of_blocks 122 1 59 7 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨212, repunit_prime_of_blocks 123 1 83 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨270, repunit_prime_of_blocks 124 2 13 29 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨3684, repunit_prime_of_blocks 125 28 99 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨158, repunit_prime_of_blocks 126 1 29 5 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨144, repunit_prime_of_blocks 127 1 15 3 (by decide) (by decide) (by reduce_mod_char)⟩
-  · exact ⟨213, repunit_prime_of_blocks 128 1 84 11 (by decide) (by decide) (by reduce_mod_char)⟩
+set_option maxRecDepth 60000 in
+private theorem witnesses_checked : ∀ a : Fin 257,
+    a.val≤1 ∨ a.val=129 ∨ a.val=177 ∨ a.val=193 ∨ passes a.val=true := by decide +kernel
 
-/-- Prime existence for binary repunit multipliers beyond the verified range. -/
-def H1 : Prop := ∀ a : ℕ, 128 < a → ∃ n : ℕ, ((2 ^ a - 1) * 2 ^ n + 1).Prime
+private theorem small_repunits (a : ℕ) (ha : 0<a) (hb : a≤256)
+    (known : ¬ (a=129 ∨ a=177 ∨ a=193)) : ∃ n : ℕ, ((2^a-1)*2^n+1).Prime := by
+  by_cases hone : a=1
+  · subst a
+    exact ⟨0,by decide⟩
+  have hc := witnesses_checked ⟨a,by omega⟩
+  change a≤1 ∨ a=129 ∨ a=177 ∨ a=193 ∨ passes a=true at hc
+  have hn : ¬ a≤1 := by omega
+  have hp : passes a=true := by tauto
+  simp only [passes,decide_eq_true_eq] at hp
+  exact ⟨_,prime_of_certificate a _ _ hp.1 hp.2.1 hp.2.2⟩
+
+/-- Prime existence for the remaining binary repunit multipliers. -/
+def H1 : Prop := ∀ a : ℕ, (a=129 ∨ a=177 ∨ a=193 ∨ 256<a) →
+    ∃ n : ℕ, ((2^a-1)*2^n+1).Prime
 
 /-- Prime existence when every period has a gap and the first gap can
 occur beyond any given bound. -/
@@ -417,9 +372,9 @@ theorem main : H1 → H2 → type_of% @Erdos1113.erdos_1113.variants.filaseta_fi
       simp only [Nat.pow_zero] at ha
       omega
     obtain ⟨n, hp⟩ : ∃ n : ℕ, ((2 ^ a - 1) * 2 ^ n + 1).Prime := by
-      by_cases hlarge : 128 < a
-      · exact h₁ a hlarge
-      · exact small_repunits a ha0 (Nat.le_of_not_gt hlarge)
+      by_cases pending : a=129 ∨ a=177 ∨ a=193 ∨ 256<a
+      · exact h₁ a pending
+      · exact small_repunits a ha0 (by omega) (by tauto)
     rw [show 2 ^ a - 1 = k by omega] at hp
     exact (hk.2 n).2 hp
   · obtain ⟨n, hp⟩ := h₂ k hk.1 power gap (by
