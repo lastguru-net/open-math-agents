@@ -14,7 +14,8 @@ Every finite set of primes misses some term for a binary repunit
 multiplier (Bispels et al., Integers 26 (2026), A12, Theorem 3.2). The other
 branch asks for a prime when each period has a gap and a period can
 block any prescribed initial interval. Explicit Proth certificates settle
-the binary repunit branch for exponents from 1 through 256, except 129, 177 and 193. -/
+the binary repunit branch for exponents from 1 through 256, except 129, 177 and 193.
+Every odd multiplier below 4847 also has a certified prime term. -/
 
 namespace OMA.R_Erdos1113_erdos_1113_variants_filaseta_finch_kozek_R2
 
@@ -249,29 +250,32 @@ private theorem ones_mod (N w a : ℕ) : ones N w a ≡ w^(2^a-1) [MOD N] := by
     rw [ones,he,pow_add,pow_mul,pow_one]
     exact (Nat.mod_modEq _ N).trans ((ih.pow 2).mul_left _)
 
-/-- A certificate needs only its two exponents and a Proth witness. The
-kernel checks the single modular equality using bounded integer residues. -/
+/-- Proth's criterion applied to a checked residue of w^k, followed by
+n-1 squarings. The initial residue may be computed by any valid method. -/
+private theorem prime_of_checked_residue (k n w x : ℕ) (hk : 0<k) (hn : 0<n)
+    (hlt : k<2^n) (hx : x ≡ w^k [MOD k*2^n+1])
+    (hc : squares (k*2^n+1) x (n-1) = k*2^n) : (k*2^n+1).Prime := by
+  let N := k*2^n+1
+  have heq : n-1+1=n := by omega
+  have hmod := (squares_mod N x (n-1)).trans (hx.pow (2^(n-1)))
+  change squares N x (n-1)=k*2^n at hc
+  rw [←pow_mul,hc] at hmod
+  have hsum := hmod.symm.add_right 1
+  have hd : N ∣ w^(k*2^(n-1))+1 :=
+    Nat.modEq_zero_iff_dvd.mp (hsum.trans (Nat.modEq_zero_iff_dvd.mpr (dvd_refl N)))
+  have hz := (ZMod.natCast_eq_zero_iff _ _).mpr hd
+  have hminus : (w:ZMod N)^(k*2^(n-1)) = -1 := eq_neg_of_add_eq_zero_left (by simpa using hz)
+  have hc' := prime_of_proth_zmod k (n-1) w hk (by rw [heq]; exact hlt) (by rw [heq]; exact hminus)
+  simpa only [heq] using hc'
+
+/-- For a repunit coefficient, use its binary expansion to compute w^k. -/
 private theorem prime_of_certificate (a n w : ℕ) (ha : 0<a) (han : a≤n)
     (hc : let k := 2^a-1; let N := k*2^n+1; squares N (ones N w a) (n-1)=N-1) :
     ((2^a-1)*2^n+1).Prime := by
-  let k := 2^a-1
-  let N := k*2^n+1
-  have heq : n-1+1=n := by omega
-  have hmod := (squares_mod N (ones N w a) (n-1)).trans ((ones_mod N w a).pow (2^(n-1)))
-  change squares N (ones N w a) (n-1)=N-1 at hc
-  rw [← pow_mul,hc] at hmod
-  have hN : 0<N := by dsimp [N]; omega
-  have hsum := hmod.symm.add_right 1
-  rw [Nat.sub_add_cancel hN] at hsum
-  have hdiv : N ∣ w^(k*2^(n-1))+1 :=
-    Nat.modEq_zero_iff_dvd.mp (hsum.trans (Nat.modEq_zero_iff_dvd.mpr (dvd_refl N)))
-  have hlt := Nat.pow_le_pow_right (by decide : 0<2) han
-  have hk := Nat.one_lt_pow ha.ne' (by decide : 1<2)
-  have hz := (ZMod.natCast_eq_zero_iff _ _).mpr hdiv
-  have hminus : (w:ZMod N)^(k*2^(n-1)) = -1 := eq_neg_of_add_eq_zero_left (by simpa using hz)
-  have hcert := prime_of_proth_zmod k (n-1) w (by dsimp [k]; omega)
-    (by rw [heq]; dsimp [k]; omega) (by rw [heq]; exact hminus)
-  simpa [k,heq] using hcert
+  have hlarge := Nat.one_lt_pow ha.ne' (by decide : 1<2)
+  have hbound := Nat.pow_le_pow_right (by decide : 0<2) han
+  exact prime_of_checked_residue (2^a-1) n w _ (by omega) (by omega) (by omega)
+    (ones_mod _ w a) hc
 
 /-- Entry a contains the exponent n and Proth witness w for 2^a-1.
 Zero entries mark unused or unresolved indices. -/
@@ -333,19 +337,322 @@ private theorem small_repunits (a : ℕ) (ha : 0<a) (hb : a≤256)
   simp only [passes,decide_eq_true_eq] at hp
   exact ⟨_,prime_of_certificate a _ _ hp.1 hp.2.1 hp.2.2⟩
 
+/-- Exponents for k=2*j+1 below 4847, taken from OEIS A040076.
+Each entry is checked against the corresponding coefficient. -/
+private def oddExponents : Array (Array ℕ) := #[
+  #[
+    0, 1, 1, 2, 1, 1, 2, 1, 3, 6, 1, 1, 2, 2, 1, 8, 1, 1, 2, 1, 1, 2, 2, 583,
+    2, 1, 1, 4, 2, 5, 4, 1, 1, 2, 1, 3, 2, 1, 3, 2, 1, 1, 4, 2, 1, 8, 2, 1,
+    2, 1, 3, 16, 1, 3, 6, 1, 1, 2, 3, 1, 8, 6, 1, 2, 3, 1, 4, 1, 3, 2, 1, 53,
+    6, 8, 3, 4, 1, 1, 8, 6, 3, 2, 1, 7, 2, 8, 1, 2, 2, 1, 4, 1, 3, 6, 1, 1,
+    2, 4, 15, 2, 3, 13, 2, 2, 1, 20, 2, 1, 66, 1, 1, 8, 3, 11, 6, 1, 1, 2, 4, 1,
+    36, 1, 1, 6, 1, 1, 2, 2],
+  #[
+    279, 38, 1, 29, 2, 2, 3, 4, 1, 7, 2, 2, 1, 30, 1, 3, 10, 4, 1, 2, 3, 1, 4, 1,
+    3, 2, 1, 9, 4, 1, 7, 2, 1, 1, 2, 3, 1, 4, 5, 19, 4, 3, 1, 2, 1, 3, 10, 12,
+    21, 6, 2, 1, 28, 1, 5, 12, 1, 1, 2, 1, 11, 14, 3, 6393, 8, 2, 11, 4, 1, 5, 4, 2,
+    3, 2, 1, 3, 2, 1, 1, 6, 2, 1, 4, 2, 7, 2, 1, 1, 2, 2, 23, 6, 1, 1, 4, 2,
+    3, 12, 1, 1, 8, 1, 5, 6, 2, 19, 2, 3, 1, 2, 6, 3, 64, 1, 1, 2, 5, 1, 2, 1,
+    7, 2, 4, 5, 4, 2, 1, 8],
+  #[
+    2, 1, 2, 1, 5, 4, 1, 3, 6, 1, 13, 2, 3, 7, 8, 1, 1, 4, 5, 1, 2, 2, 3, 2,
+    1, 9, 4, 2, 15, 4, 2, 1, 2, 6, 1, 2, 1, 227, 2, 3, 1, 2, 2, 3, 16, 4, 11, 12,
+    2, 1, 6, 1, 3, 2, 3, 5, 8, 6, 1, 144, 9, 3, 2, 1, 1, 4, 1, 15, 22, 1, 1, 2,
+    4, 1, 8, 1, 7, 6, 2, 7, 2, 5, 3, 6, 3, 1, 2, 2, 15, 4, 8, 9, 2, 1, 5, 8,
+    3, 3, 2, 1, 1, 2, 3, 1, 8, 1, 1, 2, 1, 3, 12, 1, 3, 2, 1, 1, 6, 4, 1, 12,
+    4, 1, 4, 2, 1, 8, 1, 23],
+  #[
+    14, 1, 53, 4, 2, 1, 4, 1, 1, 8, 1, 1, 4, 2, 35, 6, 5, 1, 2, 2, 1, 16, 1, 3,
+    6, 3, 3, 6, 2, 19, 18, 1, 1, 6, 6, 5, 4, 2, 3, 2, 1, 7, 2, 3, 3, 10, 1, 5,
+    2, 2, 5, 8, 1, 3, 4, 1, 1027, 2, 2, 7, 2, 1, 1, 2, 3, 3, 12, 2, 1, 6, 2, 1,
+    18, 1, 27, 2, 3, 1, 2, 2, 3, 4, 1, 1, 8, 1, 3, 6, 3, 3, 2, 4, 1, 2, 4, 3,
+    4, 2, 1, 4, 2, 9, 4, 1, 3, 2, 5, 9, 4, 7, 1, 16, 1, 9, 2, 1, 1, 2, 1, 23,
+    6, 3, 1, 8, 4, 1, 112, 2],
+  #[
+    5, 4, 3, 1, 2, 4, 3, 2, 1, 1, 8, 3, 1, 8, 14, 1, 2, 5, 9, 2, 1, 3, 10, 1,
+    5, 8, 19, 7, 12, 6, 3, 2, 1, 5, 2, 3, 7, 2, 1, 1, 2, 4, 41, 12, 5, 9, 8, 1,
+    1, 2, 1, 15, 2, 3, 1, 36, 2, 9, 4, 1, 3, 4, 2, 3, 18, 1, 3, 2, 7, 5, 6, 3,
+    1, 8, 1, 1, 6, 3, 7, 2, 1, 3, 10, 1, 5, 4, 2, 1, 960, 2, 1, 6, 6, 1, 32, 2,
+    7, 2, 3, 1, 6, 2, 1, 4, 1, 5, 4, 2, 3, 2, 5, 7, 14, 1, 17, 2, 4, 5, 4, 6,
+    1, 12, 1, 1, 4, 1, 143, 22],
+  #[
+    5, 5, 6, 4, 1, 12, 10, 1, 2, 2, 11, 4, 5, 3, 2, 5, 5, 2, 8, 5, 12, 1, 3, 2,
+    1, 1, 2, 1, 15, 10, 1, 1, 2, 6, 1, 4, 1, 1, 4, 1, 3, 16, 1, 3, 2, 4, 45, 2,
+    6, 5, 12, 1, 11, 4, 2, 39, 2, 1, 3, 10, 1, 9, 4, 3, 1, 8, 2, 3, 2, 3, 1, 2,
+    1, 7, 2, 9, 9, 2, 2, 1, 4, 1, 15, 70, 3, 1, 2, 2, 3, 6, 3, 1, 2, 2, 1, 4,
+    5, 3, 4, 3, 1, 8, 1, 3, 18, 4, 5, 2, 10, 1, 8, 4, 1, 2, 1, 1, 2, 5, 15, 34,
+    4, 145, 2, 6, 9, 16, 1, 3],
+  #[
+    4, 1, 1, 2, 10, 3, 2, 3, 5, 2, 2, 1, 4, 12, 13, 2, 2, 3, 4, 2, 35, 2, 1, 1,
+    14, 3, 3, 4, 1, 1, 2, 2, 1, 6, 2, 11, 10, 3, 9, 4, 2, 3, 8, 4, 1, 8, 1, 3,
+    6, 1, 31, 10, 8, 1465, 2, 3, 1, 4, 1, 3, 4, 1, 1, 2, 1, 3, 230, 1, 1, 2, 2, 1,
+    12, 2, 1, 4, 3, 37, 16, 1, 3, 426, 15, 1, 4, 2, 11, 8, 4, 3, 2, 5, 5, 6, 5, 367,
+    2, 1, 1, 88, 2, 3, 304, 10, 1, 4, 1, 3, 2, 1, 3, 6, 8, 1, 10, 2, 1, 8, 1, 11,
+    2, 1, 3, 6, 1, 7, 54, 1],
+  #[
+    29, 8, 4, 7, 4, 1, 7, 2, 2, 1, 2, 1, 3, 14, 1, 5, 4, 2, 1, 4, 2, 1, 2, 3,
+    5, 12, 1, 11, 10, 5, 25, 16, 43, 1, 92, 1, 11, 4, 1, 3, 8, 10, 3, 2, 4, 1, 2, 2,
+    1, 12, 2, 3, 2, 3, 1, 4, 2, 27, 18, 1, 9, 6, 2, 5, 24, 1, 1, 8, 2, 1, 8, 2,
+    3, 2, 8, 9, 4, 2, 9, 132, 1, 1, 2, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 9, 8, 1,
+    3, 2, 3, 15, 12, 5, 7, 14, 1, 1, 6, 3, 1, 32, 1, 7, 2, 5, 81, 2, 1, 3, 2, 3,
+    221, 4, 6, 1, 8, 13, 1, 6],
+  #[
+    1, 5, 10, 1, 295, 2, 9, 1, 14, 2, 1, 8, 2, 21, 6, 1, 3, 4, 5, 11, 6, 3, 5, 4,
+    2, 5, 4, 6, 1, 2, 1, 3, 4, 1, 3, 6, 1, 13, 2, 4, 1, 44, 4, 1, 6, 5, 1, 2,
+    2, 7, 2, 3, 5, 28, 2, 11, 12, 1, 3, 2, 1, 5, 2, 3, 3, 6, 1, 5, 2, 3, 15, 8,
+    4, 1, 4, 13, 3, 12, 2, 3, 2, 1, 13, 2, 3, 9, 4, 1, 1, 6, 5, 1, 2, 2, 19, 10,
+    1, 5, 24, 3, 7, 4, 1, 3, 2, 1, 1, 4, 3, 11, 10, 3, 1, 6, 2, 3, 4, 1, 5, 6,
+    2, 1, 2, 1, 31, 6, 1, 189],
+  #[
+    2, 3, 7, 76, 5, 3, 16, 1, 1, 2, 1, 3, 6, 1, 21, 2, 2, 1, 12, 4, 1, 6, 2, 1,
+    2, 2, 31, 2, 1, 5, 2, 7, 21, 12, 5, 1, 10, 1, 15, 2, 3, 11, 6, 1, 1, 4, 6, 1,
+    8, 2, 5, 2, 3, 3, 4, 1, 67, 2, 4, 881, 6, 3, 3, 8, 2, 1, 2, 5, 15, 4, 2, 3,
+    10, 1, 5, 30, 2, 1, 8, 4, 1, 6, 3, 1, 4, 1, 11, 6, 5, 1, 2, 2, 3, 4, 1, 3,
+    4, 1, 1, 40, 1, 15, 2, 1, 9, 2, 2, 1, 32, 2, 1, 4, 1, 3, 2, 2, 3, 18, 7, 1,
+    2, 8, 1, 8, 1, 3, 8, 1],
+  #[
+    5, 2, 3, 27, 22, 7, 1, 2, 4, 5, 12, 1, 1, 6, 1, 5, 14, 4, 7, 14, 3, 73, 4, 2,
+    3, 4, 1, 1, 14, 2, 5, 4, 2, 3, 22, 7, 25, 18, 4, 1, 4, 18, 19, 2, 2, 1, 2, 5,
+    15, 110, 1, 21, 4, 6, 9, 4, 1, 1, 2, 3, 5, 2, 3, 19, 6, 3, 1, 2, 2, 1, 64, 1,
+    5, 4, 1, 5, 2, 1, 3, 6, 1, 9, 8, 2, 7, 12, 8, 1, 2, 1, 1, 2, 3, 3, 6, 1,
+    1, 6, 35, 1, 12, 1, 1, 2, 3, 7, 2, 5, 7, 2, 1, 5, 8, 2, 9, 4, 2, 1, 4, 2,
+    3, 2, 3, 7, 14, 1, 5, 2],
+  #[
+    6, 1, 4, 1, 1, 4, 1, 105, 4, 4, 3, 10, 1, 5, 12, 3, 13, 12, 5, 1, 14, 2, 19, 10,
+    3, 3, 26, 1, 9, 18, 3, 7, 8, 17, 3, 2, 1, 1, 6, 1, 9715, 2, 3, 1, 2, 6, 5, 40,
+    1, 3, 6, 1, 1, 4, 1, 3, 2, 7, 1, 12, 3, 1, 4, 8, 3, 2, 3, 1, 2, 2, 95, 6,
+    1, 1, 4, 7, 1, 20, 4, 3, 2, 3, 5, 2, 2, 123, 6, 3, 1, 2, 3, 3, 4, 1, 1, 34,
+    2, 5, 6, 3, 3, 10, 1, 1, 2, 2, 15, 4, 1, 3, 2, 1, 3, 10, 1, 11, 2, 4, 9, 18,
+    12, 3, 33288, 2, 1, 2, 2, 1],
+  #[
+    4, 1, 7, 26, 1, 21, 6, 3, 5, 24, 2, 5, 12, 1, 1, 2, 1, 7, 2, 3, 9, 12, 6, 3,
+    4, 1, 17, 4, 2, 1, 4, 1, 3, 26, 7, 1, 4, 2, 1, 4, 2, 1, 4, 2, 1, 2, 3, 83,
+    6, 1, 5, 12, 4, 1, 8, 1, 5, 4, 1, 17, 6, 2, 3, 14, 3, 5, 2, 2, 3, 12, 1, 5,
+    4, 7, 7, 2, 1, 27, 2, 3, 5, 2, 6, 3, 92, 2, 1, 10, 5, 5, 30, 3, 23, 2, 4, 5,
+    6, 6, 3, 8, 1, 1, 2, 6, 1, 4, 1, 3, 274, 8, 9, 4, 11, 1, 4, 1, 5, 2, 1, 3,
+    12, 6, 7, 70, 5, 37, 4, 2],
+  #[
+    1, 172, 5, 3, 36, 1, 3, 6, 1, 3, 2, 1, 33, 2, 6, 1, 4, 8, 3, 2, 2, 5, 16, 4,
+    3, 66, 1, 13, 6, 4, 1, 24, 10, 1, 6, 2, 1, 2, 3, 7, 106, 1, 1, 52, 2, 15, 12, 2,
+    7, 2, 7, 1, 14, 1, 27, 2, 1, 3137, 2, 2, 1, 4, 1, 1, 2, 3, 3, 16, 4, 3, 2, 7,
+    1, 2, 3, 1, 4, 1, 1, 4, 11, 1, 4, 1, 7, 2, 12, 5, 4, 2, 1, 40, 1, 5, 6, 1,
+    1, 4, 3, 19, 122, 21, 261, 6, 2, 1, 8, 2, 71, 24, 2, 1, 6, 2, 71, 14, 7, 1, 4, 3,
+    17, 64, 2, 1, 6, 1, 3, 4],
+  #[
+    2, 3, 118, 3, 1, 6, 2, 3, 12, 1, 1, 4, 1, 5, 4, 2, 31, 18, 1, 1, 8, 3, 3, 12,
+    2, 7, 2, 2, 1, 8, 4, 15, 26, 3, 1, 2, 2, 7, 28, 2, 1, 2, 11, 29, 18, 1, 99, 2,
+    4, 97, 2, 28, 7, 8, 8, 25, 6, 2, 7, 2, 1, 7, 10, 4, 21, 4, 2, 3, 444, 16, 1, 6,
+    1, 19, 4, 3, 19, 2, 21, 1, 4, 27, 1, 4, 1, 9, 28, 7, 1, 2, 2, 3, 2, 3, 1, 2,
+    8, 1, 4, 36, 31, 2, 3, 1, 2, 1, 315, 6, 1, 1, 6, 4, 5, 32, 6, 5, 2, 1, 1, 4,
+    5, 207, 1230, 3, 77, 16, 2, 3],
+  #[
+    12, 1, 1, 4, 1, 1, 2, 3, 11, 42, 1, 1, 2, 3, 9, 16, 2, 5, 8, 1, 5, 4, 2, 7,
+    18, 5, 5, 2, 3, 3, 4, 5, 13, 2, 9, 1, 6, 2, 3, 14, 7, 21, 4, 8, 21, 4, 1, 3,
+    2, 1, 1, 2, 5, 11, 2, 5, 1, 4, 3, 1, 4, 1, 3, 4, 2, 3, 10, 1, 3, 50, 1, 389,
+    4, 4, 5, 4, 2, 7, 12, 7, 3, 28, 1, 3, 6, 3, 21, 2, 2, 1, 24, 6, 9, 4, 1, 5,
+    6, 2, 3, 26, 5, 1, 20, 2, 9, 4, 4, 1, 2, 7, 1, 2, 9, 3, 6, 3, 1, 2, 12, 3,
+    8, 1, 1, 2, 1, 11, 10, 1],
+  #[
+    15, 6, 4, 5, 2, 4, 1, 4, 2, 1, 6, 2, 1, 2, 5, 11, 10, 1, 5, 4, 6, 3, 8, 1,
+    1, 12, 9, 5, 4, 1, 11, 6, 3, 9, 2, 6, 3, 8, 2, 21, 24, 7, 1, 6, 2, 7, 114, 3,
+    1, 4, 3, 5, 4, 6, 3, 2, 1, 1, 4, 1, 15, 10, 1, 1, 2, 11, 5, 72, 1, 7, 6, 5,
+    11, 6, 2, 7, 10, 5, 9, 2, 2, 17, 36, 1, 5, 8, 1, 1, 2, 6, 3, 2, 1, 689, 14, 3,
+    3, 12, 10, 3, 2, 1, 5, 6, 4, 3, 14, 1, 1, 14, 3, 5, 8, 1, 5, 4, 2, 1, 2, 2,
+    103, 94, 3, 5, 12, 2, 1, 20],
+  #[
+    1, 3, 6, 1, 7, 4, 1, 715, 2, 15, 1, 4, 2, 21, 16, 6, 3, 6, 1, 1, 2, 2, 11, 2,
+    1, 1, 4, 3, 1, 8, 8, 1, 2, 1, 7, 4, 3, 15, 342, 1, 1, 26, 2, 5, 8, 1, 13, 2,
+    3, 5, 4, 6, 7, 2, 1, 9, 16, 4, 3, 4, 4, 1, 2, 5, 1, 12, 1, 3, 2, 12, 13, 2,
+    2, 1, 12, 1, 1, 16, 3, 9, 6, 2, 3, 2, 1, 5, 8, 3, 1, 4, 1, 5, 2, 3, 33, 4,
+    1, 7, 10, 1, 41, 6, 2, 3, 4, 1, 15, 2, 15, 5, 6, 1, 7, 10, 15, 21, 2, 3, 3, 8,
+    1, 3, 4, 1, 1, 2, 4, 3],
+  #[
+    14, 9, 1, 2, 10, 1, 12, 2, 13, 6, 2, 3, 8, 2, 3, 34, 1, 49, 8, 4, 7, 72, 4, 1,
+    6, 1, 1, 4, 2, 3, 6, 1, 21, 2, 6, 5, 4, 4, 1, 2, 2, 3, 2, 1, 11, 2, 1, 5,
+    10, 3, 1, 4, 8, 1, 2, 1, 9, 6, 5, 227, 2, 1, 1, 18, 3, 1, 12, 2, 1, 20, 3, 7,
+    2, 1, 7, 2, 11, 5, 6, 2, 1, 56, 1, 1, 8, 6, 5, 14, 2, 7, 2, 3, 1, 2, 3, 3,
+    752, 2, 45, 4, 1, 1, 10, 1, 23, 54, 1, 13, 2, 2, 31, 8, 2, 63, 8, 1, 3, 2, 2]]
+
+private def oddExponent (j : ℕ) :=
+  (((oddExponents[j/128]?).getD #[])[j%128]?).getD 0
+
+/-- Base 3 works for all but the following Proth certificates. -/
+private def oddBase : ℕ → ℕ
+  | 1053 | 1077 | 1857 | 2043 | 2643 | 2757 | 2883 | 3531 | 3687 | 3741 | 3747 | 4569 => 5
+  | 2199 | 3723 => 7
+  | 4371 | 4581 => 11
+  | 1701 => 13
+  | 3783 => 19
+  | _ => 3
+
+/-- Trial division in a single gcd. Any composite N up to B² has a prime
+divisor at most B and hence a common divisor with B!. -/
+private theorem prime_of_factorial_test {N B : ℕ} (hn : 1<N) (hb : N≤B^2)
+    (hc : N.Coprime B.factorial) : N.Prime := by
+  by_contra hnp
+  have hsq := Nat.minFac_sq_le_self (by omega : 0<N) hnp
+  have hle : N.minFac≤B := (Nat.pow_le_pow_iff_left (by decide : 2≠0)).mp (hsq.trans hb)
+  have hp := Nat.minFac_prime (by omega : N≠1)
+  have hd := Nat.dvd_gcd (Nat.minFac_dvd N) (Nat.dvd_factorial hp.pos hle)
+  exact hp.ne_one (Nat.dvd_one.mp (hc.gcd_eq_one ▸ hd))
+
+private def trialBound (N : ℕ) := if N≤256 then 16 else if N≤65536 then 256 else 4500
+
+private def smallPrimeCheck (N : ℕ) : Bool :=
+  if N≤16 then decide N.Prime else
+    decide (N≤(trialBound N)^2 ∧ N.Coprime (trialBound N).factorial)
+
+private theorem smallPrimeCheck_sound {N : ℕ} (h : smallPrimeCheck N=true) : N.Prime := by
+  unfold smallPrimeCheck at h
+  split at h
+  · exact of_decide_eq_true h
+  · obtain ⟨hb,hc⟩ := of_decide_eq_true h
+    exact prime_of_factorial_test (by omega) hb hc
+
+private def oddCheck (j : ℕ) : Bool :=
+  let k := 2*j+1
+  let n := oddExponent j
+  let N := k*2^n+1
+  if n≤12 then smallPrimeCheck N else
+    decide (k<2^n ∧ squares N ((oddBase k)^k%N) (n-1)=N-1)
+
+private def oddBlock (b : ℕ) : Bool :=
+  (List.range (min 128 (2423-128*b))).all (fun i => oddCheck (128*b+i))
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock0 : oddBlock 0=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock1 : oddBlock 1=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock2 : oddBlock 2=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock3 : oddBlock 3=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock4 : oddBlock 4=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock5 : oddBlock 5=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock6 : oddBlock 6=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock7 : oddBlock 7=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock8 : oddBlock 8=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock9 : oddBlock 9=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock10 : oddBlock 10=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock11 : oddBlock 11=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock12 : oddBlock 12=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock13 : oddBlock 13=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock14 : oddBlock 14=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock15 : oddBlock 15=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock16 : oddBlock 16=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock17 : oddBlock 17=true := by decide +kernel
+
+set_option maxHeartbeats 10000000 in
+set_option maxRecDepth 75000 in
+private theorem oddBlock18 : oddBlock 18=true := by decide +kernel
+
+private theorem oddBlocks_checked (b : Fin 19) : oddBlock b.val=true := by
+  fin_cases b
+  · exact oddBlock0
+  · exact oddBlock1
+  · exact oddBlock2
+  · exact oddBlock3
+  · exact oddBlock4
+  · exact oddBlock5
+  · exact oddBlock6
+  · exact oddBlock7
+  · exact oddBlock8
+  · exact oddBlock9
+  · exact oddBlock10
+  · exact oddBlock11
+  · exact oddBlock12
+  · exact oddBlock13
+  · exact oddBlock14
+  · exact oddBlock15
+  · exact oddBlock16
+  · exact oddBlock17
+  · exact oddBlock18
+
+/-- Each odd multiplier below 4847 has a prime term. -/
+private theorem small_odd_prime (k : ℕ) (ho : ¬2∣k) (hb : k<4847) :
+    ∃ n : ℕ, (k*2^n+1).Prime := by
+  let j := k/2
+  have hj : j<2423 := by dsimp [j]; omega
+  have hk : 2*j+1=k := by dsimp [j]; omega
+  have hh := oddBlocks_checked ⟨j/128,by omega⟩
+  have hi : j%128 ∈ List.range (min 128 (2423-128*(j/128))) := by
+    apply List.mem_range.mpr
+    omega
+  have hc := List.all_eq_true.mp hh _ hi
+  rw [Nat.div_add_mod j 128] at hc
+  simp only [oddCheck,hk] at hc
+  refine ⟨oddExponent j,?_⟩
+  split at hc
+  · exact smallPrimeCheck_sound hc
+  · obtain ⟨hlt,hs⟩ := of_decide_eq_true hc
+    exact prime_of_checked_residue k (oddExponent j) (oddBase k) _ (by omega) (by omega) hlt
+      (Nat.mod_modEq _ _) hs
+
 /-- Prime existence for the remaining binary repunit multipliers. -/
 def H1 : Prop := ∀ a : ℕ, (a=129 ∨ a=177 ∨ a=193 ∨ 256<a) →
     ∃ n : ℕ, ((2^a-1)*2^n+1).Prime
 
-/-- Prime existence when every period has a gap and the first gap can
-occur beyond any given bound. -/
-def H2 : Prop := ∀ k : ℕ, ¬ 2 ∣ k → ¬ k.IsPerfectPower →
+/-- Prime existence for odd nonpowers above the verified coefficient range
+when gaps persist and the first gap can occur beyond any given bound. -/
+def H2 : Prop := ∀ k : ℕ, 4847 ≤ k → ¬ 2 ∣ k → ¬ k.IsPerfectPower →
     (∀ m : ℕ, 0 < m → ∃ r < m, Nat.Coprime (k * 2 ^ r + 1) (2 ^ m - 1)) →
     (∀ B : ℕ, ∃ m : ℕ, 0 < m ∧ ∀ r ≤ B, ¬ Nat.Coprime (k * 2 ^ r + 1) (2 ^ m - 1)) →
     ∃ n : ℕ, (k * 2 ^ n + 1).Prime
 
 theorem main : H1 → H2 → type_of% @Erdos1113.erdos_1113.variants.filaseta_finch_kozek := by
   intro h₁ h₂ k hk
+  by_cases small : k<4847
+  · obtain ⟨n,hp⟩ := small_odd_prime k hk.1 small
+    exact ((hk.2 n).2 hp).elim
   by_cases power : k.IsPerfectPower
   · exact Or.inl power
   apply Or.inr
@@ -377,7 +684,7 @@ theorem main : H1 → H2 → type_of% @Erdos1113.erdos_1113.variants.filaseta_fi
       · exact small_repunits a ha0 (by omega) (by tauto)
     rw [show 2 ^ a - 1 = k by omega] at hp
     exact (hk.2 n).2 hp
-  · obtain ⟨n, hp⟩ := h₂ k hk.1 power gap (by
+  · obtain ⟨n, hp⟩ := h₂ k (by omega) hk.1 power gap (by
       intro B
       apply Classical.byContradiction
       intro no
