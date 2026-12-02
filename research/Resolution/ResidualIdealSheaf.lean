@@ -191,6 +191,31 @@ private theorem idealSheaf_le_of_two_affines (U V : X.affineOpens) (covers : U.v
     · exact hu
     · exact hv
 
+/-- Factoring out an ideal that is principal on each member of a
+two-affine cover recovers the original ideal after multiplication. -/
+theorem colon_mul_eq_of_principal_cover (D E : X.IdealSheafData) (order : D ≤ E)
+    (fg : ∀ W : X.affineOpens, (E.ideal W).FG) (U V : X.affineOpens)
+    (cover : U.val ⊔ V.val = ⊤) (c : Γ(X,U.val)) (d : Γ(X,V.val))
+    (genU : E.ideal U = Ideal.span {c}) (genV : E.ideal V = Ideal.span {d}) :
+    (D.colon E) * E = D := by
+  refine le_antisymm (fun W => le_colon_iff_mul_le.mp (D.ideal_colon_le E W)) ?_
+  have step (W : X.affineOpens) (v : Γ(X,W.val)) (gen : E.ideal W = Ideal.span {v}) :
+      D.ideal W ≤ ((D.colon E)*E).ideal W := by
+    intro r hr
+    obtain ⟨x,hx⟩ := Ideal.mem_span_singleton.mp (gen ▸ order W hr)
+    have mem : x ∈ (D.colon E).ideal W := by
+      rw [D.ideal_colon_of_fg E fg W,gen,Ideal.colon_span]
+      apply Submodule.mem_colon.mpr
+      intro t ht
+      obtain ht : t = v := ht
+      subst t
+      change x*v ∈ D.ideal W
+      rw [mul_comm,← hx]
+      exact hr
+    rw [show r = x*v from hx.trans (mul_comm _ _)]
+    exact Ideal.mul_mem_mul mem (gen ▸ Ideal.mem_span_singleton_self v)
+  exact idealSheaf_le_of_two_affines U V cover (step U c genU) (step V d genV)
+
 private theorem imageAffine_chart_cover {I : Ideal A} (a b : I) (gen : I = Ideal.span {a.val,b.val}) :
     (imageAffine (affineBlowupChartι I a)).val ⊔ (imageAffine (affineBlowupChartι I b)).val = ⊤ := by
   change _ ''ᵁ ⊤ ⊔ _ ''ᵁ ⊤ = ⊤
@@ -198,6 +223,46 @@ private theorem imageAffine_chart_cover {I : Ideal A} (a b : I) (gen : I = Ideal
   have h (c : I) : (affineBlowupChartι I c).opensRange = Proj.basicOpen (homogeneousPart I) (degreeOne I c) :=
     Proj.opensRange_awayι _ _ (degreeOne_mem I c) Nat.zero_lt_one
   exact (congrArg₂ (· ⊔ ·) (h a) (h b)).trans (two_generator_blowup_cover a b gen)
+
+/-- The two generating chart parameters, raised to the given power,
+generate the corresponding extended exceptional ideal on their own opens. -/
+theorem point_blowup_exceptional_generating_cover {I : Ideal A} (a b : I)
+    (gen : I = Ideal.span {a.val,b.val}) (d : ℕ) :
+    let p := affineBlowupMap I
+    let E := extendedBaseIdeal p (I^d)
+    ∃ U V : (affineBlowup I).affineOpens, U.val ⊔ V.val = ⊤ ∧ IsAffineOpen (U.val ⊓ V.val) ∧
+      E.ideal U = Ideal.span {sectionRes le_top (baseToGlobal p (a.val^d))} ∧
+      E.ideal V = Ideal.span {sectionRes le_top (baseToGlobal p (b.val^d))} := by
+  let p := affineBlowupMap I
+  let O (v : I) := imageAffine (affineBlowupChartι I v)
+  have opens (v : I) : (O v).val = Proj.basicOpen (homogeneousPart I) (degreeOne I v) := by
+    change _ ''ᵁ ⊤ = _
+    rw [Scheme.Hom.image_top_eq_opensRange]
+    exact Proj.opensRange_awayι _ _ (degreeOne_mem I v) Nat.zero_lt_one
+  have affine : IsAffineOpen ((O a).val ⊓ (O b).val) := by
+    rw [opens,opens]
+    change IsAffineOpen (X := Proj (homogeneousPart I))
+      (Proj.basicOpen (homogeneousPart I) (degreeOne I a) ⊓ Proj.basicOpen (homogeneousPart I) (degreeOne I b))
+    rw [← Proj.basicOpen_mul (homogeneousPart I) (degreeOne I a) (degreeOne I b)]
+    exact Proj.isAffineOpen_basicOpen _ _ (SetLike.mul_mem_graded (degreeOne_mem I a) (degreeOne_mem I b))
+      (show 0 < 1+1 by decide)
+  have principal (v : I) : (extendedBaseIdeal p (I^d)).ideal (O v) =
+      Ideal.span {sectionRes le_top (baseToGlobal p (v.val^d))} := by
+    let j := affineBlowupChartι I v
+    let e := (chartSections j).toRingHom
+    let k := coefficientToChart I v
+    have comp := affineBlowupChartι_map I v
+    have h := chartSections_extended p j k comp (I^d)
+    have val := DFunLike.congr_fun (chartSection_coeff p j k comp) (v.val^d)
+    change e (sectionRes (le_top : (O v).val ≤ ⊤) (baseToGlobal p (v.val^d))) = k (v.val^d) at val
+    have h' : ((extendedBaseIdeal p (I^d)).ideal (O v)).map e =
+        (Ideal.span {sectionRes le_top (baseToGlobal p (v.val^d))}).map e := by
+      rw [h,Ideal.map_pow,map_ideal_coefficientToChart,Ideal.span_singleton_pow,
+        Ideal.map_span,Set.image_singleton,val,map_pow]
+    have heq (K : Ideal Γ(affineBlowup I,(O v).val)) : (K.map e).comap e = K :=
+      Ideal.comap_map_of_bijective e (chartSections j).bijective
+    exact (heq _).symm.trans ((congrArg (Ideal.comap e) h').trans (heq _))
+  exact ⟨O a,O b,imageAffine_chart_cover a b gen,affine,principal a,principal b⟩
 
 private theorem extended_le_on_chart_iff {I : Ideal A} (a : I) (M N : Ideal A) :
     let j := affineBlowupChartι I a
