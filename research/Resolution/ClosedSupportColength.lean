@@ -9,7 +9,8 @@ universe u
 
 variable {X : Scheme.{u}} [IsLocallyNoetherian X]
 
-private theorem specIdealSheaf_support {A : Type u} [CommRing A] (I : Ideal A) :
+/-- The support of an affine ideal sheaf is the zero locus of its ideal. -/
+theorem specIdealSheaf_support {A : Type u} [CommRing A] (I : Ideal A) :
     ((specIdealSheaf I).support : Set (Spec (.of A))) = PrimeSpectrum.zeroLocus (I : Set A) := by
   rw [specIdealSheaf,coe_support_ofIdealTop,Spec_zeroLocus,← Ideal.coe_comap]
   rw [Ideal.comap_map_of_bijective _ (ConcreteCategory.bijective_of_isIso _)]
