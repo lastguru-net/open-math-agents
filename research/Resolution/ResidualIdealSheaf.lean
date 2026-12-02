@@ -142,7 +142,8 @@ private theorem chartSections_extended (p : X ⟶ Spec (.of A)) (j : Spec (.of B
   rw [Ideal.map_map,Ideal.map_map]
   exact congrArg (fun h => M.map h) (chartSection_coeff p j c comp)
 
-private theorem colon_map_equiv {R S : Type u} [CommRing R] [CommRing S] (e : R ≃+* S) (D K : Ideal R) :
+/-- A ring isomorphism carries ideal quotients to ideal quotients. -/
+theorem colon_map_equiv {R S : Type u} [CommRing R] [CommRing S] (e : R ≃+* S) (D K : Ideal R) :
     (D.colon (K : Set R)).map e = (D.map e).colon (K.map e : Set S) := by
   ext s
   obtain ⟨r,rfl⟩ := e.surjective s
