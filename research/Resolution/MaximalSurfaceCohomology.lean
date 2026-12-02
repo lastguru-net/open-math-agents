@@ -11,7 +11,8 @@ universe u
 
 variable {A : Type u} [CommRing A]
 
-private theorem surjective_of_finite_length_eq {M N : Type*} [AddCommGroup M] [AddCommGroup N]
+/-- An injection between modules of the same finite length is surjective. -/
+theorem surjective_of_finite_length_eq {M N : Type*} [AddCommGroup M] [AddCommGroup N]
     [Module A M] [Module A N] (j : M →ₗ[A] N) (inj : Function.Injective j)
     (finite : Module.length A M ≠ ⊤) (eq : Module.length A M = Module.length A N) :
     Function.Surjective j := by
