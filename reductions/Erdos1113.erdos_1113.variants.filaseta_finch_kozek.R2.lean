@@ -14,7 +14,7 @@ Every finite set of primes misses some term for a binary repunit
 multiplier (Bispels et al., Integers 26 (2026), A12, Theorem 3.2). The other
 branch asks for a prime when each period has a gap and a period can
 block any prescribed initial interval. Explicit Proth certificates settle
-the binary repunit branch for exponents from 1 through 256, except 129, 177 and 193.
+the binary repunit branch for 504 of the first 512 positive repunit lengths. The exceptions are listed in H1.
 Every odd multiplier below 4847 also has a certified prime term. -/
 
 namespace OMA.R_Erdos1113_erdos_1113_variants_filaseta_finch_kozek_R2
@@ -312,7 +312,39 @@ private def witnesses : List (ℕ × ℕ) :=
    (300,29), (2960,3), (332,11), (310,3), (246,11), (440,3), (269,5), (414,3),
    (304,19), (816,3), (248,7), (404,3), (284,7), (1128,3), (296,11), (338,3),
    (401,7), (368,3), (256,7), (5330,3), (352,11), (300,3), (1098,5), (268,3),
-   (270,37)]
+   (270,37),
+   (0,0), (286,5), (330,3), (482,7), (1832,3), (446,5), (384,3), (277,11),
+   (5376,3), (284,7), (1344,3), (273,11), (680,3), (273,5), (274,3), (282,11),
+   (2400,3), (708,11), (434,3), (344,11), (304,3), (813,5), (588,3), (310,7),
+   (2912,3), (344,19), (876,3), (485,7), (1196,3), (306,5), (302,3), (297,31),
+   (14528,3), (378,5), (340,3), (338,7), (432,3), (430,5), (552,3), (368,7),
+   (7704,3), (342,5), (320,3), (360,23), (400,3), (408,11), (1136,3), (527,7),
+   (1040,3), (536,11), (418,3), (372,17), (1472,3), (321,5), (416,3), (322,11),
+   (640,3), (825,5), (322,3), (474,11), (548,3), (321,5), (384,3), (450,13),
+   (1664,3), (332,7), (762,3), (437,11), (736,3), (560,7), (504,3), (419,7),
+   (6872,3), (360,47), (426,3), (846,11), (476,3), (440,7), (756,3), (535,19),
+   (1008,3), (368,7), (468,3), (520,7), (584,3), (350,5), (532,3), (462,11),
+   (3144,3), (401,5), (2660,3), (413,11), (788,3), (540,17), (380,3), (392,7),
+   (0,0), (382,5), (448,3), (3104,7), (1104,3), (492,17), (420,3), (455,23),
+   (1368,3), (576,11), (392,3), (369,13), (476,3), (580,13), (838,3), (1773,11),
+   (480,3), (450,5), (374,3), (612,11), (464,3), (672,11), (580,3), (505,7),
+   (1584,3), (1260,59), (1060,3), (438,13), (1632,3), (409,5), (1304,3), (410,19),
+   (0,0), (669,5), (582,3), (432,23), (5544,3), (400,13), (978,3), (599,7),
+   (32624,3), (528,11), (762,3), (417,11), (2460,3), (441,5), (520,3), (432,29),
+   (528,3), (418,5), (714,3), (717,11), (4004,3), (413,5), (7560,3), (430,19),
+   (672,3), (653,5), (684,3), (482,7), (792,3), (504,11), (504,3), (606,11),
+   (608,3), (485,5), (800,3), (432,53), (716,3), (1080,23), (1142,3), (439,7),
+   (2328,3), (541,5), (952,3), (561,13), (5108,3), (524,7), (698,3), (610,29),
+   (8224,3), (1104,11), (506,3), (444,11), (1224,3), (452,17), (480,3), (983,7),
+   (552,3), (450,5), (2112,3), (742,11), (2488,3), (920,7), (464,3), (592,7),
+   (0,0), (594,5), (470,3), (570,13), (516,3), (572,7), (980,3), (459,19),
+   (512,3), (825,5), (704,3), (582,19), (2844,3), (509,5), (580,3), (1425,11),
+   (27104,3), (748,7), (554,3), (513,11), (1164,3), (1172,7), (980,3), (503,7),
+   (12696,3), (608,11), (604,3), (681,11), (612,3), (640,7), (678,3), (608,23),
+   (0,0), (1458,5), (520,3), (512,7), (2220,3), (505,5), (542,3), (513,11),
+   (9912,3), (554,5), (842,3), (534,19), (1260,3), (1325,5), (680,3), (503,7),
+   (18960,3), (877,5), (774,3), (974,7), (660,3), (525,5), (804,3), (977,11),
+   (896,3), (1494,5), (1494,3), (972,17), (7844,3), (1160,23), (880,3), (566,7)]
 
 private def passes (a : ℕ) : Bool :=
   let c := (witnesses[a]?).getD (0,0)
@@ -322,16 +354,16 @@ private def passes (a : ℕ) : Bool :=
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 60000 in
-private theorem witnesses_checked : ∀ a : Fin 257,
-    a.val≤1 ∨ a.val=129 ∨ a.val=177 ∨ a.val=193 ∨ passes a.val=true := by decide +kernel
+private theorem witnesses_checked : ∀ a : Fin 513,
+    a.val≤1 ∨ a.val∈([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ) ∨ passes a.val=true := by decide +kernel
 
-private theorem small_repunits (a : ℕ) (ha : 0<a) (hb : a≤256)
-    (known : ¬ (a=129 ∨ a=177 ∨ a=193)) : ∃ n : ℕ, ((2^a-1)*2^n+1).Prime := by
+private theorem small_repunits (a : ℕ) (ha : 0<a) (hb : a≤512)
+    (known : a∉([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ)) : ∃ n : ℕ, ((2^a-1)*2^n+1).Prime := by
   by_cases hone : a=1
   · subst a
     exact ⟨0,by decide⟩
   have hc := witnesses_checked ⟨a,by omega⟩
-  change a≤1 ∨ a=129 ∨ a=177 ∨ a=193 ∨ passes a=true at hc
+  change a≤1 ∨ a∈([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ) ∨ passes a=true at hc
   have hn : ¬ a≤1 := by omega
   have hp : passes a=true := by tauto
   simp only [passes,decide_eq_true_eq] at hp
@@ -638,7 +670,7 @@ private theorem small_odd_prime (k : ℕ) (ho : ¬2∣k) (hb : k<4847) :
       (Nat.mod_modEq _ _) hs
 
 /-- Prime existence for the remaining binary repunit multipliers. -/
-def H1 : Prop := ∀ a : ℕ, (a=129 ∨ a=177 ∨ a=193 ∨ 256<a) →
+def H1 : Prop := ∀ a : ℕ, (a∈([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ) ∨ 512<a) →
     ∃ n : ℕ, ((2^a-1)*2^n+1).Prime
 
 /-- Prime existence for odd nonpowers above the verified coefficient range
@@ -679,9 +711,9 @@ theorem main : H1 → H2 → type_of% @Erdos1113.erdos_1113.variants.filaseta_fi
       simp only [Nat.pow_zero] at ha
       omega
     obtain ⟨n, hp⟩ : ∃ n : ℕ, ((2 ^ a - 1) * 2 ^ n + 1).Prime := by
-      by_cases pending : a=129 ∨ a=177 ∨ a=193 ∨ 256<a
+      by_cases pending : a∈([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ) ∨ 512<a
       · exact h₁ a pending
-      · exact small_repunits a ha0 (by omega) (by tauto)
+      · exact small_repunits a ha0 (le_of_not_gt fun h => pending (Or.inr h)) (fun h => pending (Or.inl h))
     rw [show 2 ^ a - 1 = k by omega] at hp
     exact (hk.2 n).2 hp
   · obtain ⟨n, hp⟩ := h₂ k (by omega) hk.1 power gap (by
