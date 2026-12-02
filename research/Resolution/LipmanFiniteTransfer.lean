@@ -792,23 +792,23 @@ universe u
 
 attribute [local instance] HasExt.standard
 
-private theorem length_cokernel_inclusion {A P M N : Type*} [CommRing A] [AddCommGroup P] [Module A P]
+private theorem cokernel_inclusion {A P M N : Type*} [CommRing A] [AddCommGroup P] [Module A P]
     [AddCommGroup M] [Module A M] [AddCommGroup N] [Module A N]
     (t : P →ₗ[A] M) (j : M →ₗ[A] N) (inj : Function.Injective j) :
-    Module.length A (M ⧸ t.range) ≤ Module.length A (N ⧸ (j.comp t).range) := by
+    ∃ u : (M ⧸ t.range) →ₗ[A] (N ⧸ (j.comp t).range), Function.Injective u := by
   have eq : (j.comp t).range.comap j = t.range := by
     ext x; exact ⟨fun ⟨y,hy⟩ => ⟨y,inj hy⟩,fun ⟨y,hy⟩ => ⟨y,congrArg j hy⟩⟩
   let l := t.range.mapQ (j.comp t).range j eq.ge
-  apply Module.length_le_of_injective l
+  refine ⟨l,?_⟩
   rw [← LinearMap.ker_eq_bot,Submodule.ker_mapQ,eq]
   apply le_antisymm _ bot_le
   rintro _ ⟨x,hx,rfl⟩
   exact (Submodule.Quotient.mk_eq_zero _).mpr hx
 
-theorem H1_direct_image_length_le {A : Type u} [CommRing A] {X Y : Scheme.{u}} (f : Y ⟶ X)
+theorem H1_direct_image_injection {A : Type u} [CommRing A] {X Y : Scheme.{u}} (f : Y ⟶ X)
     (M : moduleSheaf Y A) :
-    Module.length A (firstCohomology X A ((pushModules f A).obj M)) ≤
-      Module.length A (firstCohomology Y A M) := by
+    ∃ j : firstCohomology X A ((pushModules f A).obj M) →ₗ[A] firstCohomology Y A M,
+      Function.Injective j := by
   let F := pushModules f A
   have : F.IsRightAdjoint := (TopCat.Sheaf.pullbackPushforwardAdjunction (ModuleCat.{u} A) f.base).isRightAdjoint
   have : F.PreservesInjectiveObjects := pushModules_preserves_injective f
@@ -831,15 +831,25 @@ theorem H1_direct_image_length_le {A : Type u} [CommRing A] {X Y : Scheme.{u}} (
   have comp : l.comp t = (q.hom.app (op ⊤)).hom := by
     ext x
     exact congrArg (fun (v : T.X₂ ⟶ T.X₃) => v.hom.app (op ⊤) x) (cokernel.π_desc T.f T.g T.zero)
-  have bound := length_cokernel_inclusion t l inj
-  rw [comp] at bound
-  exact (sectionsCokernelH1 h').length_eq.ge.trans (bound.trans_eq (sectionsCokernelH1 h).length_eq)
+  have lift := cokernel_inclusion t l inj
+  rw [comp] at lift
+  obtain ⟨u,iu⟩ := lift
+  let e := sectionsCokernelH1 h'
+  let d := sectionsCokernelH1 h
+  exact ⟨d.toLinearMap.comp (u.comp e.symm.toLinearMap),d.injective.comp (iu.comp e.symm.injective)⟩
 
-theorem H1_length_le_of_modification {A : Type u} [CommRing A] {X Y : Scheme.{u}}
+theorem H1_direct_image_length_le {A : Type u} [CommRing A] {X Y : Scheme.{u}} (f : Y ⟶ X)
+    (M : moduleSheaf Y A) :
+    Module.length A (firstCohomology X A ((pushModules f A).obj M)) ≤
+      Module.length A (firstCohomology Y A M) := by
+  obtain ⟨j,inj⟩ := H1_direct_image_injection f M
+  exact Module.length_le_of_injective j inj
+
+theorem H1_injection_of_modification {A : Type u} [CommRing A] {X Y : Scheme.{u}}
     [IsIntegral X] [IsIntegral Y] (f : Y ⟶ X) [IsProper f] (bir : Scheme.BirationalOver f (𝟙 _))
     (normal : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x)) (a : A →+* Γ(X,⊤)) :
-    Module.length A (firstCohomology X A (structureModule X a)) ≤
-      Module.length A (firstCohomology Y A (structureModule Y (f.appTop.hom.comp a))) := by
+    ∃ j : firstCohomology X A (structureModule X a) →ₗ[A]
+      firstCohomology Y A (structureModule Y (f.appTop.hom.comp a)), Function.Injective j := by
   let c := globalCoefficient X a
   let P := unitSheaf (Opens.grothendieckTopology X) A
   let φ := modulePullback f c
@@ -848,11 +858,21 @@ theorem H1_length_le_of_modification {A : Type u} [CommRing A] {X Y : Scheme.{u}
     refine Function.LeftInverse.injective (g := (Ext.mk₀ (inv φ)).postcompOfLinear A P (add_zero 1)) (fun x => ?_)
     change (x.comp (Ext.mk₀ φ) (add_zero 1)).comp (Ext.mk₀ (inv φ)) (add_zero 1) = x
     rw [Ext.comp_assoc_of_second_deg_zero,Ext.mk₀_comp_mk₀,IsIso.hom_inv_id,Ext.comp_mk₀_id]
-  have H := Module.length_le_of_injective _ inj
-  change Module.length A (firstCohomology X A (structureModule X a)) ≤
-    Module.length A (firstCohomology X A (coefficientSheaf (pushRing f) (pushCoeff f (globalCoefficient X a)))) at H
-  rw [push_structure_coefficients f a] at H
-  exact H.trans (H1_direct_image_length_le f _)
+  have embed : ∃ j : firstCohomology X A (structureModule X a) →ₗ[A]
+      firstCohomology X A (coefficientSheaf (pushRing f) (pushCoeff f (globalCoefficient X a))), Function.Injective j :=
+    ⟨_,inj⟩
+  rw [push_structure_coefficients f a] at embed
+  obtain ⟨j,ij⟩ := embed
+  obtain ⟨u,iu⟩ := H1_direct_image_injection f (structureModule Y (f.appTop.hom.comp a))
+  exact ⟨u.comp j,iu.comp ij⟩
+
+theorem H1_length_le_of_modification {A : Type u} [CommRing A] {X Y : Scheme.{u}}
+    [IsIntegral X] [IsIntegral Y] (f : Y ⟶ X) [IsProper f] (bir : Scheme.BirationalOver f (𝟙 _))
+    (normal : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x)) (a : A →+* Γ(X,⊤)) :
+    Module.length A (firstCohomology X A (structureModule X a)) ≤
+      Module.length A (firstCohomology Y A (structureModule Y (f.appTop.hom.comp a))) := by
+  obtain ⟨j,inj⟩ := H1_injection_of_modification f bir normal a
+  exact Module.length_le_of_injective j inj
 
 end Resolution.Lipman
 end LipmanH1Refinement

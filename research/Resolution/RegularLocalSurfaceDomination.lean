@@ -25,14 +25,16 @@ theorem normal_point_blowups_normal {S X Y : Scheme.{u}} [CompactSpace X]
     let C := vanishingIdeal (⟨{x},closed⟩ : Closeds B)
     exact ⟨QuasiCompact.compactSpace_of_compactSpace (blowUpπ C),norm⟩
 
-variable {A : Type u} [CommRing A] [IsRegularLocalRing A] [IsDomain A]
+variable {A : Type u} [CommRing A] [IsDomain A]
 
-private theorem normal_spec_regular (x : Spec (.of A)) : IsIntegrallyClosed ((Spec (.of A)).presheaf.stalk x) := by
-  have := Singularity.Algebra.isIntegrallyClosed_of_isRegularLocalRing A
+/-- Stalks of the spectrum of an integrally closed domain are integrally closed. -/
+theorem normal_spec_stalk [IsIntegrallyClosed A] (x : Spec (.of A)) : IsIntegrallyClosed ((Spec (.of A)).presheaf.stalk x) := by
   have : x.asIdeal.IsPrime := x.isPrime
   have : IsIntegrallyClosed (Localization.AtPrime x.asIdeal) :=
     isIntegrallyClosed_of_isLocalization _ x.asIdeal.primeCompl x.asIdeal.primeCompl_le_nonZeroDivisors
   exact IsIntegrallyClosed.of_equiv (Spec.stalkIso (.of A) x).commRingCatIsoToRingEquiv.symm
+
+variable [IsRegularLocalRing A]
 
 /-- Every nonzero ideal on the spectrum of a two-dimensional regular
 local ring becomes principal at every stalk on a finite point-blowup
@@ -56,10 +58,11 @@ theorem principalize_regular_local_surface (dim : ringKrullDim A = 2) (J : Ideal
   let e := (stalkClosedPointIso (.of A)).commRingCatIsoToRingEquiv
   have reg : IsRegularLocalRing (X.presheaf.stalk x) := IsRegularLocalRing.of_ringEquiv e.symm
   have ds : ringKrullDim (X.presheaf.stalk x) = 2 := (ringKrullDim_eq_of_ringEquiv e).trans dim
-  obtain ⟨Y,h,iy,ph,_,seq,invI⟩ := principalize_finite_surface_ideal normal_spec_regular I
+  have := Singularity.Algebra.isIntegrallyClosed_of_isRegularLocalRing A
+  obtain ⟨Y,h,iy,ph,_,seq,invI⟩ := principalize_finite_surface_ideal normal_spec_stalk I
     (fun z hz => hx z hz ▸ cl) (fun z hz => hx z hz ▸ reg) (fun z hz => hx z hz ▸ ds)
   obtain ⟨r,fac⟩ := (affineBlowupMap_isBlowUp K).exists_lift h invI
-  refine ⟨Y,iy,h,ph,seq,(normal_point_blowups_normal seq normal_spec_regular).2,fun y => ?_⟩
+  refine ⟨Y,iy,h,ph,seq,(normal_point_blowups_normal seq normal_spec_stalk).2,fun y => ?_⟩
   have pr := principal_at_stalk_of_blowup K r y
   rw [fac] at pr
   obtain ⟨b,gen⟩ := pr.principal
