@@ -3234,3 +3234,58 @@ theorem Resolution.hasResolution_smooth_over_curve {k : Type u} [Field k] [Perfe
     (dim : topologicalKrullDim C ≤ 1) (q : X ⟶ C) [Smooth q] [IsIntegral X] :
     Scheme.HasResolution (q ≫ s) :=
   Resolution.model_smooth_over_curve s dim q
+
+section
+
+open AlgebraicGeometry CategoryTheory CategoryTheory.Limits
+namespace Resolution
+
+theorem hasResolution_smooth_pullback {k : Type u} [Field k] [PerfectField k] {C X : Scheme.{u}}
+    (s : C ⟶ Spec (.of k)) (q : X ⟶ C) [Smooth q] [IsIntegral X]
+    (h : Scheme.HasResolution s) : Scheme.HasResolution (q ≫ s) := by
+  obtain ⟨Y, π, hY, hprop, hsmooth, e, he⟩ := h
+  let p := pullback.fst q π
+  let r := pullback.snd q π
+  have hs : Smooth (p ≫ q ≫ s) := by
+    rw [← Category.assoc, show (p ≫ q) = (r ≫ π) from pullback.condition, Category.assoc]
+    infer_instance
+  let V := r ⁻¹ᵁ e.source
+  let j := V.ι ≫ p
+  have hv : Dense (V : Set (pullback q π : Scheme)) := e.dense_source.preimage r.isOpenMap
+  have : IsDominant V.ι := ⟨by simpa only [DenseRange, Scheme.Opens.range_ι] using hv⟩
+  have heq : (e.source.ι ≫ π) = (e.iso.hom ≫ e.target.ι) := by
+    simpa only [Scheme.PartialIso.IsOver, Category.comp_id] using Eq.symm he
+  have : IsOpenImmersion (e.source.ι ≫ π) := by rw [heq]; infer_instance
+  have hb : IsPullback (r ∣_ e.source) j (e.source.ι ≫ π) q :=
+    (isPullback_morphismRestrict r e.source).paste_vert (IsPullback.of_hasPullback q π).flip
+  have : IsOpenImmersion j := MorphismProperty.of_isPullback hb ‹_›
+  have hr : Set.range (e.source.ι ≫ π) = (e.target : Set C) := by
+    rw [heq]
+    change Set.range (e.target.ι ∘ e.iso.hom) = _
+    rw [Set.range_comp, (e.iso.hom).surjective.range_eq,
+      Set.image_univ, Scheme.Opens.range_ι]
+  have hj : IsDominant j := by
+    rw [isDominant_iff, DenseRange]
+    have hrange := Scheme.image_preimage_eq_of_isPullback hb Set.univ
+    rw [Set.preimage_univ, Set.image_univ, Set.image_univ, hr] at hrange
+    rw [hrange]
+    exact e.dense_target.preimage q.isOpenMap
+  have : Nonempty V.toScheme := j.denseRange.nonempty
+  have : IsIntegral V.toScheme := isIntegral_of_isOpenImmersion j
+  have : IrreducibleSpace (V : Set (pullback q π : Scheme)) :=
+    inferInstanceAs (IrreducibleSpace V.toScheme)
+  have : IrreducibleSpace (pullback q π : Scheme) := (irreducibleSpace_def _).mpr (by
+    change IsIrreducible (Set.univ : Set (pullback q π : Scheme))
+    rw [← hv.closure_eq]
+    exact (IsIrreducible.of_subtype (s := (V : Set (pullback q π : Scheme)))).closure)
+  have hreg := (Scheme.smooth_iff_isRegular (p ≫ q ≫ s)).mp hs
+  have : IsReduced (pullback q π : Scheme) := by
+    apply +allowSynthFailures isReduced_of_isReduced_stalk
+    intro x
+    have : IsRegularLocalRing ((pullback q π : Scheme).presheaf.stalk x) := hreg.isRegularAt x
+    infer_instance
+  exact ⟨_, p, isIntegral_of_irreducibleSpace_of_isReduced _, inferInstance, hs,
+    (V.ι.birationalOver p j rfl).symm.trans (j.birationalOver (𝟙 X) j (Category.comp_id j))⟩
+end Resolution
+
+end
