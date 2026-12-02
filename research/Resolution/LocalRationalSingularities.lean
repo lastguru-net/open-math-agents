@@ -57,6 +57,37 @@ theorem H1_zero_on_localized_modification {X N T : Scheme.{u}} [IsIntegral X] [I
   have vv : rationalPullback j (v - d i) = e v - c i := (e.map_sub ..).trans (by simp [d])
   rwa [vv] at valid
 
+/-- The cohomological condition defining a rational singularity of a normal
+local surface. Every normal proper birational model has vanishing H¹(O). -/
+def NormalModelH1Vanishes (A : Type u) [CommRing A] : Prop :=
+  ∀ {M : Scheme.{u}} [IsIntegral M] (q : M ⟶ Spec (.of A)) [IsProper q],
+    Scheme.BirationalOver q (𝟙 _) → (∀ y : M, IsIntegrallyClosed (M.presheaf.stalk y)) →
+      ∀ z : firstCohomology M A (structureModule M (baseToGlobal q)), z = 0
+
+/-- Vanishing of the first derived direct image on normal refinements implies
+the rational-singularity cohomology condition at each point. -/
+theorem local_H1_zero_of_refinements {A : Type u} [CommRing A]
+    (k : Type u) [Field k] [Algebra k A] [Algebra.EssFiniteType k A]
+    {X : Scheme.{u}} [IsIntegral X] (p : X ⟶ Spec (.of A)) [IsProper p]
+    (van : ∀ {N : Scheme.{u}} [IsIntegral N] (n : N ⟶ X) [IsProper n], Scheme.BirationalOver n (𝟙 _) →
+      (∀ y : N, IsIntegrallyClosed (N.presheaf.stalk y)) →
+      IsZero (((pushModules n A).rightDerived 1).obj (structureModule N (n.appTop.hom.comp (baseToGlobal p))))) :
+    ∀ x : X, NormalModelH1Vanishes (X.presheaf.stalk x) := by
+  intro x M im q pq bq nm z
+  have : IsNoetherianRing A := Algebra.EssFiniteType.isNoetherianRing k A
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian p
+  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace p
+  have : IsNoetherian X := {}
+  obtain ⟨N,iN,n,pn,bn,nN,T,iT,j,h,sq,nT,r,pr,br,eq⟩ := cofinal_localizations_of_normal_models k A p x q bq
+  have : IsLocallyNoetherian N := LocallyOfFiniteType.isLocallyNoetherian n
+  have : CompactSpace N := QuasiCompact.compactSpace_of_compactSpace n
+  have : IsNoetherian N := {}
+  have : IsProper h := MorphismProperty.IsStableUnderBaseChange.of_isPullback sq pn
+  have : CompactSpace T := QuasiCompact.compactSpace_of_compactSpace h
+  obtain ⟨f,inj⟩ := H1_injection_of_modification r br nm (baseToGlobal q)
+  apply inj
+  exact (H1_zero_on_localized_modification x bn sq _ (van n bn nN) _ (f z)).trans f.map_zero.symm
+
 /-- Under Lipman's boundedness hypothesis, a two-dimensional normal local scheme
 essentially of finite type over a field admits a normal modification whose local
 rings have vanishing first cohomology on every proper normal birational model.
@@ -70,19 +101,6 @@ theorem exists_model_with_rational_stalks {A : Type u} [CommRing A] [IsDomain A]
         Scheme.BirationalOver q (𝟙 _) → (∀ y : M, IsIntegrallyClosed (M.presheaf.stalk y)) →
         ∀ z : firstCohomology M (X.presheaf.stalk x) (structureModule M (baseToGlobal q)), z = 0 := by
   obtain ⟨X,ix,p,pp,bp,norm,van⟩ := exists_model_all_normal_refinements_R1_zero k dim bound
-  refine ⟨X,ix,p,pp,bp,norm,?_⟩
-  intro x M im q pq bq nm z
-  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian p
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace p
-  have : IsNoetherian X := {}
-  obtain ⟨N,iN,n,pn,bn,nN,T,iT,j,h,sq,nT,r,pr,br,eq⟩ := cofinal_localizations_of_normal_models k A p x q bq
-  have : IsLocallyNoetherian N := LocallyOfFiniteType.isLocallyNoetherian n
-  have : CompactSpace N := QuasiCompact.compactSpace_of_compactSpace n
-  have : IsNoetherian N := {}
-  have : IsProper h := MorphismProperty.IsStableUnderBaseChange.of_isPullback sq pn
-  have : CompactSpace T := QuasiCompact.compactSpace_of_compactSpace h
-  obtain ⟨f,inj⟩ := H1_injection_of_modification r br nm (baseToGlobal q)
-  apply inj
-  exact (H1_zero_on_localized_modification x bn sq _ (van n bn nN) _ (f z)).trans f.map_zero.symm
+  exact ⟨X,ix,p,pp,bp,norm,local_H1_zero_of_refinements k p van⟩
 
 end Resolution.Lipman
