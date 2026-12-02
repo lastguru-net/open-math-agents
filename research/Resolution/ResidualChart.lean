@@ -36,7 +36,8 @@ theorem surface_chart_noetherian [IsNoetherianRing A] (a b : I) (gen : I = Ideal
 
 variable [IsRegularLocalRing A]
 
-private theorem parameter_ne_zero (dim : ringKrullDim A = 2) (a b : maximalIdeal A)
+/-- A member of a generating pair of surface parameters is nonzero. -/
+theorem parameter_ne_zero (dim : ringKrullDim A = 2) (a b : maximalIdeal A)
     (gen : maximalIdeal A = Ideal.span {a.val,b.val}) : a.val ≠ 0 := by
   have reg := regular_surface_pair dim a b gen
   have inj := ((RingTheory.Sequence.isWeaklyRegular_cons_iff A a.val [b.val]).mp reg).1

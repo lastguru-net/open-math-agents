@@ -14,7 +14,8 @@ universe u
 
 variable {A : Type u} [CommRing A] {I : Ideal A}
 
-private theorem rees_gradings_eq (I : Ideal A) : homogeneousPart I = reesAlgebra.grading I := by
+/-- The two Rees algebra constructions have the same graded pieces. -/
+theorem rees_gradings_eq (I : Ideal A) : homogeneousPart I = reesAlgebra.grading I := by
   funext n
   ext q
   rw [reesAlgebra.mem_grading_iff_exists]
