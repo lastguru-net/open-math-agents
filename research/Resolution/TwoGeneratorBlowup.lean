@@ -1,5 +1,5 @@
 import research.Resolution.BlowupModelExtension
-import research.Resolution.TwoAffineVanishing
+import research.Resolution.LocalizedAffinePairs
 import Mathlib.RingTheory.RegularLocalRing.Defs
 
 /-! The two standard affine charts of the blowup of a two-generated ideal. -/
@@ -145,6 +145,43 @@ private theorem split_sections_product (a b : I) (gen : I = Ideal.span {a.val,b.
   change (Proj.awayToSection G (f*g)) _ = (affineBlowup I).presheaf.map (homOfLE r).op _ at right
   exact (congrArg₂ (· + ·) left.symm right.symm).trans
     (((Proj.awayToSection G (f*g)).hom.map_add _ _).symm.trans ((congrArg E.hom st).trans hw))
+
+/-- The two generating charts and their overlap are affine, and every
+function on the overlap splits as a sum. -/
+theorem two_generator_blowup_split_cover (a b : I) (gen : I = Ideal.span {a.val,b.val}) :
+    HasSplitAffineCover (⊤ : (affineBlowup I).Opens) := by
+  let G := homogeneousPart I
+  let f := degreeOne I a
+  let g := degreeOne I b
+  have prod : f*g ∈ G (1+1) := SetLike.mul_mem_graded (degreeOne_mem I a) (degreeOne_mem I b)
+  refine ⟨_,_,two_generator_blowup_cover a b gen,
+    Proj.isAffineOpen_basicOpen G f (degreeOne_mem I a) Nat.zero_lt_one,
+    Proj.isAffineOpen_basicOpen G g (degreeOne_mem I b) Nat.zero_lt_one,?_,?_⟩
+  · change IsAffineOpen (X := Proj G) (Proj.basicOpen G f ⊓ Proj.basicOpen G g)
+    rw [← Proj.basicOpen_mul G f g]
+    exact Proj.isAffineOpen_basicOpen G (f*g) prod (by decide)
+  · exact split_sections_product a b gen _ (Proj.basicOpen_mul G f g).symm inf_le_left inf_le_right
+
+/-- An affine blowup chart near the center, together with the locus where the
+modification is an isomorphism, gives a local split cover for the whole map. -/
+theorem local_split_covers_of_blowup_patch {X Y : Scheme.{u}} (p : Y ⟶ X)
+    (U O : X.Opens) (hU : IsAffineOpen U) (covers : U ⊔ O = ⊤) [IsIso (p ∣_ O)]
+    (a b : I) (gen : I = Ideal.span {a.val,b.val})
+    (j : affineBlowup I ⟶ Y) [IsOpenImmersion j] (image : j.opensRange = p ⁻¹ᵁ U) :
+    HasLocalSplitCovers p := by
+  intro x
+  have hx : x ∈ U ⊔ O := covers ▸ (Set.mem_univ x)
+  obtain xU | xO := hx
+  · refine ⟨U,xU,hU,?_⟩
+    rw [← image,← j.image_top_eq_opensRange]
+    exact (two_generator_blowup_split_cover a b gen).image j
+  · obtain ⟨V,hV,xV,vO⟩ := Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens xO
+    have e : O.ι ''ᵁ (O.ι ⁻¹ᵁ V) = V := by
+      rw [Scheme.Hom.image_preimage_eq_opensRange_inf,Scheme.Opens.opensRange_ι,inf_eq_right.mpr vO]
+    have aff : IsAffineOpen (O.ι ⁻¹ᵁ V) := O.ι.isAffineOpen_iff_of_isOpenImmersion.mp (e.symm ▸ hV)
+    have localAff := (aff.preimage_of_isIso (p ∣_ O)).image_of_isOpenImmersion (p ⁻¹ᵁ O).ι
+    rw [image_morphismRestrict_preimage,e] at localAff
+    exact ⟨V,xV,hV,HasSplitAffineCover.of_affine localAff⟩
 
 /-- The blowup of a nonzero two-generated ideal in an affine domain has
 vanishing first cohomology of its structure sheaf. -/
