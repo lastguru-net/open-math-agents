@@ -100,10 +100,10 @@ variable {A : Type u} [CommRing A]
 
 /-- A finite succession of blowups at closed regular two-dimensional points.
 Each step starts on a normal integral locally Noetherian scheme. -/
-inductive NormalPointBlowups {X₀ : Scheme.{u}} (p₀ : X₀ ⟶ Spec (.of A)) :
-    {Y : Scheme.{u}} → (Y ⟶ Spec (.of A)) → Prop
+inductive NormalPointBlowups {X₀ S : Scheme.{u}} (p₀ : X₀ ⟶ S) :
+    {Y : Scheme.{u}} → (Y ⟶ S) → Prop
   | start : NormalPointBlowups p₀ p₀
-  | step {Y : Scheme.{u}} {p : Y ⟶ Spec (.of A)} (earlier : NormalPointBlowups p₀ p)
+  | step {Y : Scheme.{u}} {p : Y ⟶ S} (earlier : NormalPointBlowups p₀ p)
       [IsIntegral Y] [IsLocallyNoetherian Y] (normal : ∀ y : Y, IsIntegrallyClosed (Y.presheaf.stalk y))
       (y : Y) (closed : IsClosed {y}) [IsRegularLocalRing (Y.presheaf.stalk y)]
       (dim : ringKrullDim (Y.presheaf.stalk y) = 2) :
