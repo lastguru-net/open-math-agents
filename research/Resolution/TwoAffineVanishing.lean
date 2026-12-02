@@ -13,7 +13,8 @@ universe u
 
 variable {A : Type u} [CommRing A] {X : Scheme.{u}} {U V : X.Opens}
 
-private theorem glue_pair {D : X.Opens} (M : moduleSheaf X A) (cover : U ⊔ V = D)
+/-- Glue two sections of a module sheaf that agree on their overlap. -/
+theorem glue_module_pair {D : X.Opens} (M : moduleSheaf X A) (cover : U ⊔ V = D)
     (s : M.obj.obj (op U)) (t : M.obj.obj (op V))
     (eq : moduleRes M (inf_le_left : U ⊓ V ≤ U) s =
       moduleRes M (inf_le_right : U ⊓ V ≤ V) t) :
@@ -78,7 +79,7 @@ theorem two_affine_sections_surjective {D : X.Opens} (hU : IsAffineOpen U) (hV :
     generalize moduleRes M l s = s₁ at e ⊢
     generalize moduleRes M r t = t₁ at e ⊢
     exact sub_eq_sub_iff_add_eq_add.mpr (by simpa [add_comm] using (sub_eq_sub_iff_add_eq_add.mp e).symm)
-  obtain ⟨v, vs, vt⟩ := glue_pair M cover _ _ agree
+  obtain ⟨v, vs, vt⟩ := glue_module_pair M cover _ _ agree
   have zero {W : X.Opens} (w : Γ(X,W)) : q.hom.app _ (i.hom.app _ w) = 0 :=
     congrArg (fun (t : structureModule X a ⟶ N) => t.hom.app (op W) w) z
   refine ⟨v, TopCat.Sheaf.eq_of_locally_eq₂ (X := TopCat.of X) N
