@@ -14,7 +14,8 @@ Every finite set of primes misses some term for a binary repunit
 multiplier (Bispels et al., Integers 26 (2026), A12, Theorem 3.2). The other
 branch asks for a prime when each period has a gap and a period can
 block any prescribed initial interval. Explicit Proth certificates settle
-the binary repunit branch for 504 of the first 512 positive repunit lengths. The exceptions are listed in H1.
+the binary repunit branch for 504 of the first 512 positive repunit lengths
+using exponents at most 32624. The exceptions are listed in H1.
 Every odd multiplier below 4847 also has a certified prime term. -/
 
 namespace OMA.R_Erdos1113_erdos_1113_variants_filaseta_finch_kozek_R2
@@ -350,24 +351,25 @@ private def passes (a : ℕ) : Bool :=
   let c := (witnesses[a]?).getD (0,0)
   let k := 2^a-1
   let N := k*2^c.1+1
-  decide (0<a ∧ a≤c.1 ∧ squares N (ones N c.2 a) (c.1-1)=N-1)
+  decide (0<a ∧ a≤c.1 ∧ c.1≤32624 ∧ squares N (ones N c.2 a) (c.1-1)=N-1)
 
 set_option maxHeartbeats 16000000 in
 set_option maxRecDepth 60000 in
 private theorem witnesses_checked : ∀ a : Fin 513,
     a.val≤1 ∨ a.val∈([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ) ∨ passes a.val=true := by decide +kernel
 
-private theorem small_repunits (a : ℕ) (ha : 0<a) (hb : a≤512)
-    (known : a∉([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ)) : ∃ n : ℕ, ((2^a-1)*2^n+1).Prime := by
+/-- A prime witness occurs by exponent 32624 for each certified length through 512. -/
+theorem certified_repunit_witness (a : ℕ) (ha : 0<a) (hb : a≤512)
+    (known : a∉([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ)) : ∃ n ≤ 32624, ((2^a-1)*2^n+1).Prime := by
   by_cases hone : a=1
   · subst a
-    exact ⟨0,by decide⟩
+    exact ⟨0,by decide,by decide⟩
   have hc := witnesses_checked ⟨a,by omega⟩
   change a≤1 ∨ a∈([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ) ∨ passes a=true at hc
   have hn : ¬ a≤1 := by omega
   have hp : passes a=true := by tauto
   simp only [passes,decide_eq_true_eq] at hp
-  exact ⟨_,prime_of_certificate a _ _ hp.1 hp.2.1 hp.2.2⟩
+  exact ⟨_,hp.2.2.1,prime_of_certificate a _ _ hp.1 hp.2.1 hp.2.2.2⟩
 
 /-- Exponents for k=2*j+1 below 4847, taken from OEIS A040076.
 Each entry is checked against the corresponding coefficient. -/
@@ -713,7 +715,9 @@ theorem main : H1 → H2 → type_of% @Erdos1113.erdos_1113.variants.filaseta_fi
     obtain ⟨n, hp⟩ : ∃ n : ℕ, ((2 ^ a - 1) * 2 ^ n + 1).Prime := by
       by_cases pending : a∈([129, 177, 193, 257, 353, 385, 449, 481] : List ℕ) ∨ 512<a
       · exact h₁ a pending
-      · exact small_repunits a ha0 (le_of_not_gt fun h => pending (Or.inr h)) (fun h => pending (Or.inl h))
+      · obtain ⟨n,_,hp⟩ := certified_repunit_witness a ha0
+          (le_of_not_gt fun h => pending (Or.inr h)) (fun h => pending (Or.inl h))
+        exact ⟨n,hp⟩
     rw [show 2 ^ a - 1 = k by omega] at hp
     exact (hk.2 n).2 hp
   · obtain ⟨n, hp⟩ := h₂ k (by omega) hk.1 power gap (by
