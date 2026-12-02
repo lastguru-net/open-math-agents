@@ -173,6 +173,32 @@ def split_cover_H1_direct_image [IsIntegral Y] (geo : HasLocalSplitCovers p) (a 
   let h' := push_presentation_exact_of_split_covers p geo a h
   exact (sectionsCokernelH1 h').symm.trans (sectionsCokernelH1 h)
 
+/-- On a normal integral base the structure sheaf agrees with the direct
+image along a proper birational modification, in every cohomological degree. -/
+def normal_modification_direct_image_cohomology [IsIntegral X] [IsIntegral Y] [IsProper p]
+    (bir : Scheme.BirationalOver p (𝟙 _)) (normal : ∀ x : X, IsIntegrallyClosed (X.presheaf.stalk x))
+    (a : A →+* Γ(X,⊤)) (n : ℕ) :
+    Ext.{u+1} (unitSheaf (Opens.grothendieckTopology X) A) (structureModule X a) n ≃ₗ[A]
+      Ext.{u+1} (unitSheaf (Opens.grothendieckTopology X) A)
+        ((pushModules p A).obj (structureModule Y (p.appTop.hom.comp a))) n := by
+  let P := unitSheaf (Opens.grothendieckTopology X) A
+  let ψ := modulePullback p (globalCoefficient X a)
+  have : IsIso ψ := modulePullback_isIso_of_normal p bir normal a
+  let φ : structureModule X a ⟶ (pushModules p A).obj (structureModule Y (p.appTop.hom.comp a)) :=
+    ψ ≫ eqToHom (push_structure_coefficients p a)
+  have : IsIso φ := IsIso.comp_isIso
+  let α := (Ext.mk₀ φ).postcompOfLinear A P (add_zero n)
+  let β := (Ext.mk₀ (inv φ)).postcompOfLinear A P (add_zero n)
+  have left : Function.LeftInverse β α := by
+    intro x
+    change (x.comp (Ext.mk₀ φ) (add_zero n)).comp (Ext.mk₀ (inv φ)) (add_zero n) = x
+    rw [Ext.comp_assoc_of_second_deg_zero,Ext.mk₀_comp_mk₀,IsIso.hom_inv_id,Ext.comp_mk₀_id]
+  have right : Function.RightInverse β α := by
+    intro x
+    change (x.comp (Ext.mk₀ (inv φ)) (add_zero n)).comp (Ext.mk₀ φ) (add_zero n) = x
+    rw [Ext.comp_assoc_of_second_deg_zero,Ext.mk₀_comp_mk₀,IsIso.inv_hom_id,Ext.comp_mk₀_id]
+  exact LinearEquiv.ofBijective α ⟨left.injective,right.surjective⟩
+
 /-- On a proper birational modification of a normal integral scheme, the
 two-chart calculation identifies the first cohomology of both structure sheaves. -/
 def split_cover_H1_equiv [IsIntegral X] [IsIntegral Y] [IsProper p]
@@ -180,23 +206,7 @@ def split_cover_H1_equiv [IsIntegral X] [IsIntegral Y] [IsProper p]
     (geo : HasLocalSplitCovers p) (a : A →+* Γ(X,⊤)) :
     firstCohomology X A (structureModule X a) ≃ₗ[A]
       firstCohomology Y A (structureModule Y (p.appTop.hom.comp a)) := by
-  let P := unitSheaf (Opens.grothendieckTopology X) A
-  let ψ := modulePullback p (globalCoefficient X a)
-  have : IsIso ψ := modulePullback_isIso_of_normal p bir normal a
-  let φ : structureModule X a ⟶ (pushModules p A).obj (structureModule Y (p.appTop.hom.comp a)) :=
-    ψ ≫ eqToHom (push_structure_coefficients p a)
-  have : IsIso φ := IsIso.comp_isIso
-  let α := (Ext.mk₀ φ).postcompOfLinear A P (add_zero 1)
-  let β := (Ext.mk₀ (inv φ)).postcompOfLinear A P (add_zero 1)
-  have left : Function.LeftInverse β α := by
-    intro x
-    change (x.comp (Ext.mk₀ φ) (add_zero 1)).comp (Ext.mk₀ (inv φ)) (add_zero 1) = x
-    rw [Ext.comp_assoc_of_second_deg_zero,Ext.mk₀_comp_mk₀,IsIso.hom_inv_id,Ext.comp_mk₀_id]
-  have right : Function.RightInverse β α := by
-    intro x
-    change (x.comp (Ext.mk₀ (inv φ)) (add_zero 1)).comp (Ext.mk₀ φ) (add_zero 1) = x
-    rw [Ext.comp_assoc_of_second_deg_zero,Ext.mk₀_comp_mk₀,IsIso.inv_hom_id,Ext.comp_mk₀_id]
-  exact (LinearEquiv.ofBijective α ⟨left.injective,right.surjective⟩).trans
+  exact (normal_modification_direct_image_cohomology p bir normal a 1).trans
     (split_cover_H1_direct_image p geo _)
 
 end Resolution.Lipman
