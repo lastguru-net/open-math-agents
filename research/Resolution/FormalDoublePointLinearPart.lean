@@ -110,7 +110,7 @@ theorem formal_transform_mem_sq_iff {F H : Series k} (q : TernaryConicCoefficien
   · rintro ⟨ha,hy,hz⟩
     simpa [linearPart,onConic,ha,hy,hz] using jet
 
-private theorem centered_radical_iff (q : TernaryConicCoefficients k) (onConic : q.xx = 0) :
+theorem centered_radical_iff (q : TernaryConicCoefficients k) (onConic : q.xx = 0) :
     ![1, 0, 0] ∈ q.form.radical ↔ q.xy = 0 ∧ q.xz = 0 := by
   rw [QuadraticMap.mem_radical_iff']
   constructor
