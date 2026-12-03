@@ -9,7 +9,7 @@ open AlgebraicGeometry MvPowerSeries
 universe u v
 variable {k : Type u} {K : Type v} [Field k] [Field K]
 
-private theorem map_truncation (φ : k →+* K) (F : Series k) (n : ℕ) :
+theorem map_truncation (φ : k →+* K) (F : Series k) (n : ℕ) :
     truncTotal n (MvPowerSeries.map φ F) = MvPolynomial.map φ (truncTotal n F) := by
   ext d
   rw [MvPolynomial.coeff_map]
