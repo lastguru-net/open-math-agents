@@ -43,25 +43,22 @@ theorem glue_module_pair {D : X.Opens} (M : moduleSheaf X A) (cover : U ⊔ V = 
     (fun j => homOfLE (inc j)) covers section' compat
   exact ⟨g, hg false, hg true⟩
 
-variable [IsIntegral X] (a : A →+* Γ(X,⊤))
-
-/-- If every function on the overlap is a difference of functions on the
-two charts, each section over the union of a quotient with structure-sheaf kernel lifts. -/
-theorem two_affine_sections_surjective {D : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
-    (cover : U ⊔ V = D)
-    (split : ∀ c : Γ(X,U ⊓ V), ∃ (s : Γ(X,U)) (t : Γ(X,V)),
-      moduleRes (structureModule X a) (inf_le_left : U ⊓ V ≤ U) s -
-      moduleRes (structureModule X a) (inf_le_right : U ⊓ V ≤ V) t = c)
-    {M N : moduleSheaf X A} (i : structureModule X a ⟶ M) (q : M ⟶ N)
-    {z : (i ≫ q) = 0} (h : (ShortComplex.mk i q z).ShortExact) :
+/-- On any two-open cover, local lifts through a sheaf epimorphism glue
+when every kernel section on the intersection splits. -/
+theorem sections_surjective_on_two_opens {D : X.Opens} (cover : U ⊔ V = D)
+    {K M N : moduleSheaf X A} (i : K ⟶ M) (q : M ⟶ N) {z : (i ≫ q) = 0}
+    (h : (ShortComplex.mk i q z).ShortExact)
+    (liftU : Function.Surjective (q.hom.app (op U))) (liftV : Function.Surjective (q.hom.app (op V)))
+    (split : ∀ c : K.obj.obj (op (U ⊓ V)), ∃ (s : K.obj.obj (op U)) (t : K.obj.obj (op V)),
+      moduleRes K (inf_le_left : U ⊓ V ≤ U) s - moduleRes K inf_le_right t = c) :
     Function.Surjective (q.hom.app (op D)) := by
   intro b
   let l : U ⊓ V ≤ U := inf_le_left
   let r : U ⊓ V ≤ V := inf_le_right
   let uD : U ≤ D := le_sup_left.trans_eq cover
   let vD : V ≤ D := le_sup_right.trans_eq cover
-  obtain ⟨s, hs⟩ := affine_sections_surjective a i q h hU (moduleRes N uD b)
-  obtain ⟨t, ht⟩ := affine_sections_surjective a i q h hV (moduleRes N vD b)
+  obtain ⟨s, hs⟩ := liftU (moduleRes N uD b)
+  obtain ⟨t, ht⟩ := liftV (moduleRes N vD b)
   have diff : q.hom.app (op (U ⊓ V)) (moduleRes M l s - moduleRes M r t) = 0 := by
     change (q.hom.app _).hom (_ - _) = 0
     rw [map_sub, moduleRes_map, moduleRes_map, hs, ht, moduleRes_comp, moduleRes_comp, sub_self]
@@ -80,8 +77,8 @@ theorem two_affine_sections_surjective {D : X.Opens} (hU : IsAffineOpen U) (hV :
     generalize moduleRes M r t = t₁ at e ⊢
     exact sub_eq_sub_iff_add_eq_add.mpr (by simpa [add_comm] using (sub_eq_sub_iff_add_eq_add.mp e).symm)
   obtain ⟨v, vs, vt⟩ := glue_module_pair M cover _ _ agree
-  have zero {W : X.Opens} (w : Γ(X,W)) : q.hom.app _ (i.hom.app _ w) = 0 :=
-    congrArg (fun (t : structureModule X a ⟶ N) => t.hom.app (op W) w) z
+  have zero {W : X.Opens} (w : K.obj.obj (op W)) : q.hom.app _ (i.hom.app _ w) = 0 :=
+    congrArg (fun (t : K ⟶ N) => t.hom.app (op W) w) z
   refine ⟨v, TopCat.Sheaf.eq_of_locally_eq₂ (X := TopCat.of X) N
     (homOfLE (le_sup_left.trans_eq cover : U ≤ D)) (homOfLE (le_sup_right.trans_eq cover : V ≤ D)) cover.ge _ _ ?_ ?_⟩
   · change moduleRes N uD (q.hom.app _ v) = _
@@ -92,6 +89,21 @@ theorem two_affine_sections_surjective {D : X.Opens} (hU : IsAffineOpen U) (hV :
     rw [← moduleRes_map q (le_sup_right.trans_eq cover : V ≤ D), vt]
     change (q.hom.app _).hom (_ - _) = _
     rw [map_sub, zero, sub_zero, ht]
+
+variable [IsIntegral X] (a : A →+* Γ(X,⊤))
+
+/-- If every function on the overlap is a difference of functions on the
+two charts, each section over the union of a quotient with structure-sheaf kernel lifts. -/
+theorem two_affine_sections_surjective {D : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
+    (cover : U ⊔ V = D)
+    (split : ∀ c : Γ(X,U ⊓ V), ∃ (s : Γ(X,U)) (t : Γ(X,V)),
+      moduleRes (structureModule X a) (inf_le_left : U ⊓ V ≤ U) s -
+      moduleRes (structureModule X a) (inf_le_right : U ⊓ V ≤ V) t = c)
+    {M N : moduleSheaf X A} (i : structureModule X a ⟶ M) (q : M ⟶ N)
+    {z : (i ≫ q) = 0} (h : (ShortComplex.mk i q z).ShortExact) :
+    Function.Surjective (q.hom.app (op D)) := by
+  exact sections_surjective_on_two_opens cover i q h (affine_sections_surjective a i q h hU)
+    (affine_sections_surjective a i q h hV) split
 
 attribute [local instance] HasExt.standard
 
