@@ -32,10 +32,10 @@ theorem perfect_residue_section_charP (B : Type*) [CommRing B] [IsLocalRing B]
   rw [E.apply_symm_apply]
   rfl
 
-/-- Length four of the first-order neighborhood means the maximal ideal
-has precisely three minimal generators. -/
-private theorem spanFinrank_of_length_four (R : Type*) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
-    (four : Module.length R (R ⧸ (maximalIdeal R)^2) = 4) : (maximalIdeal R).spanFinrank = 3 := by
+/-- The first infinitesimal neighborhood has length one more than the
+embedding dimension of the local ring. -/
+theorem square_jet_length (R : Type*) [CommRing R] [IsLocalRing R] [IsNoetherianRing R] :
+    Module.length R (R ⧸ (maximalIdeal R)^2) = ((maximalIdeal R).spanFinrank : ℕ∞) + 1 := by
   let m := maximalIdeal R
   let h : m^2 ≤ m := Ideal.pow_le_self (by decide)
   let g := (Ideal.Quotient.factorₐ R h).toLinearMap
@@ -55,9 +55,15 @@ private theorem spanFinrank_of_length_four (R : Type*) [CommRing R] [IsLocalRing
   have cot := (Module.length_eq_of_surjective (M := CotangentSpace R) (R := ResidueField R)
     (S := R) residue_surjective).trans (Module.length_eq_finrank _ _)
   rw [spanFinrank_maximalIdeal_eq_finrank_cotangentSpace]
-  change Module.length R (R ⧸ (maximalIdeal R)^2) = Module.length R (CotangentSpace R) + Module.length R (ResidueField R) at len
-  rw [four,residueLen,cot] at len
-  exact_mod_cast (show (Module.finrank (ResidueField R) (CotangentSpace R) : ℕ∞) = 3 by enat_to_nat; omega)
+  exact len.trans (congrArg₂ (· + ·) cot residueLen)
+
+/-- Length four of the first-order neighborhood means the maximal ideal
+has precisely three minimal generators. -/
+private theorem spanFinrank_of_length_four (R : Type*) [CommRing R] [IsLocalRing R] [IsNoetherianRing R]
+    (four : Module.length R (R ⧸ (maximalIdeal R)^2) = 4) : (maximalIdeal R).spanFinrank = 3 := by
+  rw [square_jet_length] at four
+  enat_to_nat
+  omega
 
 private theorem length_completed_jet (A : Type*) [CommRing A] [IsLocalRing A] [IsNoetherianRing A] (n : ℕ) :
     let B := AdicCompletion (maximalIdeal A) A

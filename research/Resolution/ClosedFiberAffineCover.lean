@@ -63,12 +63,12 @@ theorem open_eq_top_of_contains_closed_fiber {A : Type*} [CommRing A] [IsLocalRi
 
 variable {A : Type*} [CommRing A] [IsLocalRing A] {X : Scheme}
 
-/-- A proper model with a closed fiber of dimension at most one can be
-covered by two affine opens if each finite set has an affine neighborhood. -/
-theorem two_affines_of_closed_fiber_curve [NoetherianSpace X] (p : X ⟶ Spec (.of A)) [IsProper p]
-    (aff : ∀ (S : Set X), S.Finite → ∃ U : X.Opens, IsAffineOpen U ∧ S ⊆ U)
+/-- On a proper local model of relative closed fiber dimension at most one,
+two opens from any family covering finite point sets cover the entire model. -/
+theorem two_opens_of_closed_fiber_curve [NoetherianSpace X] (p : X ⟶ Spec (.of A)) [IsProper p]
+    (P : X.Opens → Prop) (aff : ∀ (S : Set X), S.Finite → ∃ U : X.Opens, P U ∧ S ⊆ U)
     (dim : topologicalKrullDim {x : X | p x = IsLocalRing.closedPoint A} ≤ 1) :
-    ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤ := by
+    ∃ U V : X.Opens, P U ∧ P V ∧ U ⊔ V = ⊤ := by
   classical
   let F := {x : X | p x = IsLocalRing.closedPoint A}
   have cf : IsClosed F := (IsLocalRing.isClosed_singleton_closedPoint (R := A)).preimage p.continuous
@@ -86,5 +86,13 @@ theorem two_affines_of_closed_fiber_curve [NoetherianSpace X] (p : X ⟶ Spec (.
   by_cases hu : x ∈ U
   · exact Or.inl hu
   · exact Or.inr (rest ⟨⟨⟨x,hx⟩,hu⟩,rfl⟩)
+
+/-- A proper model with a closed fiber of dimension at most one can be
+covered by two affine opens if each finite set has an affine neighborhood. -/
+theorem two_affines_of_closed_fiber_curve [NoetherianSpace X] (p : X ⟶ Spec (.of A)) [IsProper p]
+    (aff : ∀ (S : Set X), S.Finite → ∃ U : X.Opens, IsAffineOpen U ∧ S ⊆ U)
+    (dim : topologicalKrullDim {x : X | p x = IsLocalRing.closedPoint A} ≤ 1) :
+    ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤ :=
+  two_opens_of_closed_fiber_curve p IsAffineOpen aff dim
 
 end Resolution.Lipman
