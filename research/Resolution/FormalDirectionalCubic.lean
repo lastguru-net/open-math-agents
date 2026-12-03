@@ -128,7 +128,7 @@ theorem trunc_shear_of_tangent (F : Series k) (q : TernaryConicCoefficients k) (
   rw [eq]
   exact (truncTotal_coe_eq_self_iff _ (by decide : 3 ≠ 0)).mpr (lt_of_le_of_lt (conic_totalDegree k _) (by decide))
 
-private theorem shifted_conic_nonzero (q : TernaryConicCoefficients k) (r s : k)
+theorem shifted_conic_nonzero (q : TernaryConicCoefficients k) (r s : k)
     (nz : planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0) :
     let t := shiftedConic k q r s
     planeConic t.xx t.xy t.xz t.yy t.yz t.zz ≠ 0 := by
@@ -146,7 +146,7 @@ private theorem shifted_conic_nonzero (q : TernaryConicCoefficients k) (r s : k)
     simpa [t,shiftedConic,TernaryConicCoefficients.form,ternaryConic_apply,xy',xz',yy,yz,zz] using xx
   exact nz (by simp [planeConic,xx',xy',xz',yy,yz,zz])
 
-private theorem radical_direction_iff (q : TernaryConicCoefficients k) (r s : k)
+theorem radical_direction_iff (q : TernaryConicCoefficients k) (r s : k)
     (onConic : q.form ![1,r,s] = 0) :
     ![1,0,0] ∈ (shiftedConic k q r s).form.radical ↔ ![1,r,s] ∈ q.form.radical := by
   let t := shiftedConic k q r s
