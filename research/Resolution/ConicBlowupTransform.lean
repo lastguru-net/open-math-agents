@@ -42,10 +42,11 @@ theorem chart_cubic_divisible {H : R k} (high : H ∈ idealOfVars (Fin 3) k ^ 3)
   rwa [show I ^ 3 = Ideal.span {(X 0 : R k)^3} from Ideal.span_singleton_pow _ _,
     Ideal.mem_span_singleton] at H
 
-private def chartTangent : R k :=
+/-- The tangent equation in the coordinates of the first affine chart. -/
+def chartTangent : R k :=
   C q.xx + C q.xy*X 1 + C q.xz*X 2 + C q.yy*X 1^2 + C q.yz*X 1*X 2 + C q.zz*X 2^2
 
-private theorem substitute_equation :
+theorem substitute_equation :
     firstBlowupSubstitution k q.equation = (X 0)^2*q.chartTangent := by
   simp [firstBlowupSubstitution, equation, chartTangent]
   ring

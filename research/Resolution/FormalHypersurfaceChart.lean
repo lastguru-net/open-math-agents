@@ -11,7 +11,7 @@ open AlgebraicGeometry IsLocalRing MvPowerSeries
 universe u
 variable (k : Type u) [Field k]
 
-private theorem polynomial_X_dvd {p : Poly k} (h : (X 0 : Series k) ∣ (p : Series k)) :
+theorem polynomial_X_dvd {p : Poly k} (h : (X 0 : Series k) ∣ (p : Series k)) :
     MvPolynomial.X 0 ∣ p := by
   apply MvPolynomial.X_dvd_iff_modMonomial_eq_zero.mpr
   ext d

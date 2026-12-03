@@ -78,11 +78,10 @@ private theorem ringKrullDim_adicCompletion [IsNoetherianRing (AdicCompletion (m
   rw [← IsLocalRing.maximalIdeal_height_eq_ringKrullDim,
     ← IsLocalRing.maximalIdeal_height_eq_ringKrullDim, h]
 
-private theorem regular_of_completed_regular [IsRegularLocalRing (AdicCompletion (maximalIdeal R) R)] :
-    IsRegularLocalRing R := by
-  have h := (isRegularLocalRing_iff (AdicCompletion (maximalIdeal R) R)).mp inferInstance
-  rwa [AdicCompletion.spanFinrank_maximalIdeal_eq, ringKrullDim_adicCompletion,
-    ← isRegularLocalRing_iff] at h
+private theorem regular_completion_iff [IsNoetherianRing (AdicCompletion (maximalIdeal R) R)] :
+    IsRegularLocalRing (AdicCompletion (maximalIdeal R) R) ↔ IsRegularLocalRing R := by
+  rw [isRegularLocalRing_iff, isRegularLocalRing_iff R, AdicCompletion.spanFinrank_maximalIdeal_eq,
+    ringKrullDim_adicCompletion]
 
 end Completion
 
@@ -104,17 +103,18 @@ theorem regular_formal_transform_of_cubic {F H : Series k}
     rw [← formal_transform_axis_coeff chart 1]
     exact coeff_of_lt_order (lt_of_lt_of_le (by simp) sq)
 
-/-- The nonzero cubic coefficient rules out a singularity at the actual point
-of the blowup lying over the ambient chart origin. -/
-theorem regular_stalk_of_cubic (F : Series k) (q : TernaryConicCoefficients k)
+/-- The actual local ring at a centered point is regular precisely when its
+divided formal equation defines a regular hypersurface. -/
+theorem regular_stalk_iff_formal_transform (F H : Series k) (q : TernaryConicCoefficients k)
     (initial : truncTotal 3 F = q.equation)
     (nonzero : planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0) (onConic : q.xx = 0)
-    (cubic : coeff (Finsupp.single 0 3) F ≠ 0)
+    (transform : formalBlowupSubstitution k F = (X 0)^2*H)
     (z : PrimeSpectrum (surfaceChart k F)) (hcenter : z.asIdeal.comap (surfaceChartMap k F) = center k) :
     let π := surfaceProjection k F
     let J := (maximalIdeal (Series k)).map π
     let x : J := ⟨π (X 0), Ideal.mem_map_of_mem π (variable_mem k 0)⟩
-    IsRegularLocalRing ((affineBlowUp J).presheaf.stalk (affineBlowUp.chart J x z)) := by
+    IsRegularLocalRing ((affineBlowUp J).presheaf.stalk (affineBlowUp.chart J x z)) ↔
+      IsRegularLocalRing (Series k ⧸ Ideal.span {H}) := by
   let π := surfaceProjection k F
   let J := (maximalIdeal (Series k)).map π
   let x : J := ⟨π (X 0), Ideal.mem_map_of_mem π (variable_mem k 0)⟩
@@ -126,12 +126,37 @@ theorem regular_stalk_of_cubic (F : Series k) (q : TernaryConicCoefficients k)
     exact d.surjective.comp Ideal.Quotient.mk_surjective
   let := chart_noetherian k
   have : IsNoetherianRing D := isNoetherianRing_of_surjective _ _ (surfaceChartMap k F) sur
-  obtain ⟨H,p,hp,hpcenter,chart,h0,E,_⟩ := completed_double_point_chart_at_center k F q initial nonzero onConic
+  obtain ⟨H',p,hp,hpcenter,chart,_,E,_⟩ := completed_double_point_chart_at_center k F q initial nonzero onConic
   have eq : p = z.asIdeal := Ideal.comap_injective_of_surjective _ sur (hpcenter.trans hcenter.symm)
   subst p
-  have := regular_formal_transform_of_cubic k chart h0 cubic
-  have : IsRegularLocalRing (AdicCompletion (R := L) (maximalIdeal L) L) := IsRegularLocalRing.of_ringEquiv E.symm
-  have := regular_of_completed_regular L
-  exact IsRegularLocalRing.of_ringEquiv (openChartStalk (B := D) (affineBlowUp.chart J x) z).symm
+  have eqH := (q.exists_unique_formal_chart_transform initial).unique chart transform
+  subst H'
+  let A := AdicCompletion (R := L) (maximalIdeal L) L
+  have : IsNoetherianRing A := isNoetherianRing_of_ringEquiv _ E.symm
+  let e := openChartStalk (B := D) (affineBlowUp.chart J x) z
+  constructor
+  · intro hs
+    have := IsRegularLocalRing.of_ringEquiv e
+    have : IsRegularLocalRing A := (regular_completion_iff L).mpr this
+    exact IsRegularLocalRing.of_ringEquiv E
+  · intro hH
+    have : IsRegularLocalRing A := IsRegularLocalRing.of_ringEquiv E.symm
+    have := (regular_completion_iff L).mp this
+    exact IsRegularLocalRing.of_ringEquiv e.symm
+
+/-- The nonzero cubic coefficient rules out a singularity at the actual point
+of the blowup lying over the ambient chart origin. -/
+theorem regular_stalk_of_cubic (F : Series k) (q : TernaryConicCoefficients k)
+    (initial : truncTotal 3 F = q.equation)
+    (nonzero : planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0) (onConic : q.xx = 0)
+    (cubic : coeff (Finsupp.single 0 3) F ≠ 0)
+    (z : PrimeSpectrum (surfaceChart k F)) (hcenter : z.asIdeal.comap (surfaceChartMap k F) = center k) :
+    let π := surfaceProjection k F
+    let J := (maximalIdeal (Series k)).map π
+    let x : J := ⟨π (X 0), Ideal.mem_map_of_mem π (variable_mem k 0)⟩
+    IsRegularLocalRing ((affineBlowUp J).presheaf.stalk (affineBlowUp.chart J x z)) := by
+  obtain ⟨H,p,hp,_,chart,h0,_⟩ := completed_double_point_chart_at_center k F q initial nonzero onConic
+  exact (regular_stalk_iff_formal_transform k F H q initial nonzero onConic chart z hcenter).mpr
+    (regular_formal_transform_of_cubic k chart h0 cubic)
 
 end Resolution.Lipman.FormalPointChart
