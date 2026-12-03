@@ -28,6 +28,31 @@ private theorem approximation_in_completion (b : AdicCompletion (maximalIdeal A)
   rw [map_sub,sub_eq_zero]
   exact ha.symm
 
+/-- A map from the completion to a separated ring is determined by its
+restriction to the original ring if that restriction sends the maximal ideal
+into the ideal of definition. -/
+theorem ringHom_ext_from_completion {S : Type v} [CommRing S] (J : Ideal S) [IsHausdorff J S]
+    (f g : AdicCompletion (maximalIdeal A) A →+* S)
+    (agree : f.comp (algebraMap A _) = g.comp (algebraMap A _))
+    (maps : (maximalIdeal A).map (g.comp (algebraMap A _)) ≤ J) : f = g := by
+  let m := maximalIdeal A
+  let ι := algebraMap A (AdicCompletion m A)
+  have bound (h : AdicCompletion m A →+* S) (H : m.map (h.comp ι) ≤ J) (n : ℕ) :
+      ((m^n).map ι).map h ≤ J^n := by
+    rw [Ideal.map_map,Ideal.map_pow]
+    exact Ideal.pow_right_mono H n
+  apply DFunLike.coe_injective
+  apply IsHausdorff.funext' J
+  intro n x
+  obtain ⟨a,ha⟩ := approximation_in_completion A x n
+  have approx (h : AdicCompletion m A →+* S) (H : m.map (h.comp ι) ≤ J) :
+      Ideal.Quotient.mk (J^n) (h x) = Ideal.Quotient.mk (J^n) (h (ι a)) := by
+    apply Ideal.Quotient.eq.mpr
+    rw [← map_sub]
+    exact bound h H n (Ideal.mem_map_of_mem h ha)
+  have same : f (ι a) = g (ι a) := RingHom.congr_fun agree a
+  exact (approx f (agree ▸ maps)).trans ((congrArg _ same).trans (approx g maps).symm)
+
 private theorem closed_fiber_powers (q : Ideal D) (liesOver : (maximalIdeal A).map (algebraMap A D) ≤ q) :
     let B := AdicCompletion (maximalIdeal A) A
     let T := D ⊗[A] B

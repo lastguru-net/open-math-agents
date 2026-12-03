@@ -78,7 +78,8 @@ theorem ringKrullDim_adicCompletion [IsNoetherianRing (AdicCompletion (maximalId
   rw [← IsLocalRing.maximalIdeal_height_eq_ringKrullDim,
     ← IsLocalRing.maximalIdeal_height_eq_ringKrullDim, h]
 
-private theorem regular_completion_iff [IsNoetherianRing (AdicCompletion (maximalIdeal R) R)] :
+/-- A Noetherian local ring is regular exactly when its completion is regular. -/
+theorem regular_completion_iff [IsNoetherianRing (AdicCompletion (maximalIdeal R) R)] :
     IsRegularLocalRing (AdicCompletion (maximalIdeal R) R) ↔ IsRegularLocalRing R := by
   rw [isRegularLocalRing_iff, isRegularLocalRing_iff R, AdicCompletion.spanFinrank_maximalIdeal_eq,
     ringKrullDim_adicCompletion]

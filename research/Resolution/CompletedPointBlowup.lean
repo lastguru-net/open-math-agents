@@ -1,5 +1,7 @@
 import research.Resolution.AffineBlowupFlatBaseChange
 import research.Resolution.CompletionOverClosedFiber
+import research.Resolution.CompletedArcKernel
+import research.Resolution.NoetherianCompletion
 
 /-! A closed point on a point-blowup chart and its lift to the blowup of
 the completed base have the same completed local ring. -/
@@ -77,5 +79,104 @@ theorem completed_point_blowup_chart (A : Type u) [CommRing A] [IsLocalRing A] [
     change affineBlowUpAlgebra.tensorHom B a I ((1 : B) ⊗ₜ[A] x) = _
     rw [affineBlowUpAlgebra.tensorHom_tmul,map_one,one_mul]
   exact transport_closed_fiber A D S q closedFiber e d.toRingHom coeff
+
+private theorem completion_congr {R T : Type u} [CommRing R] [CommRing T] [IsLocalRing R] [IsLocalRing T]
+    (e : R ≃+* T) :
+    ∃ E : AdicCompletion (maximalIdeal R) R ≃+* AdicCompletion (maximalIdeal T) T,
+      ∀ x : R, E (AdicCompletion.of _ R x) = AdicCompletion.of _ T (e x) := by
+  have maps := map_maximalIdeal_of_surjective e.toRingHom e.surjective
+  exact completion_equiv_of_quotients _ _ e.toRingHom
+    (fun n => Ideal.quotientEquiv _ _ e (by rw [Ideal.map_pow]; exact congrArg (· ^ n) maps.symm)) (fun _ _ => rfl)
+
+/-- The structural map on completions of an algebraic point-blowup step is
+itself a completed blowup chart of the completed base. The denominator is the
+image of the original exceptional parameter. -/
+theorem isCompletedBlowupChart_of_point_blowup {A L : Type u} [CommRing A] [IsLocalRing A]
+    [IsNoetherianRing A] [CommRing L] [IsLocalRing L] [IsNoetherianRing L]
+    (j : A →+* L) [IsLocalHom j] (a : A)
+    (q : Ideal (affineBlowUpAlgebra (maximalIdeal A) a)) [q.IsMaximal]
+    (closedFiber : (maximalIdeal A).map (algebraMap A (affineBlowUpAlgebra (maximalIdeal A) a)) ≤ q)
+    (e : Localization.AtPrime q ≃+* L)
+    (chart : (e.toRingHom.comp (algebraMap _ (Localization.AtPrime q))).comp
+      (algebraMap A (affineBlowUpAlgebra (maximalIdeal A) a)) = j) :
+    IsCompletedBlowupChart (adicCompletionRingHom _ _ j (map_maximalIdeal_le j))
+      (maximalIdeal (AdicCompletion (maximalIdeal A) A)) (algebraMap A _ a) := by
+  let m := maximalIdeal A
+  let B := AdicCompletion m A
+  let ι := algebraMap A B
+  let D : Type u := affineBlowUpAlgebra m a
+  let C := AdicCompletion (maximalIdeal L) L
+  let ιL := algebraMap L C
+  let φ := adicCompletionRingHom m (maximalIdeal L) j (map_maximalIdeal_le j)
+  let S : Type u := affineBlowUpAlgebra (m.map ι) (ι a)
+  let d := affineBlowUpAlgebra.baseChangeHom B a m
+  obtain ⟨p,hp,_,E,hE⟩ := completed_point_blowup_chart A a q closedFiber
+  change Ideal S at p
+  let : p.IsPrime := hp.isPrime
+  let L' := Localization.AtPrime p
+  let j' := (algebraMap S L').comp (algebraMap B S)
+  let ι' := AdicCompletion.of (R := L') (maximalIdeal L') L'
+  let : IsNoetherianRing B := isNoetherianRing_adicCompletion m
+  let : IsNoetherianRing S := isNoetherianRing_affineBlowUpAlgebra (m.map ι) (ι a)
+  obtain ⟨K,hK⟩ := completion_congr (R := Localization.AtPrime q) (T := L) e
+  let out := E.symm.trans K
+  change IsCompletedBlowupChart φ (maximalIdeal B) (ι a)
+  rw [AdicCompletion.maximalIdeal_eq_map]
+  refine ⟨L',inferInstance,inferInstance,inferInstance,j',out,
+    ⟨p,inferInstance,RingEquiv.refl _,rfl⟩,?_⟩
+  have restriction : φ.comp ι = ιL.comp j := RingHom.ext fun x =>
+    adicCompletionRingHom_algebraMap m _ j (map_maximalIdeal_le j) x
+  apply ringHom_ext_from_completion A (maximalIdeal C)
+  · rw [restriction]
+    apply RingHom.ext
+    intro x
+    have base : d (algebraMap A D x) = algebraMap B S (ι x) :=
+      (d.commutes x).trans (IsScalarTower.algebraMap_apply A B S x)
+    change K (E.symm (ι' (algebraMap S L' (algebraMap B S (ι x))))) = ιL (j x)
+    rw [← base,← hE (algebraMap A D x),E.symm_apply_apply,hK,← chart]
+    rfl
+  · rw [restriction,← Ideal.map_map]
+    exact (Ideal.map_mono (f := ιL) (map_maximalIdeal_le j)).trans_eq AdicCompletion.maximalIdeal_eq_map.symm
+
+private theorem chart_point_isClosed {A L : Type u} [CommRing A] [IsLocalRing A]
+    [CommRing L] [IsLocalRing L] (j : A →+* L) [IsLocalHom j]
+    (res : Function.Surjective (ResidueField.map j)) (a : A)
+    (q : Ideal (affineBlowUpAlgebra (maximalIdeal A) a)) [q.IsPrime] (e : Localization.AtPrime q ≃+* L)
+    (chart : (e.toRingHom.comp (algebraMap (affineBlowUpAlgebra (maximalIdeal A) a) (Localization.AtPrime q))).comp
+      (algebraMap A (affineBlowUpAlgebra (maximalIdeal A) a)) = j) :
+    q.IsMaximal ∧ (maximalIdeal A).map (algebraMap A (affineBlowUpAlgebra (maximalIdeal A) a)) ≤ q := by
+  let D : Type u := affineBlowUpAlgebra (maximalIdeal A) a
+  let β := e.toRingHom.comp (algebraMap D (Localization.AtPrime q))
+  let r := (residue L).comp β
+  have values (x : A) : r (algebraMap A D x) = residue L (j x) :=
+    congrArg (residue L) (RingHom.congr_fun chart x)
+  have onto : Function.Surjective r := by
+    intro x
+    obtain ⟨z,hz⟩ := res x
+    obtain ⟨b,rfl⟩ := residue_surjective (R := A) z
+    exact ⟨algebraMap A D b,(values b).trans ((ResidueField.map_residue j b).symm.trans hz)⟩
+  let : IsLocalHom e.toRingHom := ⟨fun x hx => (MulEquiv.isUnit_map e).mp hx⟩
+  have ker : RingHom.ker r = q := by
+    rw [show r = (residue L).comp β from rfl,← RingHom.comap_ker,ker_residue,
+      show β = e.toRingHom.comp (algebraMap D (Localization.AtPrime q)) from rfl,
+      ← Ideal.comap_comap,maximalIdeal_comap]
+    exact IsLocalization.AtPrime.under_maximalIdeal _ _
+  refine ⟨ker ▸ RingHom.ker_isMaximal_of_surjective r onto, Ideal.map_le_iff_le_comap.mpr ?_⟩
+  intro x hx
+  change algebraMap A D x ∈ q
+  rw [← ker,RingHom.mem_ker,values,residue_eq_zero_iff]
+  exact map_nonunit j x hx
+
+/-- Completion preserves any local point-blowup chart whose closed point
+has the same residue field as the base. -/
+theorem IsLocalizedBlowupChart.complete_of_residue_surjective {A L : Type u}
+    [CommRing A] [IsLocalRing A] [IsNoetherianRing A] [CommRing L] [IsLocalRing L] [IsNoetherianRing L]
+    {j : A →+* L} [IsLocalHom j] {a : A} (h : IsLocalizedBlowupChart j (maximalIdeal A) a)
+    (res : Function.Surjective (ResidueField.map j)) :
+    IsCompletedBlowupChart (adicCompletionRingHom _ _ j (map_maximalIdeal_le j))
+      (maximalIdeal (AdicCompletion (maximalIdeal A) A)) (algebraMap A _ a) := by
+  obtain ⟨q,hq,e,chart⟩ := h
+  obtain ⟨hqmax,closedFiber⟩ := chart_point_isClosed j res a q e chart
+  exact isCompletedBlowupChart_of_point_blowup j a q closedFiber e chart
 
 end Resolution.Lipman
