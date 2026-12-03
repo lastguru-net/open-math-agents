@@ -129,12 +129,14 @@ private theorem double_line_of_gradient [PerfectField k] {B : Type u} [CommRing 
 def planeConic (a b c d e f : k) : MvPolynomial (Fin 2) k :=
   C a + C b * X 0 + C c * X 1 + C d * X 0 ^ 2 + C e * X 0 * X 1 + C f * X 1 ^ 2
 
-private theorem conic_dx (a b c d e f : k) :
+/-- The first coordinate derivative of the affine equation. -/
+theorem planeConic_pderiv_zero (a b c d e f : k) :
     pderiv 0 (planeConic a b c d e f) = C b + C (2*d)*X 0 + C e*X 1 := by
   simp [planeConic, pderiv_X, map_ofNat]
   ring
 
-private theorem conic_dy (a b c d e f : k) :
+/-- The second coordinate derivative of the affine equation. -/
+theorem planeConic_pderiv_one (a b c d e f : k) :
     pderiv 1 (planeConic a b c d e f) = C c + C e*X 0 + C (2*f)*X 1 := by
   simp [planeConic, pderiv_X, map_ofNat]
   ring
@@ -158,10 +160,10 @@ theorem conic_double_line_of_singular_subscheme [PerfectField k] (I : Ideal (MvP
     · exact large
   have dx : v b + v (2*d)*x + v e*y = 0 := by
     have H := Ideal.Quotient.eq_zero_iff_mem.mpr (sing 0)
-    simpa only [conic_dx, v, x, y, q, RingHom.comp_apply, map_add, map_mul] using H
+    simpa only [planeConic_pderiv_zero, v, x, y, q, RingHom.comp_apply, map_add, map_mul] using H
   have dy : v c + v e*x + v (2*f)*y = 0 := by
     have H := Ideal.Quotient.eq_zero_iff_mem.mpr (sing 1)
-    simpa only [conic_dy, v, x, y, q, RingHom.comp_apply, map_add, map_mul] using H
+    simpa only [planeConic_pderiv_one, v, x, y, q, RingHom.comp_apply, map_add, map_mul] using H
   have zero : v a + v b*x + v c*y + v d*x^2 + v e*x*y + v f*y^2 = 0 := by
     have H := Ideal.Quotient.eq_zero_iff_mem.mpr inside
     simpa only [planeConic, v, x, y, q, RingHom.comp_apply, map_add, map_mul, map_pow] using H
