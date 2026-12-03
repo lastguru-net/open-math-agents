@@ -12,7 +12,8 @@ private abbrev P (k : Type*) [Field k] := MvPolynomial (Fin 3) k
 
 private def lineRestriction : P k →ₐ[k] k[X] := MvPolynomial.aeval ![0,X,0]
 private def chartPlane : P k →ₐ[k] (k[X])[X] := MvPolynomial.aeval ![X,C X,0]
-private def conePlane : P k →ₐ[k] (k[X])[X] := MvPolynomial.aeval ![X,C X * X,0]
+/-- Restrict to the family of rays (T,YT,0) in the original coordinates. -/
+def conePlane : P k →ₐ[k] (k[X])[X] := MvPolynomial.aeval ![X,C X * X,0]
 
 private theorem cone_is_chart (p : P k) :
     conePlane p = chartPlane (firstBlowupSubstitution k p) := by
@@ -24,7 +25,7 @@ private theorem cone_is_chart (p : P k) :
   · intro i
     fin_cases i <;> simp [conePlane,chartPlane,firstBlowupSubstitution]
 
-private theorem degree_cone (p : P k) : ∀ n, ((conePlane p).coeff n).natDegree ≤ n := by
+theorem degree_cone (p : P k) : ∀ n, ((conePlane p).coeff n).natDegree ≤ n := by
   induction p using MvPolynomial.induction_on with
   | C a =>
     intro n
@@ -49,6 +50,21 @@ private theorem degree_cone (p : P k) : ∀ n, ((conePlane p).coeff n).natDegree
         rw [coeff_mul_X, coeff_mul_C]
         exact (natDegree_mul_le.trans (Nat.add_le_add (hp n) (le_of_eq natDegree_X)))
     · simp [conePlane]
+
+/-- The restricted cubic on a double-line chart is fixed by the input polynomial. -/
+theorem conePlane_chart_cubic (p : P k) (h : k[X]) (b c : P k)
+    (eq : firstBlowupSubstitution k p = (MvPolynomial.X 0)^2 * doubleLineChart h b c) :
+    (conePlane p).coeff 3 = h := by
+  rw [cone_is_chart,eq,map_mul,map_pow]
+  have xval : chartPlane (MvPolynomial.X (R := k) 0) = X := by simp [chartPlane]
+  rw [xval,coeff_X_pow_mul _ 2 1]
+  have scalar (t : k[X]) : (aeval (C (X : k[X]))) t = C t := by
+    induction t using Polynomial.induction_on' with
+    | add f g hf hg => simp [hf,hg]
+    | monomial n a =>
+      rw [aeval_monomial,← C_mul_X_pow_eq_monomial,map_mul,map_pow]
+      rfl
+  simp [doubleLineChart,chartPlane,← aeval_algHom_apply,coeff_X_mul,scalar]
 
 private theorem chart_constant (p : P k) : (chartPlane p).coeff 0 = lineRestriction p := by
   induction p using MvPolynomial.induction_on with

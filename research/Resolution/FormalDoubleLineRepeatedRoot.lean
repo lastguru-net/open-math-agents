@@ -10,7 +10,7 @@ set_option maxHeartbeats 450000
 universe u v
 variable (k : Type u) [Field k]
 
-private def translateLine (r : k) : Poly k →ₐ[k] Poly k :=
+def translateLine (r : k) : Poly k →ₐ[k] Poly k :=
   MvPolynomial.aeval ![MvPolynomial.X 0,MvPolynomial.X 1 + MvPolynomial.C r,MvPolynomial.X 2]
 
 private def expansionAt (r : k) : Ring k →+* Series k := (toSeries k).comp (ambientShear k r 0).toRingHom
@@ -41,13 +41,12 @@ private theorem ray_translate (r i j : k) (p : Poly k) :
   intro t
   fin_cases t <;> simp [translateLine,doubleLineRay,add_comm]
 
-private theorem centered_jet {F H : Series k} (h : Polynomial k) (b c : Poly k) (r : k)
-    (presentation : firstBlowupSubstitution k (truncTotal 4 F) = MvPolynomial.X 0 ^ 2 * doubleLineChart h b c)
-    (chart : formalBlowupSubstitution k (shear k r 0 F) = X 0 ^ 2 * H)
-    (q : TernaryConicCoefficients k) (tangent : truncTotal 3 H = q.equation) :
-    ∃ a : k, translateLine k r (doubleLineChart h b (c + MvPolynomial.C a)) - q.atDoubleLinePoint 0 ∈
-      (doubleLinePointIdeal (0:k))^3 := by
-  let p := doubleLineChart h b c
+/-- Expansion at a rational direction retains the original polynomial chart
+equation, up to a multiple of the square of the exceptional parameter. -/
+theorem centered_chart_expansion {F H : Series k} (p : Poly k) (r : k)
+    (presentation : firstBlowupSubstitution k (truncTotal 4 F) = MvPolynomial.X 0 ^ 2 * p)
+    (chart : formalBlowupSubstitution k (shear k r 0 F) = X 0 ^ 2 * H) :
+    ∃ B : Series k, H = ((translateLine k r p : Poly k) : Series k) + X 0^2*B := by
   obtain ⟨A,hA⟩ := cubic_chart_expansion k F p presentation
   have start := congrArg (expansionAt k r) hA
   have xval : expansionAt k r (parameter k) = X 0 := by simp [expansionAt]
@@ -60,6 +59,16 @@ private theorem centered_jet {F H : Series k} (h : Polynomial k) (b c : Poly k) 
     have e := congrArg (coeff (Finsupp.single (0 : Fin 3) 1) : Series k → k) hx
     simp at e
   have eq : H = ((translateLine k r p : Poly k) : Series k) + X 0^2*B := mul_left_cancel₀ (pow_ne_zero 2 nx) start
+  exact ⟨B,eq⟩
+
+private theorem centered_jet {F H : Series k} (h : Polynomial k) (b c : Poly k) (r : k)
+    (presentation : firstBlowupSubstitution k (truncTotal 4 F) = MvPolynomial.X 0 ^ 2 * doubleLineChart h b c)
+    (chart : formalBlowupSubstitution k (shear k r 0 F) = X 0 ^ 2 * H)
+    (q : TernaryConicCoefficients k) (tangent : truncTotal 3 H = q.equation) :
+    ∃ a : k, translateLine k r (doubleLineChart h b (c + MvPolynomial.C a)) - q.atDoubleLinePoint 0 ∈
+      (doubleLinePointIdeal (0:k))^3 := by
+  let p := doubleLineChart h b c
+  obtain ⟨B,eq⟩ := centered_chart_expansion k p r presentation chart
   let a := constantCoeff B
   let p' := translateLine k r (doubleLineChart h b (c + MvPolynomial.C a))
   have poly : p' = translateLine k r p + MvPolynomial.X 0 ^ 2 * MvPolynomial.C a := by

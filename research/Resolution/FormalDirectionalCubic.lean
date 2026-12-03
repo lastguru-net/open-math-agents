@@ -9,11 +9,11 @@ open AlgebraicGeometry IsLocalRing MvPowerSeries
 universe u
 variable (k : Type u) [Field k]
 
-private def polyShear (r s : k) : Poly k →ₐ[k] Poly k :=
+def polyShear (r s : k) : Poly k →ₐ[k] Poly k :=
   MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1 + MvPolynomial.C r * MvPolynomial.X 0,
     MvPolynomial.X 2 + MvPolynomial.C s * MvPolynomial.X 0]
 
-private theorem shear_polynomial (r s : k) (p : Poly k) :
+theorem shear_polynomial (r s : k) (p : Poly k) :
     shear k r s (p : Series k) = (polyShear k r s p : Poly k) := by
   induction p using MvPolynomial.induction_on with
   | C a =>
