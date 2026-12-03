@@ -61,7 +61,7 @@ private theorem radical_rotate_iff (v : Fin 3 → k) :
 
 /-- Every solution of the affine Jacobian equations over an extension field is rational
 over the ground field. -/
-private theorem descend_chart [PerfectField k] (nd : ¬q.IsDoubleLine) (ρ : k →+* L) (x y : L)
+theorem affine_singular_direction_descends [PerfectField k] (nd : ¬q.IsDoubleLine) (ρ : k →+* L) (x y : L)
     (rad : ![1, x, y] ∈ (q.map ρ).form.radical) :
     ∃ pt : Fin 2 → k, ![1, pt 0, pt 1] ∈ q.form.radical ∧ ρ (pt 0) = x ∧ ρ (pt 1) = y := by
   let evalL := eval₂Hom ρ ![x, y]
@@ -108,7 +108,7 @@ private theorem descend_first [PerfectField k] (nd : ¬q.IsDoubleLine) (ρ : k �
     · exact inv_mul_cancel₀ first
     · rfl
     · rfl
-  obtain ⟨pt, hw, hx, hy⟩ := q.descend_chart nd ρ _ _
+  obtain ⟨pt, hw, hx, hy⟩ := q.affine_singular_direction_descends nd ρ _ _
     (normalized ▸ (q.map ρ).form.radical.smul_mem (v 0)⁻¹ rad)
   refine ⟨![1, pt 0, pt 1], v 0, hw, first, fun i => ?_⟩
   fin_cases i
