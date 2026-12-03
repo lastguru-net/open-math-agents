@@ -55,7 +55,7 @@ end Parameters
 section Completion
 variable (R : Type*) [CommRing R] [IsNoetherianRing R] [IsLocalRing R]
 
-private theorem ringKrullDim_adicCompletion [IsNoetherianRing (AdicCompletion (maximalIdeal R) R)] :
+theorem ringKrullDim_adicCompletion [IsNoetherianRing (AdicCompletion (maximalIdeal R) R)] :
     ringKrullDim (AdicCompletion (maximalIdeal R) R) = ringKrullDim R := by
   set S := AdicCompletion (maximalIdeal R) R
   have hcomap : (maximalIdeal S).comap (algebraMap R S) = maximalIdeal R :=
