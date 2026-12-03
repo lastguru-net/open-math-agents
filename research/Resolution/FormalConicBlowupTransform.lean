@@ -28,7 +28,11 @@ private theorem can_substitute : HasSubst (blowupVariables k) :=
 def formalBlowupSubstitution (k : Type u) [Field k] : MvPowerSeries (Fin 3) k →ₐ[k] MvPowerSeries (Fin 3) k :=
   substAlgHom (R := k) can_substitute
 
-private theorem substitute_polynomial (P : Poly k) :
+theorem formalBlowupSubstitution_X (i : Fin 3) :
+    formalBlowupSubstitution k (X i) = ![X 0, X 0*X 1, X 0*X 2] i := by
+  exact substAlgHom_X (R := k) (can_substitute (k := k)) i
+
+theorem formalBlowupSubstitution_polynomial (P : Poly k) :
     formalBlowupSubstitution k (P : Series k) = (firstBlowupSubstitution k P : Poly k) := by
   rw [formalBlowupSubstitution, substAlgHom_coe]
   induction P using MvPolynomial.induction_on with
@@ -46,7 +50,7 @@ private theorem coefficient_from_truncation (F : Series k) (n : ℕ) {d : Fin 3 
   simp only [← substAlgHom_apply (can_substitute (k := k))] at eq
   change truncTotal n (formalBlowupSubstitution k F) =
     truncTotal n (formalBlowupSubstitution k (truncTotal n F)) at eq
-  rw [substitute_polynomial] at eq
+  rw [formalBlowupSubstitution_polynomial] at eq
   have h := congrArg (MvPolynomial.coeff d) eq
   simpa only [coeff_truncTotal _ low] using h
 
