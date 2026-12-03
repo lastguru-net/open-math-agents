@@ -8,12 +8,6 @@ noncomputable section
 namespace Resolution.Lipman.FormalPointChart
 open AlgebraicGeometry IsLocalRing MvPowerSeries
 
-private theorem perfect_of_finite_field_map {k K : Type*} [Field k] [Field K] [PerfectField k]
-    (φ : k →+* K) (fin : φ.Finite) : PerfectField K := by
-  let : Algebra k K := φ.toAlgebra
-  let : FiniteDimensional k K := fin
-  exact Algebra.IsAlgebraic.perfectField k
-
 /-- If the closed singular point of a normal double-line chart enlarges
 the residue field, the next equation has a nondouble tangent. With that
 equation as initial normal model, every chain of the indicated recentered
@@ -36,11 +30,7 @@ theorem nonrational_double_line_chart_reaches_regular (k : Type*) [Field k] [Per
           formalBlowupSubstitution K (shear K a b (G i)) = (X 0 : Series K)^2 * G (i+1)) →
         ∃ n, IsRegularLocalRing (chartStalk K (G n) (z n)) := by
   intro K φ r G start domain normal z exceptional step
-  let Q : TernaryConicCoefficients k := ⟨0,0,0,0,0,1⟩
-  have tq : truncTotal 3 F = Q.equation := by simpa [Q,TernaryConicCoefficients.equation] using initial
-  have nz : planeConic Q.xx Q.xy Q.xz Q.yy Q.yz Q.zz ≠ 0 := by simp [Q,planeConic]
-  let := singular_double_line_point_is_closed k F initial p through singular
-  let : PerfectField K := perfect_of_finite_field_map φ (finite_exceptional_residue k F Q tq nz p.asIdeal through).2
+  let : PerfectField K := perfect_double_line_residue k F initial p through singular
   obtain ⟨_,_,_,next⟩ := singular_double_line_successor k F initial
   have data := next p through singular
   let H := data.choose

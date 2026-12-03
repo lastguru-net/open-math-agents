@@ -9,6 +9,25 @@ namespace Resolution.Lipman.FormalPointChart
 open AlgebraicGeometry IsLocalRing MvPowerSeries
 universe u
 
+private theorem perfect_of_finite_field_map {k K : Type*} [Field k] [Field K] [PerfectField k]
+    (φ : k →+* K) (fin : φ.Finite) : PerfectField K := by
+  let : Algebra k K := φ.toAlgebra
+  let : FiniteDimensional k K := fin
+  exact Algebra.IsAlgebraic.perfectField k
+
+/-- The residue field at a singular exceptional point of the double-line
+chart is a finite extension of the perfect coefficient field. -/
+theorem perfect_double_line_residue (k : Type u) [Field k] [PerfectField k] (F : Series k)
+    (initial : truncTotal 3 F = (MvPolynomial.X 2)^2)
+    [IsDomain (surfaceChart k F)] [IsIntegrallyClosed (surfaceChart k F)]
+    (p : PrimeSpectrum (surfaceChart k F)) (through : surfaceChartMap k F (parameter k) ∈ p.asIdeal)
+    (singular : ¬ IsRegularLocalRing (chartStalk k F p)) : PerfectField p.asIdeal.ResidueField := by
+  let Q : TernaryConicCoefficients k := ⟨0,0,0,0,0,1⟩
+  have tq : truncTotal 3 F = Q.equation := by simpa [Q,TernaryConicCoefficients.equation] using initial
+  have nz : planeConic Q.xx Q.xy Q.xz Q.yy Q.yz Q.zz ≠ 0 := by simp [Q,planeConic]
+  let := singular_double_line_point_is_closed k F initial p through singular
+  exact perfect_of_finite_field_map _ (finite_exceptional_residue k F Q tq nz p.asIdeal through).2
+
 private theorem successor_at_residue_lift {k K : Type*} [Field k] [Field K]
     (F : Series k) (p : PrimeSpectrum (surfaceChart k F)) (G : Series K) (r : K)
     (base : truncTotal 3 G = (MvPolynomial.X 2)^2) (lift : HasLiftAtDirection F G p r 0)

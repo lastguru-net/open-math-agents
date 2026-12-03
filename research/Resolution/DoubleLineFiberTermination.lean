@@ -29,7 +29,7 @@ private theorem double_line_depth_succ (n : ℕ) (F : Series k) (h : DoubleLineD
     intro p hp
     exact (h p hp).imp_right fun ⟨v,G,step,norm,e,depth⟩ => ⟨v,G,step,norm,e,ih G depth⟩
 
-private theorem wellFounded_double_line_steps (M : Set (Series k))
+theorem wellFounded_double_line_steps (M : Set (Series k))
     (initial : ∀ F ∈ M, truncTotal 3 F = (MvPolynomial.X 2)^2)
     (nz : ∀ F ∈ M, exceptionalCubic k F ≠ 0)
     (domains : ∀ F ∈ M, IsDomain (Surface k F)) (normal : ∀ F ∈ M, IsIntegrallyClosed (Surface k F)) :
