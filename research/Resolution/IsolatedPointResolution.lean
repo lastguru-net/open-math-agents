@@ -16,7 +16,8 @@ private theorem regular_point_fiber_of_equiv {A R : Type u} [CommRing A] [CommRi
   have := h y hy
   exact IsRegularLocalRing.of_ringEquiv E.symm
 
-private theorem injective_off_blowup_center {X : Scheme.{u}} (I : X.IdealSheafData) :
+/-- Away from its center a blowup is injective on points. -/
+theorem injective_off_blowup_center {X : Scheme.{u}} (I : X.IdealSheafData) :
     Set.InjOn (blowUpπ I) ((blowUpπ I) ⁻¹' (I.support.compl : Set X)) := by
   let p := blowUpπ I
   let O := I.support.compl
@@ -31,7 +32,8 @@ private theorem injective_off_blowup_center {X : Scheme.{u}} (I : X.IdealSheafDa
   let w' : (p ⁻¹ᵁ O).toScheme := ⟨w,hw⟩
   exact congrArg j ((j ≫ p).isEmbedding.injective (show (j ≫ p) z' = (j ≫ p) w' from eq))
 
-private theorem hasResolution_after_proper_birational {X Y : Scheme.{u}} {k : Type u} [Field k]
+/-- A resolution of a proper birational model resolves the base. -/
+theorem hasResolution_after_proper_birational {X Y : Scheme.{u}} {k : Type u} [Field k]
     (s : X ⟶ Spec (.of k)) (p : Y ⟶ X) [IsProper p] (b : Scheme.BirationalOver p (𝟙 X))
     (h : Scheme.HasResolution (p ≫ s)) : Scheme.HasResolution s := by
   obtain ⟨Z,r,integ,proper,smooth,⟨e,he⟩⟩ := h
