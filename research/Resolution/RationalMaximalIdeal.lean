@@ -56,15 +56,16 @@ private theorem descend_maximal_on_cover {U V : X.Opens} (cover : U ⊔ V = ⊤)
   · exact chart_mem_maximal p x (congrArg PrimeSpectrum.asIdeal hx) u (uy.symm ▸ hy)
   · exact chart_mem_maximal p x (congrArg PrimeSpectrum.asIdeal hx) v (vz.symm ▸ hz)
 
-/-- Membership in a positive power of the maximal ideal can be tested
-on a two-affine cover provided its extension is invertible and H¹(O) vanishes. -/
-private theorem maximal_pow_mem_of_two_affines [IsNoetherianRing A] (inv : (extendedBaseIdeal p (maximalIdeal A)).IsInvertible)
+/-- A reduction generating the same invertible ideal on a two-affine
+model supplies the factors in every positive power. -/
+private theorem maximal_pow_mem_of_reduction [IsNoetherianRing A] (inv : (extendedBaseIdeal p (maximalIdeal A)).IsInvertible)
     (van : ∀ z : firstCohomology X A (structureModule X (baseToGlobal p)), z = 0)
+    (Q : Ideal A) (le : Q ≤ maximalIdeal A) (same : extendedBaseIdeal p Q = extendedBaseIdeal p (maximalIdeal A))
     {U V : X.Opens} (hu : IsAffineOpen U) (hv : IsAffineOpen V) [Nonempty U] [Nonempty V]
     (cover : U ⊔ V = ⊤) (n : ℕ) {t : A}
     (yu : chartScalar p U t ∈ ((maximalIdeal A).map (chartScalar p U))^(n+1))
     (zv : chartScalar p V t ∈ ((maximalIdeal A).map (chartScalar p V))^(n+1)) :
-    t ∈ maximalIdeal A ^ (n+1) := by
+    t ∈ Q^n * maximalIdeal A := by
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian p
   have : X.IsSeparated := by rw [Scheme.isSeparated_iff,← terminal.comp_from p]; infer_instance
   let W := U ⊓ V
@@ -77,13 +78,57 @@ private theorem maximal_pow_mem_of_two_affines [IsNoetherianRing A] (inv : (exte
     rw [left]; exact (Ideal.map_map _ _).symm
   have : Module.Projective Γ(X,W) ((maximalIdeal A).map (b.comp (chartScalar p U))) := by
     rw [eq]; exact projective_ideal_on_affine _ inv ⟨W,hu.inf hv⟩
-  obtain ⟨d,g,gen⟩ := Submodule.fg_iff_exists_fin_generating_family.mp (IsNoetherian.noetherian (maximalIdeal A))
-  obtain ⟨s,hs,us,-⟩ := glue_positive_ideal_powers _ _ b c comm
-    (split_overlap_of_H1_zero _ van U V cover) _ g gen (descend_maximal_on_cover p bir cover) n yu zv
+  have agrees (T : X.Opens) (aff : IsAffineOpen T) :
+      Q.map (chartScalar p T) = (maximalIdeal A).map (chartScalar p T) := by
+    have e := congrArg (fun I : X.IdealSheafData => I.ideal ⟨T,aff⟩) same
+    change (Q.map (baseToGlobal p)).map (sectionRes le_top) = ((maximalIdeal A).map (baseToGlobal p)).map (sectionRes le_top) at e
+    simpa only [Ideal.map_map] using e
+  obtain ⟨d,g,gen⟩ := Submodule.fg_iff_exists_fin_generating_family.mp (IsNoetherian.noetherian Q)
+  obtain ⟨s,hs,us,-⟩ := glue_reduction_ideal_powers _ _ b c comm
+    (split_overlap_of_H1_zero _ van U V cover) _ Q le g gen (agrees U hu) (agrees V hv)
+    (descend_maximal_on_cover p bir cover) n yu zv
     (DFunLike.congr_fun comm t)
   have inj : Function.Injective (chartScalar p U) :=
     (map_injective_of_isIntegral X (homOfLE (le_top : U ≤ ⊤))).comp (birational_global_bijective p bir).1
   exact inj us ▸ hs
+
+/-- Membership in a positive power of the maximal ideal can be tested
+on a two-affine cover provided its extension is invertible and H¹(O) vanishes. -/
+private theorem maximal_pow_mem_of_two_affines [IsNoetherianRing A] (inv : (extendedBaseIdeal p (maximalIdeal A)).IsInvertible)
+    (van : ∀ z : firstCohomology X A (structureModule X (baseToGlobal p)), z = 0)
+    {U V : X.Opens} (hu : IsAffineOpen U) (hv : IsAffineOpen V) [Nonempty U] [Nonempty V]
+    (cover : U ⊔ V = ⊤) (n : ℕ) {t : A}
+    (yu : chartScalar p U t ∈ ((maximalIdeal A).map (chartScalar p U))^(n+1))
+    (zv : chartScalar p V t ∈ ((maximalIdeal A).map (chartScalar p V))^(n+1)) :
+    t ∈ maximalIdeal A ^ (n+1) := by
+  simpa only [← pow_succ] using maximal_pow_mem_of_reduction p bir inv van _ le_rfl rfl hu hv cover n yu zv
+
+/-- If a smaller ideal generates the extended maximal ideal on a normal
+model with vanishing H¹, every positive power is already obtained by
+multiplying the maximal ideal by the corresponding power of the smaller ideal. -/
+theorem maximal_powers_of_equal_extension [IsNoetherianRing A]
+    (inv : (extendedBaseIdeal p (maximalIdeal A)).IsInvertible)
+    (van : ∀ z : firstCohomology X A (structureModule X (baseToGlobal p)), z = 0)
+    (cover : ∃ U V : X.Opens, IsAffineOpen U ∧ IsAffineOpen V ∧ U ⊔ V = ⊤)
+    (Q : Ideal A) (le : Q ≤ maximalIdeal A) (same : extendedBaseIdeal p Q = extendedBaseIdeal p (maximalIdeal A))
+    (n : ℕ) : maximalIdeal A^(n+1) = Q^n * maximalIdeal A := by
+  refine le_antisymm ?_ (by rw [pow_succ]; gcongr)
+  intro t ht
+  have res (W : X.Opens) : chartScalar p W t ∈ ((maximalIdeal A).map (chartScalar p W))^(n+1) :=
+    by rw [← Ideal.map_pow]; exact Ideal.mem_map_of_mem (chartScalar p W) ht
+  have onTop (aff : IsAffineOpen (⊤ : X.Opens)) : t ∈ Q^n * maximalIdeal A := by
+    let : Nonempty (⊤ : X.Opens) := ⟨⟨genericPoint X,trivial⟩⟩
+    exact maximal_pow_mem_of_reduction p bir inv van Q le same aff aff (sup_idem _) n (res _) (res _)
+  obtain ⟨U,V,hu,hv,cov⟩ := cover
+  by_cases u : Nonempty U
+  · by_cases v : Nonempty V
+    · exact maximal_pow_mem_of_reduction p bir inv van Q le same hu hv cov n (res _) (res _)
+    · have bot := V.not_nonempty_iff_eq_bot.mp (fun h => v h.to_subtype)
+      rw [bot,sup_bot_eq] at cov
+      exact onTop (cov ▸ hu)
+  · have bot := U.not_nonempty_iff_eq_bot.mp (fun h => u h.to_subtype)
+    rw [bot,bot_sup_eq] at cov
+    exact onTop (cov ▸ hv)
 
 /-- On a proper birational model admitting a two-affine cover, the extension
 of every power of the maximal ideal contracts to that power, assuming the
