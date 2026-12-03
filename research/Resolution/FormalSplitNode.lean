@@ -1,4 +1,4 @@
-import research.Resolution.SplitASurface
+import research.Resolution.BinaryTangentNormality
 import research.Resolution.CompleteLocalParameters
 import Mathlib.RingTheory.AdicCompletion.Completeness
 
@@ -102,26 +102,28 @@ private theorem eq_of_close_all {f g : Series k} (h : ∀ n : ℕ, f-g ∈ m^n) 
   ext d
   exact sub_eq_zero.mp ((map_sub (coeff d) f g).symm.trans (mem_power.mp (h _) d (Nat.lt_succ_self _)))
 
-private theorem split_fixed_point (E : Series k) (hE : E ∈ m^3) :
-    ∃ p : Series k × Series k, small p ∧ improve E p = p := by
-  let p : ℕ → Series k × Series k := fun n => Nat.rec (0,0) (fun _ q => improve E q) n
+private theorem fixed_point_in_square (T : Series k × Series k → Series k × Series k)
+    (stays : ∀ p, small p → small (T p))
+    (shrinks : ∀ n : ℕ, ∀ {p q}, small p → small q → close n p q → close (n+1) (T p) (T q)) :
+    ∃ p, small p ∧ T p = p := by
+  let p : ℕ → Series k × Series k := fun n => Nat.rec (0,0) (fun _ q => T q) n
   have sm (i : ℕ) : small (p i) := by
     induction i with
     | zero => exact ⟨Ideal.zero_mem _,Ideal.zero_mem _⟩
-    | succ i ih => exact improve_small hE _ ih
+    | succ i ih => exact stays _ ih
   have jump (i : ℕ) : close i (p (i+1)) (p i) := by
     induction i with
     | zero => simp [close]
-    | succ i ih => exact improve_close E i (sm (i+1)) (sm i) ih
+    | succ i ih => exact shrinks i (sm (i+1)) (sm i) ih
   obtain ⟨U,hu⟩ := limit_of_steps (fun i => (p i).1) (fun i => (jump i).1)
   obtain ⟨V,hv⟩ := limit_of_steps (fun i => (p i).2) (fun i => (jump i).2)
   let L := (U,V)
   have smL : small L :=
     ⟨by simpa using (m (k := k)^2).add_mem (hu 2) (sm 2).1,
      by simpa using (m (k := k)^2).add_mem (hv 2) (sm 2).2⟩
-  have approx (n : ℕ) : close n (improve E L) L := by
-    have H := improve_close E n smL (sm n) ⟨hu n,hv n⟩
-    change (improve E L).1-(p (n+1)).1 ∈ _ ∧ (improve E L).2-(p (n+1)).2 ∈ _ at H
+  have approx (n : ℕ) : close n (T L) L := by
+    have H := shrinks n smL (sm n) ⟨hu n,hv n⟩
+    change (T L).1-(p (n+1)).1 ∈ _ ∧ (T L).2-(p (n+1)).2 ∈ _ at H
     constructor
     · apply Ideal.pow_le_pow_right (Nat.le_succ n)
       convert (m (k := k)^(n+1)).sub_mem H.1 (hu (n+1)) using 1
@@ -132,6 +134,10 @@ private theorem split_fixed_point (E : Series k) (hE : E ∈ m^3) :
       dsimp [L]
       ring
   exact ⟨L,smL,Prod.ext (eq_of_close_all fun n => (approx n).1) (eq_of_close_all fun n => (approx n).2)⟩
+
+private theorem split_fixed_point (E : Series k) (hE : E ∈ m^3) :
+    ∃ p : Series k × Series k, small p ∧ improve E p = p :=
+  fixed_point_in_square (improve E) (improve_small hE) (improve_close E)
 
 /-- A formal equation with quadratic part yz splits into a product of two
 independent parameters and a series supported on powers of x. This includes
@@ -204,9 +210,9 @@ private theorem axis_factor {H : Series k} (hn : H ≠ 0) (ht : H ∈ m^3)
     · exact axis d (Or.inl y)
 
 
-private theorem variables_equiv (p : Fin 3 → Series k)
+private theorem variables_equiv_over (p : Fin 3 → Series k)
     (gen : Ideal.span (Set.range p) = maximalIdeal (Series k)) :
-    ∃ e : Series k ≃+* Series k, ∀ i, e (X i) = p i := by
+    ∃ e : Series k ≃+* Series k, (∀ a, e (C a) = C a) ∧ ∀ i, e (X i) = p i := by
   let : IsAdicComplete (maximalIdeal (Series k)) (Series k) := by
     change IsAdicComplete (maximalIdeal (MvPowerSeries (Fin 3) k)) _
     rw [maximalIdeal_eq_span_range_X]
@@ -221,7 +227,13 @@ private theorem variables_equiv (p : Fin 3 → Series k)
   have dim : ringKrullDim (Series k) = (3 : ℕ) := le_antisymm
     ((ringKrullDim_le_spanFinrank_maximalIdeal _).trans (Nat.cast_le.mpr (spanFinrank_maximalIdeal_mvPowerSeries_le k 3)))
     (natCast_le_ringKrullDim_mvPowerSeries k 3)
-  obtain ⟨e,_,v⟩ := complete_local_parameter_equiv k (Series k) p gen res dim
+  obtain ⟨e,coeff,v⟩ := complete_local_parameter_equiv k (Series k) p gen res dim
+  exact ⟨e,coeff,v⟩
+
+private theorem variables_equiv (p : Fin 3 → Series k)
+    (gen : Ideal.span (Set.range p) = maximalIdeal (Series k)) :
+    ∃ e : Series k ≃+* Series k, ∀ i, e (X i) = p i := by
+  obtain ⟨e,_,v⟩ := variables_equiv_over p gen
   exact ⟨e,v⟩
 
 private theorem perturbed_generators {U V : Series k} (u : U ∈ m^2) (v : V ∈ m^2)
@@ -322,5 +334,175 @@ theorem split_tangent_normal_form (F : Series k) [IsDomain (Surface k F)]
   rw [map_sub,map_mul,y,y] at lead
   obtain ⟨n,⟨E⟩⟩ := split_node_normal_form G lead
   exact ⟨n,⟨M.symm.trans E⟩⟩
+
+namespace BinaryQuadratic
+variable (q : BinaryQuadratic k)
+
+private def solveLinear (r s : Series k) : Series k × Series k :=
+  (C q.disc⁻¹*(C q.b*s-2*C q.c*r), C q.disc⁻¹*(C q.b*r-2*C q.a*s))
+
+private theorem solve_mem {I : Ideal (Series k)} {r s : Series k} (hr : r ∈ I) (hs : s ∈ I) :
+    (q.solveLinear r s).1 ∈ I ∧ (q.solveLinear r s).2 ∈ I :=
+  ⟨I.mul_mem_left _ (I.sub_mem (I.mul_mem_left _ hs) (I.mul_mem_left _ hr)),
+   I.mul_mem_left _ (I.sub_mem (I.mul_mem_left _ hr) (I.mul_mem_left _ hs))⟩
+
+private theorem solve_polar (nd : q.disc ≠ 0) (r s : Series k) :
+    let p := q.solveLinear r s
+    (2*C q.a*p.1+C q.b*p.2 = r) ∧ (C q.b*p.1+2*C q.c*p.2 = s) := by
+  have inv : C (σ := Fin 3) q.disc⁻¹ * (C q.b^2-4*C q.a*C q.c) = 1 := by
+    have id := congrArg (C : k →+* Series k) (inv_mul_cancel₀ nd)
+    simpa [disc,map_ofNat] using id
+  dsimp [solveLinear]
+  exact ⟨by linear_combination r*inv,by linear_combination s*inv⟩
+
+private def adjust (E : Series k) (p : Series k × Series k) :=
+  let D := E-q.eval p.1 p.2
+  q.solveLinear (peelY D) (peelZ D)
+
+private theorem pair_mul {n : ℕ} {a b c d : Series k} (ha : a-c ∈ m^n) (hb : b-d ∈ m^n)
+    (bsmall : b ∈ m^2) (csmall : c ∈ m^2) : a*b-c*d ∈ m^(n+2) := by
+  rw [show a*b-c*d = (a-c)*b+(b-d)*c by ring,pow_add]
+  exact Ideal.add_mem _ (Ideal.mul_mem_mul ha bsmall) (Ideal.mul_mem_mul hb csmall)
+
+private theorem eval_close (n : ℕ) {p r : Series k × Series k} (hp : small p) (hr : small r) (h : close n p r) :
+    q.eval p.1 p.2-q.eval r.1 r.2 ∈ m^(n+2) := by
+  let I := m (k := k)^(n+2)
+  have a := I.mul_mem_left (C q.a) (pair_mul h.1 h.1 hp.1 hr.1)
+  have b := I.mul_mem_left (C q.b) (pair_mul h.1 h.2 hp.2 hr.1)
+  have c := I.mul_mem_left (C q.c) (pair_mul h.2 h.2 hp.2 hr.2)
+  change C q.a*p.1^2+C q.b*p.1*p.2+C q.c*p.2^2-(C q.a*r.1^2+C q.b*r.1*r.2+C q.c*r.2^2) ∈ I
+  convert I.add_mem (I.add_mem a b) c using 1
+  ring
+
+private theorem adjust_small {E : Series k} (hE : E ∈ m^3) (p : Series k × Series k) (hp : small p) :
+    small (q.adjust E p) := by
+  have h : close 2 p (0,0) := by simpa [close, small] using hp
+  have d := q.eval_close 2 hp (by exact ⟨Ideal.zero_mem _,Ideal.zero_mem _⟩) h
+  have prod : q.eval p.1 p.2 ∈ m^4 := by simpa [eval] using d
+  have er := (m (k := k)^3).sub_mem hE (Ideal.pow_le_pow_right (by decide : 3 ≤ 4) prod)
+  exact q.solve_mem (peel_mem 1 (fun _ => True) er) (peel_mem 2 (fun d => d 1 = 0) er)
+
+private theorem adjust_close (E : Series k) (n : ℕ) {p r : Series k × Series k}
+    (hp : small p) (hr : small r) (h : close n p r) : close (n+1) (q.adjust E p) (q.adjust E r) := by
+  let J := m (k := k)^(n+2)
+  let d := E-q.eval p.1 p.2
+  let f := E-q.eval r.1 r.2
+  have er : d-f ∈ J := by
+    have neg := J.neg_mem (q.eval_close n hp hr h)
+    convert neg using 1
+    dsimp [d,f]
+    ring
+  have Y := peel_mem 1 (fun _ => True) er
+  have Z := peel_mem 2 (fun i => i 1 = 0) er
+  rw [peel_sub] at Y Z
+  obtain ⟨one,two⟩ := q.solve_mem Y Z
+  change (q.solveLinear (peelY d) (peelZ d)).1-_ ∈ _ ∧ (q.solveLinear (peelY d) (peelZ d)).2-_ ∈ _
+  constructor
+  · convert one using 1
+    dsimp [adjust,solveLinear,d,f,peelY,peelZ]
+    ring
+  · convert two using 1
+    dsimp [adjust,solveLinear,d,f,peelY,peelZ]
+    ring
+
+/-- Formal completion of the square in the two transverse directions works
+for any binary form of nonzero discriminant, including in characteristic two. -/
+theorem split_parameters (nd : q.disc ≠ 0) (F : Series k) (jet : F-q.eval (X 1) (X 2) ∈ maximalIdeal (Series k)^3) :
+    ∃ U V H : Series k, U ∈ maximalIdeal (Series k)^2 ∧ V ∈ maximalIdeal (Series k)^2 ∧ H ∈ maximalIdeal (Series k)^3 ∧
+      (∀ d : Fin 3 →₀ ℕ, (d 1 ≠ 0 ∨ d 2 ≠ 0) → coeff d H = 0) ∧
+      F = q.eval (X 1+U) (X 2+V)+H := by
+  let E := F-q.eval (X 1) (X 2)
+  obtain ⟨⟨U,V⟩,sm,fix⟩ := fixed_point_in_square (q.adjust E) (q.adjust_small jet) (q.adjust_close E)
+  let r := E-q.eval U V
+  have pol := q.solve_polar nd (peelY r) (peelZ r)
+  change q.solveLinear (peelY r) (peelZ r) = (U,V) at fix
+  dsimp only at pol
+  rw [fix] at pol
+  have dec := decompose_series r
+  rw [← pol.1,← pol.2] at dec
+  have hzero : close 2 (U,V) (0,0) := by simpa [close,small] using sm
+  have hh := q.eval_close 2 sm (by exact ⟨Ideal.zero_mem _,Ideal.zero_mem _⟩) hzero
+  have prod : q.eval U V ∈ m^4 := by simpa [eval] using hh
+  have hr := (m (k := k)^3).sub_mem jet (Ideal.pow_le_pow_right (by decide : 3 ≤ 4) prod)
+  refine ⟨U,V,axisPart r,sm.1,sm.2,mem_power.mpr ?_,?_,?_⟩
+  · intro d hd
+    change (if _ then coeff d (E-q.eval U V) else 0) = 0
+    split_ifs
+    · exact mem_power.mp hr d hd
+    · rfl
+  · intro d hd
+    change (if d 1 = 0 ∧ d 2 = 0 then coeff d r else 0) = 0
+    exact if_neg (by tauto)
+  · change F = C q.a*(X 1+U)^2+C q.b*(X 1+U)*(X 2+V)+C q.c*(X 2+V)^2+axisPart r
+    change F-(C q.a*X 1^2+C q.b*X 1*X 2+C q.c*X 2^2)-(C q.a*U^2+C q.b*U*V+C q.c*V^2) = _ at dec
+    linear_combination dec
+
+private theorem quotient_independent {F U V : Series k} (f2 : F ∈ m^2) (u : U ∈ m^2) (v : V ∈ m^2) :
+    ¬ surfaceProjection k F (X 2+V) ∣ surfaceProjection k F (X 1+U) := by
+  rintro ⟨a,ha⟩
+  let π := surfaceProjection k F
+  obtain ⟨r,rfl⟩ := (show Function.Surjective π from Ideal.Quotient.mk_surjective) a
+  have zero : π ((X 1+U)-(X 2+V)*r) = 0 := by
+    rw [map_sub,map_mul,sub_eq_zero]
+    exact ha
+  have ideal := Ideal.Quotient.eq_zero_iff_mem.mp zero
+  have bad := (Ideal.span_singleton_le_iff_mem _).mpr f2 ideal
+  let I := m (k := k)^2
+  have x : X 1-X 2*r ∈ I := by
+    convert I.add_mem (I.sub_mem bad u) (I.mul_mem_right r v) using 1
+    ring
+  have low := mem_power.mp x (Finsupp.single (1 : Fin 3) 1) (by simp [Finsupp.degree_single])
+  rw [map_sub,X_def 2,coeff_monomial_mul,if_neg] at low
+  · simp at low
+  · simp [Finsupp.single_le_iff]
+
+/-- Every normal completed surface with nondegenerate binary tangent has
+a finite point-blowup depth. The quadratic factors need not be defined
+over the original residue field. -/
+theorem finite_depth_of_binary_tangent [PerfectField k] (nd : q.disc ≠ 0) (F : Series k)
+    [IsDomain (Surface k F)] [IsIntegrallyClosed (Surface k F)]
+    (jet : F-q.eval (X 1) (X 2) ∈ maximalIdeal (Series k)^3) :
+    ∃ n : ℕ, RegularFormalFibers n k F := by
+  obtain ⟨U,V,H,u,v,ht,axis,eq⟩ := q.split_parameters nd F jet
+  let I := m (k := k)^2
+  have mem (i j : Fin 3) : (X i*X j : Series k) ∈ I := by
+    dsimp [I]
+    rw [pow_two]
+    exact Ideal.mul_mem_mul (variable_mem k i) (variable_mem k j)
+  have quad : q.eval (X 1) (X 2) ∈ I := by
+    unfold eval
+    simp only [pow_two,mul_assoc]
+    exact I.add_mem (I.add_mem (I.mul_mem_left _ (mem 1 1)) (I.mul_mem_left _ (mem 1 2))) (I.mul_mem_left _ (mem 2 2))
+  have f2 : F ∈ I := by
+    simpa using I.add_mem (Ideal.pow_le_pow_right (by decide : 2 ≤ 3) jet) quad
+  have hn : H ≠ 0 := by
+    intro van
+    let π := surfaceProjection k F
+    have zero : π F = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (by simp))
+    have qb : q.eval (π (X 1+U)) (π (X 2+V)) = 0 := by
+      have h := congrArg π eq
+      rw [zero,van,add_zero] at h
+      simpa [eval,π,surfaceProjection,← IsScalarTower.algebraMap_apply] using h.symm
+    exact quotient_independent f2 u v (q.dvd_of_zero nd (parameter_nonzero f2 v 2) qb)
+  obtain ⟨n,W,unit,factor⟩ := axis_factor hn ht axis
+  let p : Fin 3 → Series k := ![X 0,X 1+U,X 2+V]
+  have span : Ideal.span (Set.range p) = m := by simpa [p] using perturbed_generators u v 1
+  obtain ⟨e,coeff,vars⟩ := variables_equiv_over p span
+  let G := q.equation (n+3) (e.symm W)
+  have he : e G = F := by
+    change e (C q.a*X 1^2+C q.b*X 1*X 2+C q.c*X 2^2+X 0^(n+3)*e.symm W) = F
+    simp only [map_add,map_mul,map_pow,coeff,vars,e.apply_symm_apply]
+    rw [eq,factor]
+    rfl
+  let A : Surface k G ≃+* Surface k F := Ideal.quotientEquiv _ _ e
+    (by rw [Ideal.map_span,Set.image_singleton]; exact congrArg (fun z => Ideal.span {z}) he.symm)
+  let : IsDomain (Surface k G) := A.injective.isDomain A.toRingHom
+  let : IsLocalRing (Surface k F) := IsLocalRing.of_surjective' _ (show Function.Surjective (surfaceProjection k F) from Ideal.Quotient.mk_surjective)
+  let : IsLocalRing (Surface k G) := IsLocalRing.of_surjective' _ (show Function.Surjective (surfaceProjection k G) from Ideal.Quotient.mk_surjective)
+  exact ⟨(n+1)/2,regular_formal_fibers_of_equiv F G A.symm (surface_center_of_equiv F G A.symm) _
+    (q.regular_fibers_equation nd (n+1) _ (unit.map e.symm))⟩
+
+
+end BinaryQuadratic
 
 end Resolution.Lipman.FormalPointChart
