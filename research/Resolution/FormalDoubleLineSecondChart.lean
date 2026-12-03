@@ -37,6 +37,11 @@ the permuted equation. -/
 def secondChartEquiv (F : Series k) : secondSurfaceChart k F ≃+* surfaceChart k (oppositeEquation k F) :=
   (exists_second_chart_equiv k F).choose
 
+theorem secondChartEquiv_coeff (F f : Series k) :
+    secondChartEquiv k F (algebraMap _ _ (surfaceProjection k F f)) =
+      algebraMap _ _ (surfaceProjection k (oppositeEquation k F) (oppositeEquation k f)) :=
+  (exists_second_chart_equiv k F).choose_spec f
+
 abbrev secondChartStalk (F : Series k) (z : PrimeSpectrum (secondSurfaceChart k F)) :=
   let π := surfaceProjection k F
   let J := (maximalIdeal (Series k)).map π

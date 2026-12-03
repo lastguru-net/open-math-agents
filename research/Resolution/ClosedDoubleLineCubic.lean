@@ -15,9 +15,10 @@ variable (k : Type u) [Field k] [PerfectField k]
 /-- One polynomial of degree at most three detects exactly the singular
 closed exceptional points on the chart. The degree of each of their
 residue fields is at most the degree of this polynomial. -/
-theorem closed_double_line_cubic (F : Series k) (initial : truncTotal 3 F = (MvPolynomial.X 2)^2)
+theorem closed_point_exceptional_cubic (F : Series k) (initial : truncTotal 3 F = (MvPolynomial.X 2)^2)
     [IsDomain (surfaceChart k F)] [IsIntegrallyClosed (surfaceChart k F)] :
-    ∃ h : Polynomial k, h ≠ 0 ∧ h.natDegree ≤ 3 ∧ ∀ (p : PrimeSpectrum (surfaceChart k F))
+    let h := exceptionalCubic k F
+    h ≠ 0 ∧ h.natDegree ≤ 3 ∧ ∀ (p : PrimeSpectrum (surfaceChart k F))
       [p.asIdeal.IsMaximal], surfaceChartMap k F (parameter k) ∈ p.asIdeal →
       let φ := chartFieldMap k F p.asIdeal
       let r := chartValue k F p.asIdeal (ratio k 1)
@@ -26,8 +27,9 @@ theorem closed_double_line_cubic (F : Series k) (initial : truncTotal 3 F = (MvP
         letI := φ.toAlgebra
         letI := φ.toAlgebra.toModule
         Module.finrank k p.asIdeal.ResidueField ≤ h.natDegree) := by
-  obtain ⟨h,nh,deg,criterion⟩ := normal_double_line_geometric_cubic.{u,u} F initial
-  refine ⟨h,nh,deg,?_⟩
+  let h := exceptionalCubic k F
+  obtain ⟨nh,deg,criterion⟩ := geometric_exceptional_cubic.{u,u} F initial
+  refine ⟨nh,deg,?_⟩
   intro p _ through
   let q : TernaryConicCoefficients k := ⟨0,0,0,0,0,1⟩
   have tq : truncTotal 3 F = q.equation := by simpa [q,TernaryConicCoefficients.equation] using initial
@@ -43,15 +45,30 @@ theorem closed_double_line_cubic (F : Series k) (initial : truncTotal 3 F = (MvP
   have test := reg.not.trans point
   exact ⟨test,fun sing => degree_on_double_exceptional_line k F initial p.asIdeal through h nh (test.mp sing)⟩
 
+theorem closed_double_line_cubic (F : Series k) (initial : truncTotal 3 F = (MvPolynomial.X 2)^2)
+    [IsDomain (surfaceChart k F)] [IsIntegrallyClosed (surfaceChart k F)] :
+    ∃ h : Polynomial k, h ≠ 0 ∧ h.natDegree ≤ 3 ∧ ∀ (p : PrimeSpectrum (surfaceChart k F))
+      [p.asIdeal.IsMaximal], surfaceChartMap k F (parameter k) ∈ p.asIdeal →
+      let φ := chartFieldMap k F p.asIdeal
+      let r := chartValue k F p.asIdeal (ratio k 1)
+      ((¬ IsRegularLocalRing (chartStalk k F p)) ↔ (h.map φ).IsRoot r) ∧
+      (¬ IsRegularLocalRing (chartStalk k F p) →
+        letI := φ.toAlgebra
+        letI := φ.toAlgebra.toModule
+        Module.finrank k p.asIdeal.ResidueField ≤ h.natDegree) := by
+  exact ⟨exceptionalCubic k F, closed_point_exceptional_cubic k F initial⟩
+
 /-- Among all scheme points over the closed point on this chart, singularity
 is cut out by one nonzero polynomial in the first direction ratio. -/
-theorem singular_double_line_chart_locus (F : Series k) (initial : truncTotal 3 F = (MvPolynomial.X 2)^2)
+theorem singular_locus_exceptional_cubic (F : Series k) (initial : truncTotal 3 F = (MvPolynomial.X 2)^2)
     [IsDomain (surfaceChart k F)] [IsIntegrallyClosed (surfaceChart k F)] :
-    ∃ h : Polynomial k, h ≠ 0 ∧ h.natDegree ≤ 3 ∧ ∀ (p : PrimeSpectrum (surfaceChart k F)),
+    let h := exceptionalCubic k F
+    h ≠ 0 ∧ h.natDegree ≤ 3 ∧ ∀ (p : PrimeSpectrum (surfaceChart k F)),
       surfaceChartMap k F (parameter k) ∈ p.asIdeal →
       ((¬ IsRegularLocalRing (chartStalk k F p)) ↔ lineChartMap k F h ∈ p.asIdeal) := by
-  obtain ⟨h,nh,deg,criterion⟩ := closed_double_line_cubic k F initial
-  refine ⟨h,nh,deg,?_⟩
+  let h := exceptionalCubic k F
+  obtain ⟨nh,deg,criterion⟩ := closed_point_exceptional_cubic k F initial
+  refine ⟨nh,deg,?_⟩
   intro p through
   have membership : lineChartMap k F h ∈ p.asIdeal ↔
       (h.map (chartFieldMap k F p.asIdeal)).IsRoot (chartValue k F p.asIdeal (ratio k 1)) := by
@@ -68,6 +85,13 @@ theorem singular_double_line_chart_locus (F : Series k) (initial : truncTotal 3 
       exact nh (Ideal.mem_bot.mp (eq.le (show h ∈ p.asIdeal.comap (lineChartMap k F) from mem)))
     let := maximal_of_nonzero_line_contraction k F initial p.asIdeal through nonzero
     exact (criterion p through).1.mpr (membership.mp mem)
+
+theorem singular_double_line_chart_locus (F : Series k) (initial : truncTotal 3 F = (MvPolynomial.X 2)^2)
+    [IsDomain (surfaceChart k F)] [IsIntegrallyClosed (surfaceChart k F)] :
+    ∃ h : Polynomial k, h ≠ 0 ∧ h.natDegree ≤ 3 ∧ ∀ (p : PrimeSpectrum (surfaceChart k F)),
+      surfaceChartMap k F (parameter k) ∈ p.asIdeal →
+      ((¬ IsRegularLocalRing (chartStalk k F p)) ↔ lineChartMap k F h ∈ p.asIdeal) := by
+  exact ⟨exceptionalCubic k F, singular_locus_exceptional_cubic k F initial⟩
 
 /-- There are at most three singular exceptional scheme points on the
 chart. Even the sum of their residue degrees is at most three. -/

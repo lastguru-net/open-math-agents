@@ -43,15 +43,18 @@ theorem cubic_after_extension (φ : k →+* K) (F : Series k) (h : Polynomial k)
 
 /-- Every extension sees the roots of the same cubic. Only the original blowup chart
 is required to be a normal domain. -/
-theorem normal_double_line_geometric_cubic (F : Series k)
+theorem geometric_exceptional_cubic (F : Series k)
     (initial : truncTotal 3 F = (MvPolynomial.X 2)^2)
     [IsDomain (surfaceChart k F)] [IsIntegrallyClosed (surfaceChart k F)] :
-    ∃ h : Polynomial k, h ≠ 0 ∧ h.natDegree ≤ 3 ∧ ∀ (K : Type v) [Field K] (φ : k →+* K) (r : K),
+    let h := (conePlane (truncTotal 4 F)).coeff 3
+    h ≠ 0 ∧ h.natDegree ≤ 3 ∧ ∀ (K : Type v) [Field K] (φ : k →+* K) (r : K),
       ∀ z : PrimeSpectrum (surfaceChart K (MvPowerSeries.map φ F)),
         z.asIdeal.comap (surfaceChartMap K (MvPowerSeries.map φ F)) = centerAt K r 0 →
           ((¬ IsRegularLocalRing (chartStalk K (MvPowerSeries.map φ F) z)) ↔ (h.map φ).IsRoot r) := by
   obtain ⟨h,b,c,nh,deg,eq⟩ := normal_double_line_cubic k F initial
-  refine ⟨h,nh,deg,?_⟩
+  dsimp only
+  rw [conePlane_chart_cubic _ _ _ _ eq]
+  refine ⟨nh,deg,?_⟩
   intro K _ φ r z above
   let q : TernaryConicCoefficients K := ⟨0,0,0,0,0,1⟩
   have start : truncTotal 3 (MvPowerSeries.map φ F) = q.equation := by
@@ -63,6 +66,15 @@ theorem normal_double_line_geometric_cubic (F : Series k)
   rw [singular_directions_on_first_chart K _ q r 0 start nz (QuadraticMap.mem_radical_iff'.mp rad).1 z above,
     and_iff_right rad,double_line_cubic_eval K _ _ _ _ (cubic_after_extension φ F h b c eq)]
   rfl
+
+theorem normal_double_line_geometric_cubic (F : Series k)
+    (initial : truncTotal 3 F = (MvPolynomial.X 2)^2)
+    [IsDomain (surfaceChart k F)] [IsIntegrallyClosed (surfaceChart k F)] :
+    ∃ h : Polynomial k, h ≠ 0 ∧ h.natDegree ≤ 3 ∧ ∀ (K : Type v) [Field K] (φ : k →+* K) (r : K),
+      ∀ z : PrimeSpectrum (surfaceChart K (MvPowerSeries.map φ F)),
+        z.asIdeal.comap (surfaceChartMap K (MvPowerSeries.map φ F)) = centerAt K r 0 →
+          ((¬ IsRegularLocalRing (chartStalk K (MvPowerSeries.map φ F) z)) ↔ (h.map φ).IsRoot r) := by
+  exact ⟨(conePlane (truncTotal 4 F)).coeff 3,geometric_exceptional_cubic.{u,v} F initial⟩
 
 /-- Over any extension, including an algebraic closure, at most three directions
 on this affine exceptional line have singular stalks. -/
