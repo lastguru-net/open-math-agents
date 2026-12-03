@@ -1,5 +1,5 @@
 import research.Resolution.FormalDoubleLinePersistence
-import Mathlib.RingTheory.MvPowerSeries.Rename
+import research.Resolution.FormalCoordinateCharts
 
 /-! The two affine charts on the exceptional line see the same binary cubic.
 Exchanging the roles of the first two parameters reflects it in degree three. -/
@@ -17,17 +17,6 @@ def oppositeEquation : Series k ≃ₐ[k] Series k := renameEquiv k swapXY
 
 theorem opposite_X (i : Fin 3) : oppositeEquation k (X i) = ![X 1,X 0,X 2] i := by
   fin_cases i <;> simp [oppositeEquation,swapXY,Equiv.swap_apply_def]
-
-private theorem trunc_rename (e : Fin 3 ≃ Fin 3) (F : Series k) (n : ℕ) :
-    truncTotal n (renameEquiv k e F) = MvPolynomial.rename e (truncTotal n F) := by
-  ext d
-  obtain ⟨m,rfl⟩ := Finsupp.mapDomain_surjective e.surjective d
-  rw [MvPolynomial.coeff_rename_mapDomain _ e.injective]
-  by_cases low : m.degree < n
-  · rw [coeff_truncTotal _ (by simpa using low),coeff_truncTotal _ low]
-    simpa [Finsupp.embDomain_eq_mapDomain] using coeff_embDomain_rename e.toEmbedding F m
-  · rw [coeff_truncTotal_eq_zero _ (by simpa using (by omega : n ≤ m.degree)),
-      coeff_truncTotal_eq_zero _ (by omega)]
 
 private def oppositePlane : Poly k →ₐ[k] Polynomial (Polynomial k) :=
   MvPolynomial.aeval ![Polynomial.C Polynomial.X * Polynomial.X,Polynomial.X,0]

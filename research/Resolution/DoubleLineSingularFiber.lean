@@ -9,17 +9,6 @@ namespace Resolution.Lipman.FormalPointChart
 open AlgebraicGeometry IsLocalRing MvPowerSeries
 variable (k : Type*) [Field k]
 
-/-- A singular point of the point blowup lying over the center. -/
-def SingularOnFiber (F : Series k) (p : affineBlowUp (surfaceCenterIdeal k F)) : Prop :=
-  surfaceCenterIdeal k F ≤ (affineBlowUp.π _ p).asIdeal ∧
-    ¬ IsRegularLocalRing ((affineBlowUp (surfaceCenterIdeal k F)).presheaf.stalk p)
-
-private theorem first_chart_over (F : Series k) (z : PrimeSpectrum (surfaceChart k F)) :
-    surfaceCenterIdeal k F ≤ (affineBlowUp.π _ (coordinateChart k F 0 z)).asIdeal ↔
-      surfaceChartMap k F (parameter k) ∈ z.asIdeal := by
-  rw [parameter,surfaceChartMap_coeff]
-  exact over_center_on_chart _ (centerCoordinate k F 0) z
-
 /-- The singular points on the entire exceptional fiber form a finite set of
 cardinality at most three. Their degrees on the disjoint finite-coordinate
 and infinite-coordinate parts of the fiber have sum at most three. -/

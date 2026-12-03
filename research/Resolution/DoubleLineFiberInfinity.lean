@@ -1,7 +1,7 @@
 import research.Resolution.DoubleLineFiberCover
 import research.Resolution.FormalChartResidue
 import research.Resolution.ExceptionalDirection
-import research.Resolution.GlobalIdealBlowup
+import research.Resolution.CoordinateChartOverlap
 
 /-! Points of the exceptional fiber outside the first coordinate chart. -/
 
@@ -10,31 +10,6 @@ namespace Resolution.Lipman.FormalPointChart
 open AlgebraicGeometry IsLocalRing MvPowerSeries
 variable (k : Type*) [Field k]
 set_option maxHeartbeats 600000
-
-private theorem opposite_parameter (F : Series k) :
-    secondChartEquiv k F (algebraMap _ _ (surfaceProjection k F (X 1))) =
-      surfaceChartMap k (oppositeEquation k F) (parameter k) := by
-  rw [parameter,surfaceChartMap_coeff,secondChartEquiv_coeff,opposite_X]
-  rfl
-
-private theorem opposite_first_ratio (F : Series k) :
-    secondChartEquiv k F (affineBlowUpAlgebra.ratio _ (centerCoordinate k F 1) (centerCoordinate k F 0)) =
-      surfaceChartMap k (oppositeEquation k F) (ratio k 1) := by
-  let j := surfaceChartMap k (oppositeEquation k F)
-  have reg : j (parameter k) ∈ nonZeroDivisors _ := by
-    change surfaceChartMap k _ (coeffMap k (X 0)) ∈ _
-    rw [surfaceChartMap_coeff]
-    exact affineBlowUpAlgebra.algebraMap_mem_nonZeroDivisors
-  apply (mul_cancel_left_mem_nonZeroDivisors reg).mp
-  change j (parameter k) * _ = j (parameter k) * j (ratio k 1)
-  rw [← map_mul,parameter_mul_ratio]
-  rw [show j (parameter k) = _ from (opposite_parameter k F).symm,← map_mul]
-  have frac := algebraMap_eq_mul_ratio (surfaceCenterIdeal k F) (centerCoordinate k F 1) (centerCoordinate k F 0)
-  rw [← frac]
-  change secondChartEquiv k F (algebraMap _ _ (surfaceProjection k F (X 0))) =
-    surfaceChartMap k (oppositeEquation k F) (coeffMap k (X 1))
-  rw [secondChartEquiv_coeff,opposite_X,surfaceChartMap_coeff]
-  rfl
 
 /-- The second chart has exactly the direction [0:1:0] outside the first
 chart on the exceptional fiber. Its residue field is the ground field. -/
@@ -63,9 +38,9 @@ theorem outside_first_chart_at_infinity (F : Series k) (initial : truncTotal 3 F
     change e.symm (e a) ∈ z.asIdeal
     simpa using ha
   have t : surfaceChartMap k F' (parameter k) ∈ w.asIdeal :=
-    opposite_parameter k F ▸ transfer _ tmem
+    swapped_parameter k F 1 ▸ transfer _ tmem
   have u : surfaceChartMap k F' (ratio k 1) ∈ w.asIdeal :=
-    opposite_first_ratio k F ▸ transfer _ hratio
+    (show e (affineBlowUpAlgebra.ratio J y x) = surfaceChartMap k F' (ratio k 1) from swapped_ratio k F 1 0) ▸ transfer _ hratio
   have start := opposite_double_line_tangent k F initial
   have v := exceptional_double_line_coordinate k F' start w.asIdeal t
   let q : TernaryConicCoefficients k := ⟨0,0,0,0,0,1⟩

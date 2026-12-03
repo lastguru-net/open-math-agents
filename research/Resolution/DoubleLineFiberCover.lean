@@ -9,27 +9,6 @@ open AlgebraicGeometry IsLocalRing MvPowerSeries
 open CategoryTheory
 variable (k : Type*) [Field k]
 
-abbrev surfaceCenterIdeal (F : Series k) := (maximalIdeal (Series k)).map (surfaceProjection k F)
-
-abbrev centerCoordinate (F : Series k) (i : Fin 3) : surfaceCenterIdeal k F :=
-  ⟨surfaceProjection k F (X i),Ideal.mem_map_of_mem _ (variable_mem k i)⟩
-
-abbrev coordinateChart (F : Series k) (i : Fin 3) :=
-  affineBlowUp.chart (surfaceCenterIdeal k F) (centerCoordinate k F i)
-
-/-- The inverse image of the center in the chart of a is cut out by a. -/
-theorem over_center_on_chart {R : Type*} [CommRing R] (J : Ideal R) (a : J)
-    (z : PrimeSpectrum (affineBlowUpAlgebra J a)) :
-    J ≤ ((affineBlowUp.π J) ((affineBlowUp.chart J a) z)).asIdeal ↔
-      algebraMap R (affineBlowUpAlgebra J a) a ∈ z.asIdeal := by
-  have base := congrArg (fun f : (AlgebraicGeometry.Spec (.of (affineBlowUpAlgebra J a))) ⟶ _ => f z)
-    (affineBlowUp.chart_π J a)
-  change J ≤ ((affineBlowUp.π J) ((affineBlowUp.chart J a) z)).asIdeal ↔ _
-  rw [show (affineBlowUp.π J) ((affineBlowUp.chart J a) z) = _ from base]
-  change J ≤ z.asIdeal.comap (algebraMap R _) ↔ _
-  rw [← Ideal.map_le_iff_le_comap,affineBlowUpAlgebra.map_algebraMap_eq_span_singleton a.property,
-    Ideal.span_singleton_le_iff_mem]
-
 /-- If a^n belongs to J^(n+1), the a-chart misses the exceptional fiber. -/
 theorem chart_parameter_unit_of_extra_order {R : Type*} [CommRing R] (J : Ideal R)
     (a : J) (n : ℕ) (high : (a : R)^n ∈ J^(n+1)) :
@@ -63,13 +42,7 @@ theorem double_line_fiber_cover (F : Series k) (initial : truncTotal 3 F = (MvPo
     (above : surfaceCenterIdeal k F ≤ (affineBlowUp.π _ p).asIdeal) :
     p ∈ (coordinateChart k F 0).opensRange ∨ p ∈ (coordinateChart k F 1).opensRange := by
   let J := surfaceCenterIdeal k F
-  let s := Set.range fun i : Fin 3 => surfaceProjection k F (X i)
-  have span : Ideal.span s = J := by
-    change _ = (maximalIdeal (Series k)).map _
-    rw [maximalIdeal_eq_span_range_X,Ideal.map_span,← Set.range_comp]
-    rfl
-  obtain ⟨⟨y,i,hi⟩,mem⟩ := affineBlowUp.exists_mem_opensRange_chart_of_span_eq J s span p
-  subst y
+  obtain ⟨i,mem⟩ := exists_coordinate_chart k F p
   fin_cases i
   · exact Or.inl mem
   · exact Or.inr mem

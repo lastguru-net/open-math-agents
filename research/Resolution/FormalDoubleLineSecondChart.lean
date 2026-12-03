@@ -12,35 +12,15 @@ variable (k : Type u) [Field k]
 abbrev secondSurfaceChart (F : Series k) : Type u :=
   affineBlowUpAlgebra ((maximalIdeal (Series k)).map (surfaceProjection k F)) (surfaceProjection k F (X 1))
 
-private theorem exists_second_chart_equiv (F : Series k) :
-    ∃ d : secondSurfaceChart k F ≃+* surfaceChart k (oppositeEquation k F), ∀ f : Series k,
-      d (algebraMap _ _ (surfaceProjection k F f)) =
-        algebraMap _ _ (surfaceProjection k (oppositeEquation k F) (oppositeEquation k f)) := by
-  let T := renameEquiv k (Equiv.swap (0 : Fin 3) 1)
-  let π := surfaceProjection k F
-  let π' := surfaceProjection k (oppositeEquation k F)
-  let e : (Series k ⧸ Ideal.span {F}) ≃+* _ := Ideal.quotientEquiv _ (Ideal.span {oppositeEquation k F})
-    T.toRingEquiv (by rw [Ideal.map_span,Set.image_singleton]; rfl)
-  have ideals : ((maximalIdeal (Series k)).map π).map e.toRingHom = (maximalIdeal (Series k)).map π' := by
-    have comp : e.toRingHom.comp π = π'.comp T.toRingEquiv.toRingHom := RingHom.ext fun _ => rfl
-    rw [Ideal.map_map,comp,← Ideal.map_map]
-    exact congrArg (Ideal.map π') (IsLocalRing.map_maximalIdeal_of_surjective T.toRingEquiv.toRingHom T.surjective)
-  have param : e (π (X 1)) = π' (X 0) := by
-    change π' (T (X 1)) = π' (X 0)
-    simp [T]
-  obtain ⟨d,hd⟩ := affineBlowUpAlgebra.exists_equiv_over (a := π (X 1)) (b := π' (X 0)) e
-    (Ideal.mem_map_of_mem π (variable_mem k 1)) ideals param
-  exact ⟨d,fun f => hd (π f)⟩
-
 /-- Exchanging x and y identifies the second chart with the first chart for
 the permuted equation. -/
 def secondChartEquiv (F : Series k) : secondSurfaceChart k F ≃+* surfaceChart k (oppositeEquation k F) :=
-  (exists_second_chart_equiv k F).choose
+  swappedChartEquiv k F 1
 
 theorem secondChartEquiv_coeff (F f : Series k) :
     secondChartEquiv k F (algebraMap _ _ (surfaceProjection k F f)) =
       algebraMap _ _ (surfaceProjection k (oppositeEquation k F) (oppositeEquation k f)) :=
-  (exists_second_chart_equiv k F).choose_spec f
+  swappedChartEquiv_coeff k F f 1
 
 abbrev secondChartStalk (F : Series k) (z : PrimeSpectrum (secondSurfaceChart k F)) :=
   let π := surfaceProjection k F
@@ -53,24 +33,8 @@ def oppositePoint (F : Series k) (z : PrimeSpectrum (secondSurfaceChart k F)) :
   PrimeSpectrum.comap (secondChartEquiv k F).symm.toRingHom z
 
 theorem second_chart_stalk_equiv (F : Series k) (z : PrimeSpectrum (secondSurfaceChart k F)) :
-    Nonempty (secondChartStalk k F z ≃+* chartStalk k (oppositeEquation k F) (oppositePoint k F z)) := by
-  let π := surfaceProjection k F
-  let J := (maximalIdeal (Series k)).map π
-  let y : J := ⟨π (X 1),Ideal.mem_map_of_mem π (variable_mem k 1)⟩
-  let F' := oppositeEquation k F
-  let π' := surfaceProjection k F'
-  let J' := (maximalIdeal (Series k)).map π'
-  let x' : J' := ⟨π' (X 0),Ideal.mem_map_of_mem π' (variable_mem k 0)⟩
-  let d := secondChartEquiv k F
-  let z' := oppositePoint k F z
-  have hp : z.asIdeal = z'.asIdeal.comap d.toRingHom := by
-    change z.asIdeal = (z.asIdeal.comap d.symm.toRingHom).comap d.toRingHom
-    rw [Ideal.comap_comap,show d.symm.toRingHom.comp d.toRingHom = RingHom.id _ from
-      RingHom.ext d.symm_apply_apply,Ideal.comap_id]
-  let loc := Localization.localRingEquiv z.asIdeal z'.asIdeal d hp
-  let e := openChartStalk (B := secondSurfaceChart k F) (affineBlowUp.chart J y) z
-  let e' := openChartStalk (B := surfaceChart k F') (affineBlowUp.chart J' x') z'
-  exact ⟨(e.trans loc).trans e'.symm⟩
+    Nonempty (secondChartStalk k F z ≃+* chartStalk k (oppositeEquation k F) (oppositePoint k F z)) :=
+  swapped_chart_stalk_equiv k F 1 z
 
 /-- For a quadratic exceptional cubic, a singularity at [0:1:0] on the
 original point blowup has a non-double tangent conic. -/
