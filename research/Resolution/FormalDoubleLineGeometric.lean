@@ -35,7 +35,7 @@ private theorem map_chart (φ : k →+* K) (h : Polynomial k) (b c : Poly k) :
       (MvPolynomial.map φ).comp (algebraMap k (Poly k)) := by ext a; simp [MvPolynomial.algebraMap_eq]
   simp [doubleLineChart,Polynomial.map_aeval_eq_aeval_map square]
 
-private theorem cubic_after_extension (φ : k →+* K) (F : Series k) (h : Polynomial k) (b c : Poly k)
+theorem cubic_after_extension (φ : k →+* K) (F : Series k) (h : Polynomial k) (b c : Poly k)
     (presentation : firstBlowupSubstitution k (truncTotal 4 F) = MvPolynomial.X 0 ^ 2 * doubleLineChart h b c) :
     firstBlowupSubstitution K (truncTotal 4 (MvPowerSeries.map φ F)) =
       MvPolynomial.X 0 ^ 2 * doubleLineChart (h.map φ) (MvPolynomial.map φ b) (MvPolynomial.map φ c) := by

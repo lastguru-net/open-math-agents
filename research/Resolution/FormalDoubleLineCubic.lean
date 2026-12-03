@@ -35,6 +35,22 @@ theorem double_line_cubic_eval (F : Series k) (h : Polynomial k) (b c : Poly k)
   simp [doubleLineChart,ψ,← Polynomial.aeval_algHom_apply,← Polynomial.comp_eq_aeval,
     Polynomial.coeff_X_mul]
 
+/-- The order-four remainder in the input contributes a multiple of the
+square of the exceptional parameter to the divided equation. -/
+theorem cubic_chart_expansion (F : Series k) (p : Poly k)
+    (eq : firstBlowupSubstitution k (truncTotal 4 F) = MvPolynomial.X 0 ^ 2 * p) :
+    ∃ a : Ring k, coeffMap k F = parameter k ^ 2 * (fromPoly k p + parameter k ^ 2 * a) := by
+  have rem := Ideal.mem_map_of_mem (coeffMap k) (sub_truncTotal_mem_maximalIdeal_pow F 4)
+  rw [Ideal.map_pow,affineBlowUpAlgebra.map_algebraMap_eq_span_singleton (variable_mem k 0),
+    Ideal.span_singleton_pow,Ideal.mem_span_singleton] at rem
+  obtain ⟨a,ha⟩ := rem
+  rw [map_sub,← fromPoly_substitute,eq,map_mul,map_pow] at ha
+  have xval : fromPoly k (MvPolynomial.X 0) = parameter k := by simp [fromPoly]
+  rw [xval] at ha
+  refine ⟨a,?_⟩
+  change coeffMap k F - parameter k ^ 2 * fromPoly k p = parameter k ^ 4 * a at ha
+  linear_combination ha
+
 private theorem coordinate_survives {G A : Ring k}
     (shape : G = ratio k 2 ^ 2 + parameter k * A) :
     let π := Ideal.Quotient.mk (Ideal.span {G})
@@ -76,22 +92,15 @@ theorem normal_double_line_cubic (F : Series k)
   have start : truncTotal 3 F = (squareConic k).equation := by
     simpa [squareConic,TernaryConicCoefficients.equation] using initial
   obtain ⟨G,pull,_,_,e,he⟩ := double_point_chart k F _ start (square_conic_nonzero k)
-  have rem := Ideal.mem_map_of_mem (coeffMap k) (sub_truncTotal_mem_maximalIdeal_pow F 4)
-  rw [Ideal.map_pow,affineBlowUpAlgebra.map_algebraMap_eq_span_singleton (variable_mem k 0),
-    Ideal.span_singleton_pow,Ideal.mem_span_singleton] at rem
-  obtain ⟨a,ha⟩ := rem
-  rw [map_sub] at ha
-  change coeffMap k F - coeffMap k (P : Series k) = parameter k ^ 4 * a at ha
-  rw [pull,← fromPoly_substitute,eq,map_mul,map_pow] at ha
-  have xval : fromPoly k (MvPolynomial.X 0) = parameter k := by simp [fromPoly]
-  rw [xval] at ha
+  obtain ⟨a,expansion⟩ := cubic_chart_expansion k F _ eq
   have shape : G = fromPoly k (doubleLineChart h b c) + parameter k ^ 2 * a := by
     apply (mul_cancel_right_mem_nonZeroDivisors (pow_mem (parameter_regular k) 2)).mp
-    linear_combination ha
+    rw [mul_comm G,mul_comm _ (parameter k ^ 2),← pull,expansion]
   intro hz
   rw [hz] at shape
   have defeq : G = ratio k 2 ^ 2 + parameter k *
       (ratio k 2 * fromPoly k b + parameter k * (fromPoly k c + a)) := by
+    have xval : fromPoly k (MvPolynomial.X 0) = parameter k := by simp [fromPoly]
     have zval : fromPoly k (MvPolynomial.X 2) = ratio k 2 := by simp [fromPoly]
     simp only [doubleLineChart,map_zero,zero_add,map_add,map_mul,map_pow,xval,zval] at shape
     linear_combination shape
