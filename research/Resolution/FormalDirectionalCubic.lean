@@ -90,6 +90,12 @@ from the truncation at n+1. -/
 def homogeneousJet (n : ℕ) (F : Series k) : Poly k :=
   MvPolynomial.homogeneousComponent n (truncTotal (n+1) F)
 
+theorem eval_homogeneousJet (F : Series k) (w : Fin 3 → k) (n : ℕ) :
+    MvPolynomial.eval w (homogeneousJet k n F) =
+      (MvPolynomial.eval₂Hom Polynomial.C (fun i => Polynomial.C (w i) * Polynomial.X)
+        (truncTotal (n+1) F)).coeff n :=
+  (ray_coeff k w _ n).symm
+
 /-- The coefficient of x^n after recentering equals the degree-n part of the
 original equation evaluated at [1:r:s]. -/
 theorem directional_coefficient (F : Series k) (r s : k) (n : ℕ) :
