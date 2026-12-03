@@ -45,6 +45,33 @@ private theorem successor_at_residue_lift {k K : Type*} [Field k] [Field K]
     (reg.not.mp singular)
   exact ⟨H,q,⟨M.trans E⟩,chart,tangent,yy,yz,zz,descend H q chart tangent⟩
 
+/-- Even when the chart has not been shown normal, the completed stalk
+at each closed singular exceptional point has a quadratic presentation
+over its own finite, perfect residue field. -/
+theorem closed_double_line_stalk_presentation (k : Type u) [Field k] [PerfectField k] (F : Series k)
+    (initial : truncTotal 3 F = (MvPolynomial.X 2)^2) (p : PrimeSpectrum (surfaceChart k F)) [p.asIdeal.IsMaximal]
+    (through : surfaceChartMap k F (parameter k) ∈ p.asIdeal) (singular : ¬ IsRegularLocalRing (chartStalk k F p)) :
+    let K := p.asIdeal.ResidueField
+    let L := chartStalk k F p
+    PerfectField K ∧ ∃ (H : Series K) (q : TernaryConicCoefficients K),
+      Nonempty (AdicCompletion (R := L) (maximalIdeal L) L ≃+* (Series K ⧸ Ideal.span {H})) ∧
+      truncTotal 3 H = q.equation ∧ q.zz = 1 := by
+  let K := p.asIdeal.ResidueField
+  let φ := chartFieldMap k F p.asIdeal
+  let F' := MvPowerSeries.map φ F
+  let r := chartValue k F p.asIdeal (ratio k 1)
+  let Q : TernaryConicCoefficients k := ⟨0,0,0,0,0,1⟩
+  have tq : truncTotal 3 F = Q.equation := by simpa [Q,TernaryConicCoefficients.equation] using initial
+  have nz : planeConic Q.xx Q.xy Q.xz Q.yy Q.yz Q.zz ≠ 0 := by simp [Q,planeConic]
+  have lift := closed_exceptional_stalk_over_residue k F Q tq nz p through
+  have hy := exceptional_double_line_coordinate k F initial p.asIdeal through
+  have above := (congrArg (HasLiftAtDirection F F' p r) hy).mp lift
+  have base : truncTotal 3 F' = (MvPolynomial.X 2)^2 := by simp [F',map_truncation,initial]
+  obtain ⟨H,q,e,_,tangent,_,_,zz,_⟩ := successor_at_residue_lift F p F' r base above singular True
+    (fun _ _ _ _ _ => trivial)
+  exact ⟨perfect_of_finite_field_map φ (finite_exceptional_residue k F Q tq nz p.asIdeal through).2,
+    H,q,e,tangent,zz⟩
+
 /-- At every singular exceptional point the completed stalk has the next
 quadratic equation over its own residue field. If the double line persists,
 the residue map is an isomorphism and the point is the unique possible
