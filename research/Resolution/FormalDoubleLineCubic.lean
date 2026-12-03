@@ -75,6 +75,19 @@ private theorem coordinate_survives {G A : Ring k}
   have e := congrArg (coeff m : Series k → k) split
   simp [map_add,xzero,zzero,m] at e
 
+/-- The order-three input jet determines the exceptional cubic as a polynomial
+over the ground field, whether or not its rational values determine it. -/
+theorem canonical_cubic_chart (F : Series k) (initial : truncTotal 3 F = (MvPolynomial.X 2)^2) :
+    ∃ b c : Poly k, firstBlowupSubstitution k (truncTotal 4 F) = MvPolynomial.X 0 ^ 2 *
+      doubleLineChart ((conePlane (truncTotal 4 F)).coeff 3) b c := by
+  let P := truncTotal 4 F
+  have high : P - (MvPolynomial.X 2)^2 ∈ (MvPolynomial.idealOfVars (Fin 3) k)^3 := by
+    rw [← initial,MvPolynomial.mem_pow_idealOfVars_iff']
+    intro d hd
+    simp [P,MvPolynomial.coeff_sub,coeff_truncTotal _ hd,coeff_truncTotal _ (by omega : d.degree < 4)]
+  obtain ⟨h,b,c,_,eq⟩ := exists_doubleLineChart P high
+  exact ⟨b,c,by rw [conePlane_chart_cubic P h b c eq]; exact eq⟩
+
 /-- The nonzero cubic cutting out the remaining rational singularities on the
 first blowup chart. Its degree bound holds over finite fields as well. -/
 theorem normal_double_line_cubic (F : Series k)
@@ -82,13 +95,9 @@ theorem normal_double_line_cubic (F : Series k)
     [IsDomain (surfaceChart k F)] [IsIntegrallyClosed (surfaceChart k F)] :
     ∃ (h : Polynomial k) (b c : Poly k), h ≠ 0 ∧ h.natDegree ≤ 3 ∧
       firstBlowupSubstitution k (truncTotal 4 F) = MvPolynomial.X 0 ^ 2 * doubleLineChart h b c := by
-  let P := truncTotal 4 F
-  have high : P - (MvPolynomial.X 2)^2 ∈ (MvPolynomial.idealOfVars (Fin 3) k)^3 := by
-    rw [← initial,MvPolynomial.mem_pow_idealOfVars_iff']
-    intro d hd
-    simp [P,MvPolynomial.coeff_sub,coeff_truncTotal _ hd,coeff_truncTotal _ (by omega : d.degree < 4)]
-  obtain ⟨h,b,c,deg,eq⟩ := exists_doubleLineChart P high
-  refine ⟨h,b,c,?_,deg,eq⟩
+  let h := (conePlane (truncTotal 4 F)).coeff 3
+  obtain ⟨b,c,eq⟩ := canonical_cubic_chart k F initial
+  refine ⟨h,b,c,?_,degree_cone _ 3,eq⟩
   have start : truncTotal 3 F = (squareConic k).equation := by
     simpa [squareConic,TernaryConicCoefficients.equation] using initial
   obtain ⟨G,pull,_,_,e,he⟩ := double_point_chart k F _ start (square_conic_nonzero k)
