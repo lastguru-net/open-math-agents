@@ -1,4 +1,5 @@
 import research.Resolution.FormalHypersurfaceChart
+import research.Resolution.BlowupChartEquiv
 import research.Resolution.AffineConicSingularCenter
 import research.Resolution.CompletionOfQuotient
 import Mathlib.RingTheory.MvPowerSeries.Equiv
@@ -79,9 +80,9 @@ abbrev surfaceChart (F : Series k) : Type u :=
   affineBlowUpAlgebra ((maximalIdeal (Series k)).map (surfaceProjection k F))
     (surfaceProjection k F (X 0))
 
-/-- The pullback from the ambient blowup chart to the chart of the surface.
-It is determined by the map on the original coefficients. -/
-def surfaceChartMap (F : Series k) : Ring k →+* surfaceChart k F := by
+private def surfaceChartMapData (F : Series k) :
+    {f : Ring k →+* surfaceChart k F // f.comp (coeffMap k) =
+      (algebraMap (Series k ⧸ Ideal.span {F}) (surfaceChart k F)).comp (surfaceProjection k F)} := by
   let π := surfaceProjection k F
   let j := algebraMap (Series k ⧸ Ideal.span {F}) (surfaceChart k F)
   let β := j.comp π
@@ -90,13 +91,23 @@ def surfaceChartMap (F : Series k) : Ring k →+* surfaceChart k F := by
     rw [show β = j.comp π from rfl,← Ideal.map_map]
     exact affineBlowUpAlgebra.map_algebraMap_eq_span_singleton
       (Ideal.mem_map_of_mem π (variable_mem k 0))
-  exact affineBlowUpAlgebra.lift β (variable_mem k 0) reg gen
+  exact ⟨affineBlowUpAlgebra.lift β (variable_mem k 0) reg gen,
+    affineBlowUpAlgebra.lift_comp_algebraMap β (variable_mem k 0) reg gen⟩
+
+/-- The pullback from the ambient blowup chart to the chart of the surface.
+It is determined by the map on the original coefficients. -/
+def surfaceChartMap (F : Series k) : Ring k →+* surfaceChart k F := (surfaceChartMapData k F).1
+
+theorem surfaceChartMap_coeff (F s : Series k) :
+    surfaceChartMap k F (coeffMap k s) = algebraMap _ _ (surfaceProjection k F s) :=
+  RingHom.congr_fun (surfaceChartMapData k F).2 s
 
 theorem surfaceChartMap_unique (F : Series k) (f : Ring k →+* surfaceChart k F)
     (h : ∀ s, f (coeffMap k s) = algebraMap _ _ (surfaceProjection k F s)) : f = surfaceChartMap k F := by
-  unfold surfaceChartMap
-  apply affineBlowUpAlgebra.lift_unique
-  exact RingHom.ext h
+  let π := surfaceProjection k F
+  let β := (algebraMap (Series k ⧸ Ideal.span {F}) (surfaceChart k F)).comp π
+  have reg : β (X 0) ∈ nonZeroDivisors _ := affineBlowUpAlgebra.algebraMap_mem_nonZeroDivisors
+  exact affineBlowUpAlgebra.chart_map_ext (variable_mem k 0) β reg (RingHom.ext h) (surfaceChartMapData k F).2
 
 theorem surfaceChartMap_surjective_of_double_point (F : Series k) (q : TernaryConicCoefficients k)
     (initial : truncTotal 3 F = q.equation) (nonzero : planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0) :
