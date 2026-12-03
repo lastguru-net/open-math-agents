@@ -120,10 +120,7 @@ theorem regular_stalk_iff_formal_transform (F H : Series k) (q : TernaryConicCoe
   let x : J := ⟨π (X 0), Ideal.mem_map_of_mem π (variable_mem k 0)⟩
   let D := surfaceChart k F
   let L := Localization.AtPrime z.asIdeal
-  obtain ⟨G,_,_,_,d,hd⟩ := double_point_chart k F q initial nonzero
-  have sur : Function.Surjective (surfaceChartMap k F) := by
-    rw [← surfaceChartMap_unique k F (d.toRingHom.comp (Ideal.Quotient.mk _)) hd]
-    exact d.surjective.comp Ideal.Quotient.mk_surjective
+  have sur := surfaceChartMap_surjective_of_double_point k F q initial nonzero
   let := chart_noetherian k
   have : IsNoetherianRing D := isNoetherianRing_of_surjective _ _ (surfaceChartMap k F) sur
   obtain ⟨H',p,hp,hpcenter,chart,_,E,_⟩ := completed_double_point_chart_at_center k F q initial nonzero onConic

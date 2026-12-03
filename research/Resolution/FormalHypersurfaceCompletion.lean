@@ -98,6 +98,13 @@ theorem surfaceChartMap_unique (F : Series k) (f : Ring k →+* surfaceChart k F
   apply affineBlowUpAlgebra.lift_unique
   exact RingHom.ext h
 
+theorem surfaceChartMap_surjective_of_double_point (F : Series k) (q : TernaryConicCoefficients k)
+    (initial : truncTotal 3 F = q.equation) (nonzero : planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0) :
+    Function.Surjective (surfaceChartMap k F) := by
+  obtain ⟨G,_,_,_,d,hd⟩ := double_point_chart k F q initial nonzero
+  rw [← surfaceChartMap_unique k F (d.toRingHom.comp (Ideal.Quotient.mk _)) hd]
+  exact d.surjective.comp Ideal.Quotient.mk_surjective
+
 /-- At the direction [1:0:0] on a nonzero quadratic tangent cone, the completed
 local ring of the actual first blowup chart is k[[x,u,v]]/(H), where
 F(x,xu,xv) = x² H. The isomorphism respects the pullback of every formal series. -/
@@ -140,7 +147,8 @@ theorem completed_double_point_chart (F : Series k) (q : TernaryConicCoefficient
   obtain ⟨H,p,hp,_,hF,_,E,hE⟩ := completed_double_point_chart_at_center k F q initial nonzero onConic
   exact ⟨H,p,hp,hF,E,hE⟩
 
-private theorem completion_local_equiv {A B : Type*} [CommRing A] [CommRing B]
+/-- Isomorphic local rings have isomorphic completions at their maximal ideals. -/
+theorem completion_local_equiv {A B : Type*} [CommRing A] [CommRing B]
     [IsLocalRing A] [IsLocalRing B] (d : A ≃+* B) :
     Nonempty (AdicCompletion (maximalIdeal A) A ≃+* AdicCompletion (maximalIdeal B) B) := by
   obtain ⟨E,_⟩ := completion_under_equiv (maximalIdeal A) d
