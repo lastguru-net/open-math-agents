@@ -35,7 +35,6 @@ hypersurface presentation has dimension two. -/
 theorem dimension_two_of_singular_formal_surface {A : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
     (sing : ¬ IsRegularLocalRing A) {k : Type u} [Field k] (F : Series k)
     (e : AdicCompletion (maximalIdeal A) A ≃+* Surface k F) : ringKrullDim A = 2 := by
-  let B := AdicCompletion (maximalIdeal A) A
   let : Nontrivial (Surface k F) := ⟨⟨e 0,e 1,fun h => zero_ne_one (e.injective h)⟩⟩
   let : IsLocalRing (Surface k F) := IsLocalRing.of_surjective' e.toRingHom e.surjective
   let := isNoetherianRing_adicCompletion (maximalIdeal A)

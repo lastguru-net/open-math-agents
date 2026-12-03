@@ -1,3 +1,4 @@
+import research.Resolution.AffineSpaceResolution
 import research.Resolution.FormalSurfaceDepth
 import research.Resolution.FiniteSingularLocus
 import research.Resolution.IsolatedPointResolution
@@ -98,21 +99,24 @@ theorem hasResolution_of_bounded_formal_surface_depth (k : Type u) [Field k] [Pe
       · obtain ⟨E⟩ := transport z atCenter
         exact (models _ (fun reg => hz (IsRegularLocalRing.of_ringEquiv E))).of_equiv E.symm
 
+private theorem finite_uniform_bound {α : Type*} {B : Set α} (finite : B.Finite)
+    (f : ∀ x ∈ B, ℕ) : ∃ N : ℕ, ∀ x (hx : x ∈ B), f x hx ≤ N := by
+  classical
+  let : Fintype B := finite.fintype
+  let g (b : B) := f b.val b.property
+  exact ⟨Finset.univ.sup g, fun x hx => Finset.le_sup (f := g) (Finset.mem_univ (⟨x,hx⟩ : B))⟩
+
 /-- Finite depth may be given separately at each singularity. Their completed
 hypersurface presentations imply that there are only finitely many of them. -/
 theorem hasResolution_of_formal_surface_depth (k : Type u) [Field k] [PerfectField k]
     {X : Scheme.{u}} (s : X ⟶ Spec (.of k)) [IsIntegral X] [LocallyOfFiniteType s] [QuasiCompact s]
     (models : ∀ x : X, ¬ IsRegularLocalRing (X.presheaf.stalk x) → ∃ n, HasFormalSurfaceDepth n (X.presheaf.stalk x)) :
     Scheme.HasResolution s := by
-  classical
-  let B := {x : X // ¬ IsRegularLocalRing (X.presheaf.stalk x)}
-  let finite := (finite_closed_of_formal_surface_points s models).1.fintype
-  let bound (x : B) := (models x.val x.property).choose
-  let N := Finset.univ.sup bound
+  obtain ⟨fin,_⟩ := finite_closed_of_formal_surface_points s models
+  obtain ⟨N,le⟩ := finite_uniform_bound fin (fun x hx => (models x hx).choose)
   apply hasResolution_of_bounded_formal_surface_depth k N s
   intro x hx
-  let b : B := ⟨x,hx⟩
-  exact (models x hx).choose_spec.mono (Finset.le_sup (f := bound) (Finset.mem_univ b))
+  exact (models x hx).choose_spec.mono (le x hx)
 
 /-- A finite-type integral variety has a resolution if its singular completions
 are surface double points in a family of normal equations stable under
@@ -156,5 +160,16 @@ theorem hasResolution_of_split_A_points (k : Type u) [Field k] [PerfectField k] 
   intro x hx
   obtain ⟨K,_,_,n,E⟩ := models x hx
   exact ⟨n/2,K,inferInstance,splitAEquation K (n+2),E,regular_formal_fibers_split_A K n⟩
+
+/-- The cylinder over a surface with split type A singularities admits a
+resolution, including when its singular locus consists of whole lines. -/
+theorem hasResolution_affineLine_of_split_A_points (k : Type u) [Field k] [PerfectField k] {X : Scheme.{u}}
+    (s : X ⟶ Spec (.of k)) [IsIntegral X] [LocallyOfFiniteType s] [QuasiCompact s]
+    (models : ∀ (x : X), ¬ IsRegularLocalRing (X.presheaf.stalk x) →
+      let A := X.presheaf.stalk x
+      ∃ (K : Type u) (_ : Field K) (_ : PerfectField K) (n : ℕ),
+        Nonempty (AdicCompletion (maximalIdeal A) A ≃+* Surface K (splitAEquation K (n+2)))) :
+    Scheme.HasResolution ((𝔸(ULift.{u} (Fin 1); X) ↘ X) ≫ s) :=
+  hasResolution_affineSpace _ s (hasResolution_of_split_A_points k s models)
 
 end Resolution
