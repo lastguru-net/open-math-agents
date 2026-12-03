@@ -10,7 +10,7 @@ universe u
 
 /-- Localizing a hypersurface ring at a prime agrees with taking the hypersurface
 quotient of the corresponding local ring of the ambient affine scheme. -/
-private noncomputable def hypersurfaceLocalEquiv {A : Type u} [CommRing A] (f : A)
+noncomputable def hypersurfaceLocalEquiv {A : Type u} [CommRing A] (f : A)
     (p : Ideal (A ⧸ Ideal.span {f})) [p.IsPrime] :
     let P := p.comap (Ideal.Quotient.mk (Ideal.span {f}))
     (Localization.AtPrime P ⧸ Ideal.span {algebraMap A (Localization.AtPrime P) f}) ≃+*
@@ -34,7 +34,7 @@ private noncomputable def hypersurfaceLocalEquiv {A : Type u} [CommRing A] (f : 
   exact (Ideal.quotEquivOfEq ker.symm).trans (RingHom.quotientKerEquivOfSurjective onto)
 
 /-- The stalk on an open affine chart is the localization at its corresponding prime. -/
-private noncomputable def openChartStalk {B : Type u} [CommRing B] {D : Scheme.{u}}
+noncomputable def openChartStalk {B : Type u} [CommRing B] {D : Scheme.{u}}
     (j : Spec (.of B) ⟶ D) [IsOpenImmersion j] (z : PrimeSpectrum B) :
     D.presheaf.stalk (j z) ≃+* Localization.AtPrime z.asIdeal := by
   have : IsIso (j.stalkMap z) :=
