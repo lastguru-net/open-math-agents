@@ -164,6 +164,11 @@ private theorem sheared_chart_equiv_exists (F : Series k) (r s : k) :
 def shearedChartEquiv (F : Series k) (r s : k) : surfaceChart k F ≃+* surfaceChart k (shear k r s F) :=
   (sheared_chart_equiv_exists k F r s).choose
 
+theorem shearedChartEquiv_coeff (F : Series k) (r s : k) (f : Series k) :
+    shearedChartEquiv k F r s (algebraMap _ _ (surfaceProjection k F f)) =
+      algebraMap _ _ (surfaceProjection k (shear k r s F) (shear k r s f)) :=
+  (sheared_chart_equiv_exists k F r s).choose_spec f
+
 private theorem sheared_chart_square (F : Series k) (r s : k) :
     (shearedChartEquiv k F r s).toRingHom.comp (surfaceChartMap k F) =
       (surfaceChartMap k (shear k r s F)).comp (ambientShear k r s).toRingHom := by

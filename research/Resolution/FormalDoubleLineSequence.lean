@@ -98,6 +98,21 @@ theorem three_double_line_steps {F G J M : Series k} {v w u : Option k}
     have qdeg := exact_double_root_enters_quadratic k _ b c r s pres chart sq cube
     exact (quadratic_step k j (quadratic_step k g qdeg second).2 third).2
 
+/-- The nonvanishing needed to stabilize the exceptional coordinate is confined
+to the first two cubics. Every subsequent transition preserves the quadratic case. -/
+theorem persistent_double_line_sequence_of_two_cubics (F : ℕ → Series k) (v : ℕ → Option k)
+    (initial : ∀ n, truncTotal 3 (F n) = (MvPolynomial.X 2)^2)
+    (first : exceptionalCubic k (F 0) ≠ 0) (second : exceptionalCubic k (F 1) ≠ 0)
+    (step : ∀ n, IsDoubleLineStep k (F n) (F (n+1)) (v n)) :
+    ∀ n ≥ 3, (exceptionalCubic k (F n)).natDegree = 2 ∧ ∃ r : k, v n = some r := by
+  intro n hn
+  have deg : (exceptionalCubic k (F n)).natDegree = 2 := by
+    induction n, hn using Nat.le_induction with
+    | base =>
+      exact three_double_line_steps k (initial 0) (initial 1) (initial 2) first second (step 0) (step 1) (step 2)
+    | succ i _ ih => exact (quadratic_step k (initial i) ih (step i)).2
+  exact ⟨deg,(quadratic_step k (initial n) deg (step n)).1⟩
+
 /-- Every sequence of actual formal chart transitions with persistent double
 lines has a fixed exceptional parameter from the third step on. Normality of
 the charts supplies the nonvanishing needed even over finite fields. -/
@@ -111,12 +126,6 @@ theorem persistent_double_line_sequence (F : ℕ → Series k) (v : ℕ → Opti
     let := domain n
     let := normal n
     exact canonical_cubic_nonzero k _ (initial n)
-  intro n hn
-  obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le hn
-  have deg : (exceptionalCubic k (F (m+3))).natDegree = 2 :=
-    three_double_line_steps k (initial m) (initial (m+1)) (initial (m+2)) (nz m) (nz (m+1))
-      (step m) (step (m+1)) (step (m+2))
-  rw [Nat.add_comm 3 m]
-  exact ⟨deg,(quadratic_step k (initial _) deg (step _)).1⟩
+  exact persistent_double_line_sequence_of_two_cubics k F v initial (nz 0) (nz 1) step
 
 end Resolution.Lipman.FormalPointChart
