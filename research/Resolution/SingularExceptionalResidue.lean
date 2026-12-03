@@ -144,4 +144,25 @@ theorem nondouble_singular_successor (F : Series k) (q : TernaryConicCoefficient
   exact ⟨r,s,H,next,above,⟨C.trans D⟩,eqH,initialH,nzH,
     transfer (q.good_coordinate_of_same_binary_part Q rfl rfl rfl good)⟩
 
+/-- There is at most one singular exceptional point on this blowup chart.
+The statement ranges over all scheme points, including non-rational ones. -/
+theorem nondouble_exceptional_point_unique (F : Series k) (q : TernaryConicCoefficients k)
+    (initial : truncTotal 3 F = q.equation) (nz : planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0)
+    (nd : ¬ q.IsDoubleLine) (z w : PrimeSpectrum (surfaceChart k F))
+    (ez : surfaceChartMap k F (parameter k) ∈ z.asIdeal) (ew : surfaceChartMap k F (parameter k) ∈ w.asIdeal)
+    (sz : ¬ IsRegularLocalRing (chartStalk k F z)) (sw : ¬ IsRegularLocalRing (chartStalk k F w)) : z = w := by
+  obtain ⟨_,r,s,zp,rz,_⟩ := nondouble_singular_exceptional_point k F q initial nz nd z ez sz
+  obtain ⟨_,a,b,wp,rw',_⟩ := nondouble_singular_exceptional_point k F q initial nz nd w ew sw
+  have nonzero (i j : k) : (![1,i,j] : Fin 3 → k) ≠ 0 := fun h =>
+    one_ne_zero (congrFun h 0)
+  have line := projective_conic_singular_points_eq q.form (by simp) nd (nonzero r s) (nonzero a b) rz rw'
+  obtain ⟨c,hc⟩ := (Projectivization.mk_eq_mk_iff' k _ _ (nonzero r s) (nonzero a b)).mp line
+  have scalar : c = 1 := by simpa using congrFun hc 0
+  rw [scalar,one_smul] at hc
+  have first : r = a := by simpa using (congrFun hc 1).symm
+  have second : s = b := by simpa using (congrFun hc 2).symm
+  apply PrimeSpectrum.ext
+  apply Ideal.comap_injective_of_surjective _ (surfaceChartMap_surjective_of_double_point k F q initial nz)
+  rw [zp,wp,first,second]
+
 end Resolution.Lipman.FormalPointChart
