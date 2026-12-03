@@ -10,7 +10,8 @@ namespace Resolution.Lipman.FormalPointChart
 open AlgebraicGeometry IsLocalRing CategoryTheory
 universe u
 
-private theorem blowup_stalk_noetherian {A : Type u} [CommRing A] [IsNoetherianRing A]
+/-- Local rings of an ideal blowup over a Noetherian ring are Noetherian. -/
+theorem blowup_stalk_noetherian {A : Type u} [CommRing A] [IsNoetherianRing A]
     (I : Ideal A) (p : affineBlowUp I) : IsNoetherianRing ((affineBlowUp I).presheaf.stalk p) := by
   obtain ⟨a,h⟩ := affineBlowUp.exists_mem_opensRange_chart I p
   obtain ⟨z,rfl⟩ := Scheme.Hom.mem_opensRange.mp h
@@ -59,6 +60,48 @@ theorem completed_stalk_on_model_blowup (A : Type u) [CommRing A] [IsLocalRing A
   obtain ⟨K⟩ := completion_local_equiv ((openChartStalk (affineBlowUp.chart J b) z').symm.trans H)
   exact ⟨y,hy,⟨C.trans (cmp.trans K)⟩⟩
 
+/-- Each point on the exceptional fiber of a completed local model is realized
+by an algebraic blowup point with the same completed local ring. -/
+theorem algebraic_stalk_of_completed_model_point (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+    {R : Type u} [CommRing R] (e : AdicCompletion (maximalIdeal A) A ≃+* R) (I : Ideal R)
+    (center : ((maximalIdeal A).map (algebraMap A _)).map e.toRingHom = I)
+    (p : affineBlowUp I) (above : I ≤ (affineBlowUp.π I p).asIdeal) :
+    let M := (affineBlowUp I).presheaf.stalk p
+    ∃ y : affineBlowUp (maximalIdeal A), maximalIdeal A ≤ (affineBlowUp.π _ y).asIdeal ∧
+      let L := (affineBlowUp (maximalIdeal A)).presheaf.stalk y
+      Nonempty (AdicCompletion (R := L) (maximalIdeal L) L ≃+* AdicCompletion (R := M) (maximalIdeal M) M) := by
+  let m := maximalIdeal A
+  let B := AdicCompletion m A
+  let ι := algebraMap A B
+  let J := m.map ι
+  have inv : I.map e.symm.toRingHom = J := by
+    rw [← center,Ideal.map_map,show e.symm.toRingHom.comp e.toRingHom = RingHom.id _ from RingHom.ext e.symm_apply_apply,Ideal.map_id]
+  obtain ⟨z,hz,⟨E⟩⟩ := exists_blowup_point_of_equiv e.symm inv p above
+  let s := ι '' (m : Set A)
+  obtain ⟨⟨b,a,ha,hab⟩,mem⟩ := affineBlowUp.exists_mem_opensRange_chart_of_span_eq J s rfl z
+  subst b
+  obtain ⟨Z,rfl⟩ := Scheme.Hom.mem_opensRange.mp mem
+  let a' : m := ⟨a,ha⟩
+  let b' : J := ⟨ι a,Ideal.mem_map_of_mem ι ha⟩
+  let D : Type u := affineBlowUpAlgebra m a
+  let S : Type u := affineBlowUpAlgebra J (ι a)
+  change PrimeSpectrum S at Z
+  let d := affineBlowUpAlgebra.baseChangeHom B a m
+  let q := Z.asIdeal.comap d.toRingHom
+  let y : PrimeSpectrum D := ⟨q,Ideal.comap_isPrime _ _⟩
+  have hZ := (over_center_on_chart J b' Z).mp hz
+  have through : algebraMap A D a ∈ q := by
+    change d (algebraMap A D a) ∈ Z.asIdeal
+    rw [d.commutes,IsScalarTower.algebraMap_apply A B S]
+    exact hZ
+  have closedFiber : m.map (algebraMap A D) ≤ q := by
+    rw [affineBlowUpAlgebra.map_algebraMap_eq_span_singleton ha,Ideal.span_singleton_le_iff_mem]
+    exact through
+  obtain ⟨H⟩ := descend_completed_point_blowup_chart A a Z.asIdeal closedFiber
+  obtain ⟨C⟩ := completion_local_equiv (openChartStalk (affineBlowUp.chart m a') y)
+  obtain ⟨K⟩ := completion_local_equiv (E.trans (openChartStalk (affineBlowUp.chart J b') Z))
+  exact ⟨affineBlowUp.chart m a' y,(over_center_on_chart m a' y).mpr through,⟨C.trans (H.trans K.symm)⟩⟩
+
 /-- A singular algebraic stalk over the center gives a singular stalk of the
 formal blowup with the same completed local ring. -/
 theorem singular_algebraic_point_on_formal_fiber (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
@@ -85,6 +128,33 @@ theorem singular_algebraic_point_on_formal_fiber (A : Type u) [CommRing A] [IsLo
   refine ⟨y,⟨hy,fun reg => singular ((regular_completion_iff L).mp ?_)⟩,⟨C⟩⟩
   let := (regular_completion_iff M).mpr reg
   exact IsRegularLocalRing.of_ringEquiv C.symm
+
+/-- A singular point on the formal blowup occurs over a singular point on the
+algebraic blowup, with the same completed local ring. -/
+theorem algebraic_point_of_singular_formal_fiber (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+    (k : Type u) [Field k] (F : Series k) (e : AdicCompletion (maximalIdeal A) A ≃+* Surface k F)
+    (p : affineBlowUp (surfaceCenterIdeal k F)) (hp : SingularOnFiber k F p) :
+    let M := (affineBlowUp (surfaceCenterIdeal k F)).presheaf.stalk p
+    ∃ y : affineBlowUp (maximalIdeal A), maximalIdeal A ≤ (affineBlowUp.π _ y).asIdeal ∧
+      let L := (affineBlowUp (maximalIdeal A)).presheaf.stalk y
+      ¬ IsRegularLocalRing L ∧
+      Nonempty (AdicCompletion (R := L) (maximalIdeal L) L ≃+* AdicCompletion (R := M) (maximalIdeal M) M) := by
+  let B := AdicCompletion (maximalIdeal A) A
+  let : Nontrivial (Surface k F) := ⟨⟨e 0,e 1,fun h => zero_ne_one (e.injective h)⟩⟩
+  let : IsLocalRing (Surface k F) := IsLocalRing.of_surjective' e.toRingHom e.surjective
+  have center : ((maximalIdeal A).map (algebraMap A B)).map e.toRingHom = surfaceCenterIdeal k F := by
+    rw [← AdicCompletion.maximalIdeal_eq_map,surfaceCenterIdeal,map_maximalIdeal_of_surjective e.toRingHom e.surjective,
+      map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective]
+  obtain ⟨y,hy,⟨C⟩⟩ := algebraic_stalk_of_completed_model_point A e _ center p hp.1
+  let L := (affineBlowUp (maximalIdeal A)).presheaf.stalk y
+  let M := (affineBlowUp (surfaceCenterIdeal k F)).presheaf.stalk p
+  let : IsNoetherianRing L := blowup_stalk_noetherian _ y
+  let : IsNoetherianRing M := blowup_stalk_noetherian _ p
+  let := isNoetherianRing_adicCompletion (maximalIdeal L)
+  let := isNoetherianRing_adicCompletion (maximalIdeal M)
+  refine ⟨y,hy,fun reg => hp.2 ((regular_completion_iff M).mp ?_),⟨C⟩⟩
+  let := (regular_completion_iff L).mpr reg
+  exact IsRegularLocalRing.of_ringEquiv C
 
 /-- Every path of successive blowups at singular local points over the center
 reaches a regular exceptional fiber within the given bound plus one blowup. -/

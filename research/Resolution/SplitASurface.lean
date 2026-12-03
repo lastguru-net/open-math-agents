@@ -88,18 +88,19 @@ private theorem transform (n : ℕ) :
   simp [splitAEquation,formalBlowupSubstitution_X,pow_add]
   ring
 
-private theorem singular_child [PerfectField k] (n : ℕ)
-    (p : affineBlowUp (surfaceCenterIdeal k (splitAEquation k (n+3))))
-    (hp : SingularOnFiber k (splitAEquation k (n+3)) p) :
-    let L := (affineBlowUp (surfaceCenterIdeal k (splitAEquation k (n+3)))).presheaf.stalk p
-    Nonempty (AdicCompletion (maximalIdeal L) L ≃+* Surface k (splitAEquation k (n+1))) ∧
-      splitAEquation k (n+1) ∈ maximalIdeal (Series k)^2 := by
-  let F := splitAEquation k (n+3)
-  let q := splitConic k 0
-  have tangent := tangent_high k n
-  have nz := q.planeConic_ne_zero_of_nondouble (nondouble k)
-  obtain ⟨w,nw,rad,charts⟩ := nondouble_singular_direction_on_fiber k F q tangent (nondouble k) p hp
-  obtain ⟨y,z⟩ := transverse k 0 rad
+/-- If the radical of a nondouble tangent conic points along the x-axis,
+every singular point of the exceptional fiber has the completed equation
+obtained by dividing the x-chart transform by x². -/
+theorem singular_child_on_axis [PerfectField k] (F next : Series k) (q : TernaryConicCoefficients k)
+    (tangent : truncTotal 3 F = q.equation) (nd : ¬ q.IsDoubleLine) (onConic : q.xx = 0)
+    (direction : ∀ w ∈ q.form.radical, w 1 = 0 ∧ w 2 = 0)
+    (transform : formalBlowupSubstitution k F = X 0^2 * next)
+    (p : affineBlowUp (surfaceCenterIdeal k F)) (hp : SingularOnFiber k F p) :
+    let L := (affineBlowUp (surfaceCenterIdeal k F)).presheaf.stalk p
+    Nonempty (AdicCompletion (maximalIdeal L) L ≃+* Surface k next) ∧ next ∈ maximalIdeal (Series k)^2 := by
+  have nz := q.planeConic_ne_zero_of_nondouble nd
+  obtain ⟨w,nw,rad,charts⟩ := nondouble_singular_direction_on_fiber k F q tangent nd p hp
+  obtain ⟨y,z⟩ := direction _ rad
   have x : w 0 ≠ 0 := by
     intro x
     apply nw
@@ -107,8 +108,8 @@ private theorem singular_child [PerfectField k] (n : ℕ)
     fin_cases i <;> assumption
   obtain ⟨v,rfl⟩ := (charts 0).mpr x
   obtain ⟨_,r,s,above,dir,_⟩ := nondouble_singular_exceptional_point k F q tangent nz
-    (nondouble k) v ((first_chart_over k F v).mp hp.1) hp.2
-  obtain ⟨hr,hs⟩ := transverse k 0 dir
+    nd v ((first_chart_over k F v).mp hp.1) hp.2
+  obtain ⟨hr,hs⟩ := direction _ dir
   change r = 0 at hr
   change s = 0 at hs
   subst r
@@ -119,16 +120,25 @@ private theorem singular_child [PerfectField k] (n : ℕ)
   have sing : ¬ IsRegularLocalRing (chartStalk k F v') := fun h =>
     hp.2 (IsRegularLocalRing.of_ringEquiv E.symm)
   obtain ⟨G,_,⟨M⟩,chart,_,_,sq,_,_⟩ :=
-    next_equation_at_singular_stalk k F q tangent nz rfl v' centered sing
+    next_equation_at_singular_stalk k F q tangent nz onConic v' centered sing
   have xn : (X 0 : Series k) ≠ 0 := by
     intro h
     have coeff_zero := congrArg (coeff (Finsupp.single (0 : Fin 3) 1) : Series k → k) h
     simp at coeff_zero
-  have eq : G = splitAEquation k (n+1) :=
-    mul_left_cancel₀ (pow_ne_zero 2 xn) (chart.symm.trans (transform k (n+1)))
+  have eq : G = next :=
+    mul_left_cancel₀ (pow_ne_zero 2 xn) (chart.symm.trans transform)
   subst G
   obtain ⟨C⟩ := completion_local_equiv E
   exact ⟨⟨C.trans M⟩,sq.1⟩
+
+private theorem singular_child [PerfectField k] (n : ℕ)
+    (p : affineBlowUp (surfaceCenterIdeal k (splitAEquation k (n+3))))
+    (hp : SingularOnFiber k (splitAEquation k (n+3)) p) :
+    let L := (affineBlowUp (surfaceCenterIdeal k (splitAEquation k (n+3)))).presheaf.stalk p
+    Nonempty (AdicCompletion (maximalIdeal L) L ≃+* Surface k (splitAEquation k (n+1))) ∧
+      splitAEquation k (n+1) ∈ maximalIdeal (Series k)^2 := by
+  exact singular_child_on_axis k _ _ _ (tangent_high k n) (nondouble k) rfl
+    (fun _ h => transverse k 0 h) (transform k (n+1)) p hp
 
 /-- After at most ⌊n/2⌋ further point blowups past the initial blowup,
 all exceptional stalks of yz = xⁿ⁺² are regular. -/

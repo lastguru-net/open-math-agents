@@ -149,6 +149,48 @@ theorem completed_point_blowup_chart_prime (A : Type u) [CommRing A] [IsLocalRin
   obtain ⟨e,coeff⟩ := completed_chart_tensor_equiv A a
   exact transport_prime_fiber A _ _ q closedFiber e _ coeff
 
+private theorem extended_ideal_of_approximation {D T : Type*} [CommRing D] [CommRing T] (j : D →+* T)
+    (q : Ideal D) (Q : Ideal T) (contract : Q.comap j = q) (approx : ∀ y, ∃ x, y-j x ∈ q.map j) :
+    q.map j = Q := by
+  have lower : q.map j ≤ Q := Ideal.map_le_iff_le_comap.mpr contract.ge
+  apply le_antisymm lower
+  intro y hy
+  obtain ⟨x,hx⟩ := approx y
+  have diff : y-j x ∈ Q := lower hx
+  have jx : j x ∈ Q := (Q.sub_mem_iff_right hy).mp diff
+  have xq : x ∈ q := contract ▸ (show x ∈ Q.comap j from jx)
+  exact ((q.map j).sub_mem_iff_left (Ideal.mem_map_of_mem j xq)).mp hx
+
+/-- Conversely, every prime over the closed point on a chart of the completed
+blowup has the same completed local ring as its contraction on the algebraic
+chart. This includes nonclosed points of the exceptional fiber. -/
+theorem descend_completed_point_blowup_chart (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+    (a : A) :
+    let m := maximalIdeal A
+    let B := AdicCompletion m A
+    let D : Type u := affineBlowUpAlgebra m a
+    let S : Type u := affineBlowUpAlgebra (m.map (algebraMap A B)) (algebraMap A B a)
+    let d := affineBlowUpAlgebra.baseChangeHom B a m
+    ∀ (P : Ideal S) [P.IsPrime], m.map (algebraMap A D) ≤ P.comap d.toRingHom →
+      let L := Localization.AtPrime (P.comap d.toRingHom)
+      let M := Localization.AtPrime P
+      Nonempty (AdicCompletion (R := L) (maximalIdeal L) L ≃+* AdicCompletion (R := M) (maximalIdeal M) M) := by
+  intro m B D S d P hP above
+  let T := D ⊗[A] B
+  let j := algebraMap D T
+  let q := P.comap d.toRingHom
+  obtain ⟨e,coef⟩ := completed_chart_tensor_equiv A a
+  let Q := P.comap e.toRingHom
+  have cmp : Q.comap j = q := by
+    ext x
+    exact (congrArg (· ∈ P) (coef x)).to_iff
+  obtain ⟨_,approx⟩ := closed_fiber_powers A D q above
+  have extended := extended_ideal_of_approximation j q Q cmp (fun y => by simpa only [pow_one] using approx 1 y)
+  obtain ⟨prime,_,E,_⟩ := completed_prime_stalk_over_closed_fiber A D q above
+  let t := Localization.localRingEquiv (q.map j) P e extended
+  obtain ⟨H,_⟩ := completion_congr (R := Localization.AtPrime (q.map j)) (T := Localization.AtPrime P) t
+  exact ⟨E.trans H⟩
+
 /-- The structural map on completions of an algebraic point-blowup step is
 itself a completed blowup chart of the completed base. The denominator is the
 image of the original exceptional parameter. -/
