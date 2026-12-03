@@ -1,4 +1,5 @@
-import research.Resolution.ConicFieldDescent
+import research.Resolution.ProjectiveConicScheme
+import research.Resolution.ConicSurfaceLocalRing
 import research.Resolution.DoubleLineCubic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Algebra.Polynomial.Reverse
@@ -138,5 +139,105 @@ theorem doubleLineChart_at_infinity (h : k[X]) (nh : h ≠ 0) (deg : h.natDegree
   apply cubic_no_finite_double_when_infinity_double h nh deg _ _ r
   · simpa [← coeff_zero_eq_eval_zero, coeff_reflect, revAt_le (by decide : 0 ≤ 3)] using root
   · simpa [← coeff_zero_eq_eval_zero, coeff_derivative, coeff_reflect, revAt_le (by decide : 1 ≤ 3)] using multiple
+
+/-- The homogeneous tangent equation expressed in coordinates centered at (0,r,0). -/
+def TernaryConicCoefficients.atDoubleLinePoint (q : TernaryConicCoefficients k) (r : k) :
+    MvPolynomial (Fin 3) k :=
+  MvPolynomial.aeval ![MvPolynomial.X 0, MvPolynomial.X 1 - MvPolynomial.C r,
+    MvPolynomial.X 2] q.equation
+
+/-- The maximal ideal of the ambient affine three-space at (0,r,0). -/
+def doubleLinePointIdeal (r : k) : Ideal (MvPolynomial (Fin 3) k) :=
+  RingHom.ker (MvPolynomial.aeval ![0,r,0] : MvPolynomial (Fin 3) k →ₐ[k] k).toRingHom
+
+instance (r : k) : (doubleLinePointIdeal r).IsMaximal :=
+  RingHom.ker_isMaximal_of_surjective _ (fun t ↦ ⟨MvPolynomial.C t, by simp⟩)
+
+private theorem ray_pow {r i j : k} {n : ℕ} {p : MvPolynomial (Fin 3) k}
+    (mem : p ∈ (doubleLinePointIdeal r)^n) : X^n ∣ doubleLineRay r i j p := by
+  let φ := doubleLineRay r i j
+  have bound : (doubleLinePointIdeal r).map φ.toRingHom ≤ Ideal.span {X} := by
+    apply Ideal.map_le_iff_le_comap.mpr
+    intro f hf
+    exact Ideal.mem_span_singleton.mpr (X_dvd_iff.mpr ((ray_constant r i j f).trans hf))
+  have mapped := Ideal.mem_map_of_mem φ.toRingHom mem
+  rw [Ideal.map_pow] at mapped
+  have high := Ideal.pow_right_mono bound n mapped
+  rwa [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at high
+
+/-- Away from the zeros of the restricted cubic the surface hypersurface is regular
+on the exceptional line, over any field. -/
+theorem doubleLineChart_regular_of_nonroot (h : k[X]) (b c : MvPolynomial (Fin 3) k)
+    (r : k) (nonroot : h.eval r ≠ 0) :
+    IsRegularLocalRing (Localization.AtPrime (doubleLinePointIdeal r) ⧸
+      Ideal.span {algebraMap _ (Localization.AtPrime (doubleLinePointIdeal r)) (doubleLineChart h b c)}) := by
+  let m := doubleLinePointIdeal r
+  let A := Localization.AtPrime m
+  let F := doubleLineChart h b c
+  have through : F ∈ m := by
+    change MvPolynomial.aeval ![0,r,0] (doubleLineChart h b c) = 0
+    simp [doubleLineChart]
+  have atPoint : algebraMap _ A F ∈ IsLocalRing.maximalIdeal A := by
+    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal m A]
+    exact Ideal.mem_map_of_mem _ through
+  apply (Singularity.Algebra.quotient_span_singleton atPoint ?_).1
+  intro high
+  have jet : F ∈ m^2 := by rwa [← IsLocalization.AtPrime.under_maximalIdeal_pow m A 2]
+  have linear := X_pow_dvd_iff.mp (ray_pow (i := 1) (j := 0) jet) 1 (by decide)
+  apply nonroot
+  simpa [F,ray_chart,coeff_X_mul,coeff_add,coeff_X_mul_zero] using linear
+
+/-- There are at most three affine exceptional coordinates at which the surface can
+be singular. The bound also applies after extension of the ground field. -/
+theorem doubleLineChart_finitely_many_singular (h : k[X]) (nh : h ≠ 0) (deg : h.natDegree ≤ 3)
+    {L : Type*} [Field L] [Algebra k L] (b c : MvPolynomial (Fin 3) L) :
+    ∃ S : Finset L, S.card ≤ 3 ∧ ∀ r ∉ S, IsRegularLocalRing
+      (Localization.AtPrime (doubleLinePointIdeal r) ⧸ Ideal.span
+        {algebraMap _ (Localization.AtPrime (doubleLinePointIdeal r))
+          (doubleLineChart (h.map (algebraMap k L)) b c)}) := by
+  classical
+  let g := h.map (algebraMap k L)
+  have ng : g ≠ 0 := (Polynomial.map_ne_zero_iff (algebraMap k L).injective).mpr nh
+  refine ⟨g.roots.toFinset, (Multiset.toFinset_card_le _).trans
+    ((card_roots' g).trans ((natDegree_map_le).trans deg)), ?_⟩
+  intro r away
+  apply doubleLineChart_regular_of_nonroot
+  exact fun zero ↦ away (Multiset.mem_toFinset.mpr ((mem_roots ng).mpr zero))
+
+/-- A quadratic tangent congruence modulo the cube of the point ideal implies the
+linear and quadratic ray conditions for any polynomial defining the surface. -/
+theorem doubleLineRay_of_tangent {F : MvPolynomial (Fin 3) k} (r : k) (q : TernaryConicCoefficients k)
+    (tangent : F - q.atDoubleLinePoint r ∈ (doubleLinePointIdeal r)^3)
+    (i j : k) : (doubleLineRay r i j F).coeff 1 = 0 ∧
+      (doubleLineRay r i j F).coeff 2 = q.form ![i,j,0] := by
+  let φ := doubleLineRay r i j
+  have high := ray_pow (i := i) (j := j) tangent
+  have eq : φ (q.atDoubleLinePoint r) = C (q.form ![i,j,0]) * X^2 := by
+    simp [φ, TernaryConicCoefficients.atDoubleLinePoint, TernaryConicCoefficients.equation,
+      doubleLineRay, TernaryConicCoefficients.form, ternaryConic_apply]
+    ring
+  change X^3 ∣ φ (F - q.atDoubleLinePoint r) at high
+  rw [map_sub, eq] at high
+  have one := X_pow_dvd_iff.mp high 1 (by decide)
+  have two := X_pow_dvd_iff.mp high 2 (by decide)
+  exact ⟨by simpa [φ, coeff_sub, coeff_C_mul, coeff_X_pow] using one,
+    by simpa [φ, coeff_sub, coeff_C_mul, coeff_X_pow, sub_eq_zero] using two⟩
+
+/-- A double tangent in the local quadratic equation of a geometric chart point
+forces the unique repeated ground-field coordinate. -/
+theorem doubleLineChart_coordinate_of_tangent [PerfectField k] {L : Type*} [Field L] [Algebra k L]
+    (h : k[X]) (nh : h ≠ 0) (deg : h.natDegree ≤ 3) (b c : MvPolynomial (Fin 3) L)
+    (r : L) (q : TernaryConicCoefficients L) (d : q.IsDoubleLine)
+    (tangent : algebraMap _ (Localization.AtPrime (doubleLinePointIdeal r))
+      (doubleLineChart (h.map (algebraMap k L)) b c - q.atDoubleLinePoint r) ∈
+      (IsLocalRing.maximalIdeal (Localization.AtPrime (doubleLinePointIdeal r)))^3) :
+    ∃ a : k, algebraMap k L a = r ∧ (X - C a)^2 ∣ h ∧
+      ∀ s : k, (X - C s)^2 ∣ h → s = a := by
+  have jet : doubleLineChart (h.map (algebraMap k L)) b c - q.atDoubleLinePoint r ∈
+      (doubleLinePointIdeal r)^3 := by
+    rwa [← IsLocalization.AtPrime.under_maximalIdeal_pow (doubleLinePointIdeal r)
+      (Localization.AtPrime (doubleLinePointIdeal r)) 3]
+  exact doubleLineChart_unique_coordinate h nh deg b c r q d
+    (doubleLineRay_of_tangent r q jet 1 0).1 (fun i j ↦ (doubleLineRay_of_tangent r q jet i j).2)
 
 end Resolution.Lipman
