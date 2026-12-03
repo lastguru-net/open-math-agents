@@ -44,7 +44,7 @@ private theorem affine_model_dimension_le (U : X.Opens) [Nonempty U] (aff : IsAf
   exact (IsHomeomorph.topologicalKrullDim_eq _ aff.isoSpec.hom.homeomorph.isHomeomorph).le.trans b
 
 attribute [local instance] specializationOrder in
-private theorem coheight_le_open_dimension {T : Type*} [TopologicalSpace T] [T0Space T] [QuasiSober T]
+theorem coheight_le_open_dimension {T : Type*} [TopologicalSpace T] [T0Space T] [QuasiSober T]
     {U : Set T} (openU : IsOpen U) {x : T} (hx : x ∈ U) :
     (coheight x : WithBot ℕ∞) ≤ topologicalKrullDim U := by
   have : QuasiSober U := openU.isOpenEmbedding_subtypeVal.quasiSober
