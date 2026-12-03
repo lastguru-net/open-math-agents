@@ -148,8 +148,10 @@ theorem flasque_H1_zero (M : moduleSheaf X A) (fl : TopCat.Sheaf.IsFlasque M) (x
   obtain ⟨t,ht⟩ := sur s
   exact (congrArg E ((Submodule.Quotient.mk_eq_zero _).mpr ⟨t,ht⟩)).trans (map_zero E)
 
-def flasque_cokernel_H1 {M I Q : moduleSheaf X A} {i : M ⟶ I} {q : I ⟶ Q} {z : (i ≫ q) = 0}
-    (h : (ShortComplex.mk i q z).ShortExact) (fl : TopCat.Sheaf.IsFlasque I) :
+/-- When the middle sheaf has vanishing H¹, the cokernel of its map on
+global sections computes H¹ of the first sheaf. -/
+def cokernel_H1_of_H1_zero {M I Q : moduleSheaf X A} {i : M ⟶ I} {q : I ⟶ Q} {z : (i ≫ q) = 0}
+    (h : (ShortComplex.mk i q z).ShortExact) (van : ∀ z : firstCohomology X A I, z = 0) :
     (Q.obj.obj (op (⊤ : X.Opens)) ⧸ LinearMap.range (q.hom.app (op ⊤)).hom) ≃ₗ[A] firstCohomology X A M := by
   let J := Opens.grothendieckTopology X
   let P := unitSheaf J A
@@ -158,7 +160,7 @@ def flasque_cokernel_H1 {M I Q : moduleSheaf X A} {i : M ⟶ I} {q : I ⟶ Q} {z
   let δ := h.extClass.postcompOfLinear A P (rfl : 0+1=1)
   have he : Function.Exact v δ := (ShortComplex.ab_exact_iff_function_exact _).mp
     (Ext.covariant_sequence_exact₃' _ h 0 1 rfl)
-  have sur : Function.Surjective δ := fun y => Ext.covariant_sequence_exact₁ _ h y (flasque_H1_zero I fl _) rfl
+  have sur : Function.Surjective δ := fun y => Ext.covariant_sequence_exact₁ _ h y (van _) rfl
   have ran : Submodule.map EQ.toLinearMap v.range = LinearMap.range (q.hom.app (op ⊤)).hom := by
     ext x
     constructor
@@ -169,6 +171,11 @@ def flasque_cokernel_H1 {M I Q : moduleSheaf X A} {i : M ⟶ I} {q : I ⟶ Q} {z
       exact ⟨v t,⟨t,rfl⟩,zeroExtSections_naturality J isTerminalTop q t⟩
   exact ((Submodule.Quotient.equiv _ _ EQ ran).symm.trans
     (Submodule.quotEquivOfEq _ _ he.linearMap_ker_eq.symm)).trans (δ.quotKerEquivOfSurjective sur)
+
+def flasque_cokernel_H1 {M I Q : moduleSheaf X A} {i : M ⟶ I} {q : I ⟶ Q} {z : (i ≫ q) = 0}
+    (h : (ShortComplex.mk i q z).ShortExact) (fl : TopCat.Sheaf.IsFlasque I) :
+    (Q.obj.obj (op (⊤ : X.Opens)) ⧸ LinearMap.range (q.hom.app (op ⊤)).hom) ≃ₗ[A] firstCohomology X A M :=
+  cokernel_H1_of_H1_zero h (flasque_H1_zero I fl)
 
 end Resolution.Lipman
 end
