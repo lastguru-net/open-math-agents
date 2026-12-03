@@ -33,6 +33,16 @@ private theorem equiv_above {R S : Type u} [CommRing R] [CommRing S] (e : R ≃+
   change J ≤ (affineBlowUp.π I p).asIdeal.comap e.symm.toRingHom ↔ _
   rw [← Ideal.map_le_iff_le_comap,inverse_ideal_map e h]
 
+/-- Isomorphic centers have isomorphic exceptional fibers and local rings
+at corresponding points. -/
+theorem exists_blowup_point_of_equiv {R S : Type u} [CommRing R] [CommRing S] (e : R ≃+* S)
+    {I : Ideal R} {J : Ideal S} (center : I.map e.toRingHom = J)
+    (p : affineBlowUp I) (above : I ≤ (affineBlowUp.π I p).asIdeal) :
+    ∃ y : affineBlowUp J, J ≤ (affineBlowUp.π J y).asIdeal ∧
+      Nonempty ((affineBlowUp I).presheaf.stalk p ≃+* (affineBlowUp J).presheaf.stalk y) :=
+  ⟨(blowupEquiv e center).hom p,(equiv_above e center p).mpr above,
+    ⟨(asIso ((blowupEquiv e center).hom.stalkMap p)).commRingCatIsoToRingEquiv.symm⟩⟩
+
 /-- A change of presentation taking one center to the other preserves each
 finite bound, including over different coefficient fields. -/
 theorem regular_formal_fibers_of_equiv {k K : Type u} [Field k] [Field K]

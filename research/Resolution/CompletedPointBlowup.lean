@@ -1,5 +1,5 @@
 import research.Resolution.AffineBlowupFlatBaseChange
-import research.Resolution.CompletionOverClosedFiber
+import research.Resolution.PrimeFiberCompletion
 import research.Resolution.CompletedArcKernel
 import research.Resolution.NoetherianCompletion
 
@@ -48,6 +48,29 @@ private theorem transport_closed_fiber (A D S : Type u) [CommRing A] [IsLocalRin
     exact congrArg (fun z : S => AdicCompletion.of _ (Localization.AtPrime p)
       (algebraMap S (Localization.AtPrime p) z)) (coeff x)
 
+private theorem completed_chart_tensor_equiv (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+    (a : A) :
+    let I := maximalIdeal A
+    let B := AdicCompletion I A
+    let D : Type u := affineBlowUpAlgebra I a
+    let S : Type u := affineBlowUpAlgebra (I.map (algebraMap A B)) (algebraMap A B a)
+    ∃ e : (D ⊗[A] B) ≃+* S, ∀ x : D, e (algebraMap D _ x) = affineBlowUpAlgebra.baseChangeHom B a I x := by
+  let I := maximalIdeal A
+  let B := AdicCompletion I A
+  let D : Type u := affineBlowUpAlgebra I a
+  let S : Type u := affineBlowUpAlgebra (I.map (algebraMap A B)) (algebraMap A B a)
+  let T := D ⊗[A] B
+  let j := algebraMap D T
+  let d := affineBlowUpAlgebra.baseChangeHom B a I
+  let swap := Algebra.TensorProduct.comm A D B
+  let t := AlgEquiv.ofBijective (affineBlowUpAlgebra.tensorHom B a I)
+    (affineBlowUpAlgebra.tensorHom_bijective_of_flat B a I)
+  let e := swap.toRingEquiv.trans t.toRingEquiv
+  have coeff (x : D) : e (j x) = d x := by
+    change affineBlowUpAlgebra.tensorHom B a I ((1 : B) ⊗ₜ[A] x) = _
+    rw [affineBlowUpAlgebra.tensorHom_tmul,map_one,one_mul]
+  exact ⟨e,coeff⟩
+
 /-- Completion of the local ring after blowing up at the closed point agrees
 with the completed local ring of the corresponding chart over the completed
 base. Every element of the algebraic chart has its canonical image. -/
@@ -64,21 +87,8 @@ theorem completed_point_blowup_chart (A : Type u) [CommRing A] [IsLocalRing A] [
           AdicCompletion (R := Localization.AtPrime p) (maximalIdeal (Localization.AtPrime p)) (Localization.AtPrime p),
         ∀ x : D, E (AdicCompletion.of _ _ (algebraMap D (Localization.AtPrime q) x)) =
           AdicCompletion.of _ _ (algebraMap S (Localization.AtPrime p) (d x)) := by
-  let I := maximalIdeal A
-  let B := AdicCompletion I A
-  let D : Type u := affineBlowUpAlgebra I a
-  let S : Type u := affineBlowUpAlgebra (I.map (algebraMap A B)) (algebraMap A B a)
-  let T := D ⊗[A] B
-  let j := algebraMap D T
-  let d := affineBlowUpAlgebra.baseChangeHom B a I
-  let swap := Algebra.TensorProduct.comm A D B
-  let t := AlgEquiv.ofBijective (affineBlowUpAlgebra.tensorHom B a I)
-    (affineBlowUpAlgebra.tensorHom_bijective_of_flat B a I)
-  let e := swap.toRingEquiv.trans t.toRingEquiv
-  have coeff (x : D) : e (j x) = d x := by
-    change affineBlowUpAlgebra.tensorHom B a I ((1 : B) ⊗ₜ[A] x) = _
-    rw [affineBlowUpAlgebra.tensorHom_tmul,map_one,one_mul]
-  exact transport_closed_fiber A D S q closedFiber e d.toRingHom coeff
+  obtain ⟨e,coeff⟩ := completed_chart_tensor_equiv A a
+  exact transport_closed_fiber A _ _ q closedFiber e _ coeff
 
 private theorem completion_congr {R T : Type u} [CommRing R] [CommRing T] [IsLocalRing R] [IsLocalRing T]
     (e : R ≃+* T) :
@@ -87,6 +97,57 @@ private theorem completion_congr {R T : Type u} [CommRing R] [CommRing T] [IsLoc
   have maps := map_maximalIdeal_of_surjective e.toRingHom e.surjective
   exact completion_equiv_of_quotients _ _ e.toRingHom
     (fun n => Ideal.quotientEquiv _ _ e (by rw [Ideal.map_pow]; exact congrArg (· ^ n) maps.symm)) (fun _ _ => rfl)
+
+private theorem transport_prime_fiber (A D S : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+    [CommRing D] [Algebra A D] [CommRing S] (q : Ideal D) [q.IsPrime]
+    (closedFiber : (maximalIdeal A).map (algebraMap A D) ≤ q)
+    (e : (D ⊗[A] AdicCompletion (maximalIdeal A) A) ≃+* S) (d : D →+* S)
+    (coeff : ∀ x : D, e (algebraMap D _ x) = d x) :
+    ∃ (p : Ideal S) (hp : p.IsPrime), letI := hp
+      p.comap d = q ∧
+      ∃ E : AdicCompletion (R := Localization.AtPrime q) (maximalIdeal (Localization.AtPrime q)) (Localization.AtPrime q) ≃+*
+          AdicCompletion (R := Localization.AtPrime p) (maximalIdeal (Localization.AtPrime p)) (Localization.AtPrime p),
+        ∀ x : D, E (AdicCompletion.of _ _ (algebraMap D (Localization.AtPrime q) x)) =
+          AdicCompletion.of _ _ (algebraMap S (Localization.AtPrime p) (d x)) := by
+  let T := D ⊗[A] AdicCompletion (maximalIdeal A) A
+  let j := algebraMap D T
+  let Q := q.map j
+  obtain ⟨hQ,contraction,E,hE⟩ := completed_prime_stalk_over_closed_fiber A D q closedFiber
+  change Q.IsPrime at hQ
+  let p : Ideal S := Q.comap e.symm.toRingHom
+  have hp : p.IsPrime := Ideal.comap_isPrime _ _
+  have eqQ : Q = p.comap e.toRingHom := by
+    ext x
+    change x ∈ Q ↔ e.symm (e x) ∈ Q
+    rw [e.symm_apply_apply]
+  let l := Localization.localRingEquiv Q p e eqQ
+  obtain ⟨H,hH⟩ := completion_congr (R := Localization.AtPrime Q) (T := Localization.AtPrime p) l
+  refine ⟨p,hp,?_,E.trans H,fun x => ?_⟩
+  · have eq : e.toRingHom.comp j = d := RingHom.ext coeff
+    rw [← eq,← Ideal.comap_comap,← eqQ]
+    exact contraction
+  · change H (E _) = _
+    rw [hE,hH]
+    exact congrArg (AdicCompletion.of _ _) ((Localization.localRingHom_to_map Q p e eqQ (j x)).trans
+      (congrArg (algebraMap S (Localization.AtPrime p)) (coeff x)))
+
+/-- A point of any residue transcendence degree on the exceptional fiber lifts to
+a point on the blowup of the completed base with the same completed local ring. -/
+theorem completed_point_blowup_chart_prime (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+    (a : A) (q : Ideal (affineBlowUpAlgebra (maximalIdeal A) a)) [q.IsPrime]
+    (closedFiber : (maximalIdeal A).map (algebraMap A (affineBlowUpAlgebra (maximalIdeal A) a)) ≤ q) :
+    let B := AdicCompletion (maximalIdeal A) A
+    let D : Type u := affineBlowUpAlgebra (maximalIdeal A) a
+    let S : Type u := affineBlowUpAlgebra ((maximalIdeal A).map (algebraMap A B)) (algebraMap A B a)
+    let d := affineBlowUpAlgebra.baseChangeHom B a (maximalIdeal A)
+    ∃ (p : Ideal S) (hp : p.IsPrime), letI := hp
+      p.comap d.toRingHom = q ∧
+      ∃ E : AdicCompletion (R := Localization.AtPrime q) (maximalIdeal (Localization.AtPrime q)) (Localization.AtPrime q) ≃+*
+          AdicCompletion (R := Localization.AtPrime p) (maximalIdeal (Localization.AtPrime p)) (Localization.AtPrime p),
+        ∀ x : D, E (AdicCompletion.of _ _ (algebraMap D (Localization.AtPrime q) x)) =
+          AdicCompletion.of _ _ (algebraMap S (Localization.AtPrime p) (d x)) := by
+  obtain ⟨e,coeff⟩ := completed_chart_tensor_equiv A a
+  exact transport_prime_fiber A _ _ q closedFiber e _ coeff
 
 /-- The structural map on completions of an algebraic point-blowup step is
 itself a completed blowup chart of the completed base. The denominator is the
