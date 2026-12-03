@@ -123,11 +123,12 @@ theorem mem_centerAt_fromPoly (r s : k) (p : Poly k) :
   change f p = 0 ↔ _
   rw [ev]
 
-private def surfaceShear (F : Series k) (r s : k) :
+/-- The coordinate shear on the quotient by the formal surface equation. -/
+def surfaceShear (F : Series k) (r s : k) :
     (Series k ⧸ Ideal.span {F}) ≃+* (Series k ⧸ Ideal.span {shear k r s F}) :=
   Ideal.quotientEquiv _ _ (shear k r s).toRingEquiv (by rw [Ideal.map_span,Set.image_singleton]; rfl)
 
-private theorem surfaceShear_coeff (F : Series k) (r s : k) (f : Series k) :
+theorem surfaceShear_coeff (F : Series k) (r s : k) (f : Series k) :
     surfaceShear k F r s (surfaceProjection k F f) =
       surfaceProjection k (shear k r s F) (shear k r s f) := rfl
 
