@@ -54,6 +54,42 @@ private theorem coefficient_from_truncation (F : Series k) (n : ℕ) {d : Fin 3 
   have h := congrArg (MvPolynomial.coeff d) eq
   simpa only [coeff_truncTotal _ low] using h
 
+private theorem polynomial_axis_coeff (p : Poly k) (n : ℕ) :
+    MvPolynomial.coeff (Finsupp.single 0 n) (firstBlowupSubstitution k p) =
+      MvPolynomial.coeff (Finsupp.single 0 n) p := by
+  induction p using MvPolynomial.induction_on generalizing n with
+  | C a => simp [firstBlowupSubstitution]
+  | add p r hp hr => simp [hp,hr]
+  | mul_X p i hp =>
+    rw [map_mul]
+    rcases (show i = 0 ∨ i = 1 ∨ i = 2 by fin_cases i <;> decide) with rfl | rfl | rfl
+    · have h : firstBlowupSubstitution k (MvPolynomial.X 0) = MvPolynomial.X 0 := by
+        simp [firstBlowupSubstitution]
+      rw [h]
+      cases n with
+      | zero => simp [MvPolynomial.coeff_mul_X']
+      | succ n => simp only [Finsupp.single_add,MvPolynomial.coeff_mul_X,hp]
+    · have h : firstBlowupSubstitution k (MvPolynomial.X 1) = MvPolynomial.X 0 * MvPolynomial.X 1 := by
+        simp [firstBlowupSubstitution]
+      rw [h,← mul_assoc]
+      simp [MvPolynomial.coeff_mul_X',Finsupp.mem_support_iff]
+    · have h : firstBlowupSubstitution k (MvPolynomial.X 2) = MvPolynomial.X 0 * MvPolynomial.X 2 := by
+        simp [firstBlowupSubstitution]
+      rw [h,← mul_assoc]
+      simp [MvPolynomial.coeff_mul_X',Finsupp.mem_support_iff]
+
+/-- On the centered axis the quadratic transform shifts every input coefficient
+down by two powers. In particular its linear coefficient is the original cubic coefficient. -/
+theorem formal_transform_axis_coeff {F G : Series k}
+    (chart : formalBlowupSubstitution k F = (X 0)^2*G) (n : ℕ) :
+    coeff (Finsupp.single 0 n) G = coeff (Finsupp.single 0 (2+n)) F := by
+  let d : Fin 3 →₀ ℕ := Finsupp.single 0 (2+n)
+  have low : d.degree < 2+n+1 := by simp [d]
+  have h := coefficient_from_truncation F (2+n+1) low
+  rw [MvPolynomial.coeff_coe,polynomial_axis_coeff,coeff_truncTotal _ low] at h
+  rw [chart,X_pow_eq] at h
+  simpa only [d,Finsupp.single_add,coeff_add_monomial_mul,one_mul] using h
+
 private theorem truncation_has_tangent (F : Series k) {q : TernaryConicCoefficients k}
     (tangent : truncTotal 3 F = q.equation) {n : ℕ} (hn : 3 ≤ n) :
     truncTotal n F - q.equation ∈ MvPolynomial.idealOfVars (Fin 3) k ^ 3 := by
