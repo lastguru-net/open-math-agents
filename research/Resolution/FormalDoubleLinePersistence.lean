@@ -77,6 +77,46 @@ theorem next_exceptional_cubic {F H : Series k} (p : Poly k) (r s : k)
   have xval : conePlane (MvPolynomial.X (R := k) 0) = Polynomial.X := by simp [conePlane]
   rw [xval,Polynomial.coeff_X_pow_mul _ 2 1,cone_translated_shear]
 
+/-- The second Taylor coefficient of the old exceptional cubic determines the
+quadratic coefficient of the new one. Its cubic coefficient always vanishes. -/
+theorem next_cubic_taylor {F H : Series k} (h : Polynomial k) (b c : Poly k) (r s : k)
+    (presentation : firstBlowupSubstitution k (truncTotal 4 F) = MvPolynomial.X 0 ^ 2 * doubleLineChart h b c)
+    (chart : formalBlowupSubstitution k (shear k r 0 F) = X 0 ^ 2 * H) :
+    let g := (conePlane (truncTotal 4 (shear k 0 s H))).coeff 3
+    g.natDegree ≤ 2 ∧ g.coeff 2 = (Polynomial.taylor r h).coeff 2 := by
+  obtain ⟨e,ed,eq⟩ := next_exceptional_cubic k _ r s presentation chart
+  obtain ⟨u,v,poly⟩ := doubleLinePlane_cubic_from_taylor r s h b c
+  rw [poly] at eq
+  intro g
+  change g = _ at eq
+  rw [eq]
+  constructor
+  · apply Polynomial.natDegree_add_le_of_degree_le _ (ed.trans (by decide : 1 ≤ 2))
+    rw [Polynomial.natDegree_add_C]
+    exact Polynomial.natDegree_add_le_of_degree_le (Polynomial.natDegree_C_mul_X_pow_le _ _)
+      (by simpa using (Polynomial.natDegree_C_mul_X_pow_le u 1).trans (by decide : 1 ≤ 2))
+  · have zero : e.coeff 2 = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    simp [Polynomial.coeff_add,zero,Polynomial.coeff_C_mul,Polynomial.coeff_X_pow]
+
+/-- At a double root of multiplicity exactly two, even a cubic of degree
+three produces the quadratic case on the very next blowup chart. -/
+theorem exact_double_root_enters_quadratic {F H : Series k} (h : Polynomial k) (b c : Poly k) (r s : k)
+    (presentation : firstBlowupSubstitution k (truncTotal 4 F) = MvPolynomial.X 0 ^ 2 * doubleLineChart h b c)
+    (chart : formalBlowupSubstitution k (shear k r 0 F) = X 0 ^ 2 * H)
+    (multiple : (Polynomial.X - Polynomial.C r)^2 ∣ h) (notTriple : ¬ (Polynomial.X - Polynomial.C r)^3 ∣ h) :
+    ((conePlane (truncTotal 4 (shear k 0 s H))).coeff 3).natDegree = 2 := by
+  obtain ⟨upper,co⟩ := next_cubic_taylor k h b c r s presentation chart
+  apply le_antisymm upper
+  apply Polynomial.le_natDegree_of_ne_zero
+  rw [co]
+  obtain ⟨w,hw⟩ := multiple
+  have move : Polynomial.taylor r (Polynomial.X - Polynomial.C r) = Polynomial.X := by simp
+  rw [hw,Polynomial.taylor_mul,Polynomial.taylor_pow,move,Polynomial.coeff_X_pow_mul _ 2 0,
+    Polynomial.taylor_coeff_zero]
+  intro root
+  obtain ⟨v,hv⟩ := Polynomial.dvd_iff_isRoot.mpr root
+  exact notTriple ⟨v,by rw [hw,hv,pow_succ]; ring⟩
+
 /-- Once the restricted cubic has degree two and the double line persists at
 its repeated root, the next chart retains the same degree and leading coefficient. -/
 theorem persistent_quadratic_cubic {F H : Series k} (h : Polynomial k) (b c : Poly k) (r s : k)

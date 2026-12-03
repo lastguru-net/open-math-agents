@@ -41,6 +41,50 @@ private theorem plane_linear (r s : k) (p : MvPolynomial (Fin 3) k) :
       simp [doubleLinePlane, mul_coeff_one, mul_coeff_zero] at hp0 ⊢
       exact Or.inl hp0
 
+private def scaleRay : k[X] →ₐ[k] (k[X])[X] := aeval (C X * X)
+
+private theorem scaleRay_coeff (h : k[X]) (n : ℕ) :
+    (scaleRay h).coeff n = C (h.coeff n) * X^n := by
+  induction h using Polynomial.induction_on' with
+  | add p q hp hq => simp [coeff_add,hp,hq,add_mul]
+  | monomial m a =>
+    rw [scaleRay,aeval_monomial,mul_pow,← mul_assoc]
+    change (C (C a) * (C X)^m * X^m).coeff n = _
+    rw [← C_pow,← C_mul,coeff_C_mul_X_pow,coeff_monomial]
+    by_cases hm : n = m
+    · simp [hm]
+    · simp [hm,Ne.symm hm]
+
+private theorem ray_taylor (r : k) (p : k[X]) :
+    (aeval (C (C r) + C X * X)) p = scaleRay (taylor r p) := by
+  have eq (w : k[X]) : scaleRay ((aeval (X+C r)) w) = aeval (C (C r) + C X * X) w := by
+    rw [← aeval_algHom_apply]
+    congr 1
+    simp [scaleRay,add_comm]
+  exact (by simpa [taylor_apply,comp_eq_aeval] using (eq p).symm)
+
+/-- The quadratic coefficient on the next exceptional line is the second
+Taylor coefficient at the old coordinate, in every characteristic. -/
+theorem doubleLinePlane_cubic_from_taylor (r s : k) (h : k[X]) (b c : MvPolynomial (Fin 3) k) :
+    ∃ u v : k, (doubleLinePlane r s (doubleLineChart h b c)).coeff 3 =
+      C ((taylor r h).coeff 2)*X^2 + C u*X + C v := by
+  obtain ⟨_,e,f,_,hb⟩ := plane_linear r s b
+  obtain ⟨_,g,j,_,hc⟩ := plane_linear r s c
+  refine ⟨s*f+j,s*e+g,?_⟩
+  let ψ := doubleLinePlane r s
+  have eq : ψ (doubleLineChart h b c) = C (C (s^2)) * X^2 +
+      X * (scaleRay (taylor r h) + X * (C (C s)*ψ b + ψ c)) := by
+    simp [ψ,doubleLineChart,doubleLinePlane,← aeval_algHom_apply,ray_taylor]
+    ring
+  change (ψ _).coeff 3 = _
+  rw [eq]
+  have vanish : ((X : (k[X])[X])^2).coeff 3 = 0 := by simp [coeff_X_pow]
+  simp only [coeff_add,coeff_X_mul,coeff_C_mul,vanish,mul_zero,zero_add,scaleRay_coeff]
+  change _ + (C s * (doubleLinePlane r s b).coeff 1 + (doubleLinePlane r s c).coeff 1) = _
+  rw [hb,hc]
+  simp only [map_add,map_mul]
+  ring
+
 /-- The restriction of the strict transform to the plane z/x = s. Its coefficient
 of T is the new cubic on the reduced exceptional line in this chart. -/
 def doubleLinePlaneTransform (r s a : k) (b c : MvPolynomial (Fin 3) k) : (k[X])[X] :=
