@@ -1,5 +1,5 @@
 import research.Resolution.CompleteArcLimit
-import research.Resolution.PersistentBlowupChart
+import research.Resolution.CompletedArcKernel
 import research.Resolution.ArcTowerRegularity
 import Mathlib.RingTheory.DedekindDomain.Dvr
 import Mathlib.RingTheory.KrullDimension.Field
@@ -54,21 +54,22 @@ variable (B : ℕ → Type u) [∀ i, CommRing (B i)] [∀ i, IsDomain (B i)]
     (F : ∀ i j, i ≤ j → B i →+* B j) [DirectedSystem B (F · · ·)]
     {k : Type v} [Field k] (ρ : ∀ i, B i →+* k) (t : ∀ i, B i)
 
-/-- Along successive local point blowups of a complete normal surface, if the residue
-field stays fixed and the same parameter defines every chart, all sufficiently late local
-rings are regular. -/
-theorem persistent_surface_eventually_regular [IsPrecomplete (maximalIdeal (B 0)) (B 0)]
+/-- Local blowup charts may be completed at the chosen point at any stage. -/
+theorem persistent_surface_eventually_regular_with_completions [IsPrecomplete (maximalIdeal (B 0)) (B 0)]
     (dim : ringKrullDim (B 0) = 2) (inj : ∀ i j h, Function.Injective (F i j h))
     (onto : ∀ i, Function.Surjective (ρ i)) (compat : ∀ i j h x, ρ j (F i j h x) = ρ i x)
     (param : ∀ i j h, F i j h (t i) = t j) (nonzero : t 0 ≠ 0) (center : t 0 ∈ maximalIdeal (B 0))
-    (chart : ∀ i, IsLocalizedBlowupChart (F i (i+1) (Nat.le_succ i)) (maximalIdeal (B i)) (t i)) :
+    (chart : ∀ i, let g := F i (i+1) (Nat.le_succ i)
+      IsLocalizedBlowupChart g (maximalIdeal (B i)) (t i) ∨ IsCompletedBlowupChart g (maximalIdeal (B i)) (t i)) :
     ∃ N : ℕ, ∀ n ≥ N, IsRegularLocalRing (B n) := by
   have ct (i : ℕ) : t i ∈ maximalIdeal (B i) := by
     rw [← ker_eq_maximalIdeal (ρ i) (onto i), ← param 0 i (Nat.zero_le i)]
     change ρ i (F 0 i (Nat.zero_le i) (t 0)) = 0
     rw [compat]
     exact (show t 0 ∈ RingHom.ker (ρ 0) by rwa [ker_eq_maximalIdeal (ρ 0) (onto 0)])
-  have factor (i : ℕ) := (chart i).exceptional (ct i)
+  have factor (i : ℕ) : (maximalIdeal (B i)).map (F i (i+1) (Nat.le_succ i)) =
+      Ideal.span {F i (i+1) (Nat.le_succ i) (t i)} :=
+    (chart i).elim (fun h => h.exceptional (ct i)) (fun h => h.exceptional (ct i))
   obtain ⟨R, ringR, dom, dvr, complete, d, s, comp, _, sur, irr⟩ :=
     complete_arc_from_blowup_sequence B F ρ t inj onto compat param nonzero center
       (fun i => (factor i).le.trans_eq (by rw [param]))
@@ -78,6 +79,18 @@ theorem persistent_surface_eventually_regular [IsPrecomplete (maximalIdeal (B 0)
     (fun i => param i (i+1) (Nat.le_succ i))
   intro i
   rw [← param i (i+1) (Nat.le_succ i)]
-  exact (chart i).arc_kernel (d i) (sur i) (irr i) (d (i+1)) (comp i (i+1) (Nat.le_succ i))
+  rcases chart i with h | h <;> exact h.arc_kernel (d i) (sur i) (irr i) (d (i+1)) (comp i (i+1) (Nat.le_succ i))
+
+/-- Along successive local point blowups of a complete normal surface, if the residue
+field stays fixed and the same parameter defines every chart, all sufficiently late local
+rings are regular. -/
+theorem persistent_surface_eventually_regular [IsPrecomplete (maximalIdeal (B 0)) (B 0)]
+    (dim : ringKrullDim (B 0) = 2) (inj : ∀ i j h, Function.Injective (F i j h))
+    (onto : ∀ i, Function.Surjective (ρ i)) (compat : ∀ i j h x, ρ j (F i j h x) = ρ i x)
+    (param : ∀ i j h, F i j h (t i) = t j) (nonzero : t 0 ≠ 0) (center : t 0 ∈ maximalIdeal (B 0))
+    (chart : ∀ i, IsLocalizedBlowupChart (F i (i+1) (Nat.le_succ i)) (maximalIdeal (B i)) (t i)) :
+    ∃ N : ℕ, ∀ n ≥ N, IsRegularLocalRing (B n) := by
+  exact persistent_surface_eventually_regular_with_completions B F ρ t dim inj onto compat param nonzero center
+    (fun i => Or.inl (chart i))
 
 end Resolution.Lipman

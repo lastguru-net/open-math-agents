@@ -26,10 +26,13 @@ variable (B : ℕ → Type u) [∀ i, CommRing (B i)] [∀ i, IsDomain (B i)] [�
     [∀ i, IsNoetherianRing (B i)] [IsIntegrallyClosed (B 0)]
     [IsPrecomplete (maximalIdeal (B 0)) (B 0)]
 
-private theorem regular_of_successive_charts (g : ∀ i, B i →+* B (i+1)) [∀ i, IsLocalHom (g i)]
+/-- A fixed parameter and unchanged residue fields give eventual regularity for
+successive local blowup charts, even when a step includes completion. -/
+theorem regular_of_successive_charts (g : ∀ i, B i →+* B (i+1)) [∀ i, IsLocalHom (g i)]
     (t : ∀ i, B i) (dim : ringKrullDim (B 0) = 2) (nt : t 0 ≠ 0) (ct : t 0 ∈ maximalIdeal (B 0))
     (keep : ∀ i, g i (t i) = t (i+1)) (res : ∀ i, Function.Surjective (ResidueField.map (g i)))
-    (chart : ∀ i, IsLocalizedBlowupChart (g i) (maximalIdeal (B i)) (t i)) :
+    (chart : ∀ i, IsLocalizedBlowupChart (g i) (maximalIdeal (B i)) (t i) ∨
+      IsCompletedBlowupChart (g i) (maximalIdeal (B i)) (t i)) :
     ∃ N : ℕ, ∀ n ≥ N, IsRegularLocalRing (B n) := by
   let f (i : ℕ) : CommRingCat.of (B i) ⟶ CommRingCat.of (B (i+1)) := CommRingCat.ofHom (g i)
   let F (i j : ℕ) (h : i ≤ j) := (Functor.OfSequence.map f i j h).hom
@@ -44,12 +47,17 @@ private theorem regular_of_successive_charts (g : ∀ i, B i →+* B (i+1)) [∀
     · intro k j i h l b; exact (comp i j k h l b).symm
   have next (i : ℕ) : F i (i+1) (Nat.le_succ i) = g i :=
     congrArg CommRingCat.Hom.hom (Functor.OfSequence.map_le_succ f i)
+  have inject (i : ℕ) (nz : t i ≠ 0) : Function.Injective (g i) := by
+    rcases chart i with h | ⟨L,_,_,_,j,e,h,eq⟩
+    · exact chart_injective h nz
+    · rw [← eq]
+      exact e.injective.comp ((AdicCompletion.of_injective (maximalIdeal L) L).comp (chart_injective h nz))
   have nz (i : ℕ) : t i ≠ 0 := by
     induction i with
     | zero => exact nt
     | succ i ih =>
       rw [← keep]
-      exact fun he => ih (chart_injective (chart i) ih (he.trans (map_zero _).symm))
+      exact fun he => ih (inject i ih (he.trans (map_zero _).symm))
   let e (i : ℕ) := RingEquiv.ofBijective (ResidueField.map (g i)) ⟨(ResidueField.map (g i)).injective,res i⟩
   let E := Nat.rec (motive := fun i => ResidueField (B i) ≃+* ResidueField (B 0))
     (RingEquiv.refl _) (fun i prev => (e i).symm.trans prev)
@@ -67,9 +75,9 @@ private theorem regular_of_successive_charts (g : ∀ i, B i →+* B (i+1)) [∀
       have eq : F i (j+1) (Nat.le.step h) = (g j).comp (F i j h) :=
         RingHom.ext fun b => (comp _ _ _ h (Nat.le_succ j) b).trans (DFunLike.congr_fun (next _) _)
       rw [eq]
-      exact ⟨(chart_injective (chart j) (nz j)).comp ih.1,
+      exact ⟨(inject j (nz j)).comp ih.1,
         fun b => (same _ _).trans (ih.2.1 b), by rw [RingHom.comp_apply, ih.2.2, keep]⟩
-  exact persistent_surface_eventually_regular B F ρ t dim (fun i j h => (props i j h).1)
+  exact persistent_surface_eventually_regular_with_completions B F ρ t dim (fun i j h => (props i j h).1)
     (fun i => (E i).surjective.comp residue_surjective) (fun i j h => (props i j h).2.1)
     (fun i j h => (props i j h).2.2) nt ct (fun i => next i ▸ chart i)
 
@@ -93,6 +101,6 @@ theorem point_blowup_sequence_eventually_regular (X : ℕ → Scheme.{u}) (p : �
   apply regular_of_successive_charts (fun i => (X i).presheaf.stalk (p i))
     (fun i => pointedStalkMap (π i) (centerMap i)) (fun i => (t i).val) dim nt (t 0).property keep res
   intro i
-  exact point_blowup_stalk_chart (π i) (centerMap i) (closed i) (blow i) (t i) (by rw [keep,exceptional])
+  exact Or.inl (point_blowup_stalk_chart (π i) (centerMap i) (closed i) (blow i) (t i) (by rw [keep,exceptional]))
 
 end Resolution.Lipman
