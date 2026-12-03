@@ -70,24 +70,31 @@ theorem completion_equiv_of_quotients (I : Ideal S) (J : Ideal A) (f : S →+* A
     change AdicCompletion.evalₐ J n (F _) = _
     rw [hF, AdicCompletion.evalₐ_of, AdicCompletion.evalₐ_of, mk]
 
+/-- A ring map which reaches every residue class and detects ideal membership
+induces the canonical isomorphism of quotient rings. -/
+noncomputable def quotientEquivOfApproximation (I : Ideal S) (J : Ideal A) (f : S →+* A)
+    (detect : ∀ x, f x ∈ J ↔ x ∈ I) (approx : ∀ y, ∃ x, y - f x ∈ J) :
+    (S ⧸ I) ≃+* (A ⧸ J) := by
+  let g := Ideal.quotientMap J f (I := I) fun x hx => (detect x).mpr hx
+  apply RingEquiv.ofBijective g
+  constructor
+  · apply (injective_iff_map_eq_zero _).mpr
+    intro z hz
+    obtain ⟨x,rfl⟩ := Ideal.Quotient.mk_surjective z
+    exact Ideal.Quotient.eq_zero_iff_mem.mpr ((detect x).mp (Ideal.Quotient.eq_zero_iff_mem.mp hz))
+  · intro z
+    obtain ⟨y,rfl⟩ := Ideal.Quotient.mk_surjective z
+    obtain ⟨x,hx⟩ := approx y
+    exact ⟨Ideal.Quotient.mk _ x, (Ideal.Quotient.eq.mpr hx).symm⟩
+
 /-- It suffices that the map detects membership in each power and reaches each
 residue class. -/
 theorem completion_equiv_of_approximation (I : Ideal S) (J : Ideal A) (f : S →+* A)
     (detect : ∀ n x, f x ∈ J^n ↔ x ∈ I^n) (approx : ∀ n y, ∃ x, y - f x ∈ J^n) :
     ∃ E : AdicCompletion I S ≃+* AdicCompletion J A,
-      ∀ x, E (AdicCompletion.of I S x) = AdicCompletion.of J A (f x) := by
-  let g (n : ℕ) := Ideal.quotientMap (J^n) f (I := I^n) (fun x hx => (detect n x).mpr hx)
-  have bij (n : ℕ) : Function.Bijective (g n) := by
-    constructor
-    · apply (injective_iff_map_eq_zero _).mpr
-      intro z hz
-      obtain ⟨x,rfl⟩ := Ideal.Quotient.mk_surjective z
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr ((detect n x).mp (Ideal.Quotient.eq_zero_iff_mem.mp hz))
-    · intro z
-      obtain ⟨y,rfl⟩ := Ideal.Quotient.mk_surjective z
-      obtain ⟨x,hx⟩ := approx n y
-      exact ⟨Ideal.Quotient.mk _ x, (Ideal.Quotient.eq.mpr hx).symm⟩
-  exact completion_equiv_of_quotients I J f (fun n => RingEquiv.ofBijective (g n) (bij n)) (fun _ _ => rfl)
+      ∀ x, E (AdicCompletion.of I S x) = AdicCompletion.of J A (f x) :=
+  completion_equiv_of_quotients I J f
+    (fun n => quotientEquivOfApproximation _ _ f (detect n) (approx n)) (fun _ _ => rfl)
 
 /-- Localizing at the maximal ideal before completion preserves the completed
 ring and the images of its coefficients. -/

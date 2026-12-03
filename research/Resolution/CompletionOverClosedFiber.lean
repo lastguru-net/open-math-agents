@@ -53,7 +53,9 @@ theorem ringHom_ext_from_completion {S : Type v} [CommRing S] (J : Ideal S) [IsH
   have same : f (ι a) = g (ι a) := RingHom.congr_fun agree a
   exact (approx f (agree ▸ maps)).trans ((congrArg _ same).trans (approx g maps).symm)
 
-private theorem closed_fiber_powers (q : Ideal D) (liesOver : (maximalIdeal A).map (algebraMap A D) ≤ q) :
+/-- Base completion preserves membership in every ideal power over the closed fiber
+and reaches every residue class modulo that power. -/
+theorem closed_fiber_powers (q : Ideal D) (liesOver : (maximalIdeal A).map (algebraMap A D) ≤ q) :
     let B := AdicCompletion (maximalIdeal A) A
     let T := D ⊗[A] B
     let j := algebraMap D T
@@ -124,21 +126,10 @@ theorem completed_stalk_over_closed_fiber (q : Ideal D) [q.IsMaximal]
   let Q := q.map j
   obtain ⟨det,approx⟩ := closed_fiber_powers A D q liesOver
   have det₁ (x : D) : j x ∈ Q ↔ x ∈ q := by simpa only [pow_one] using det 1 x
-  let g := Ideal.quotientMap Q j (I := q) (fun x hx => (det₁ x).mpr hx)
-  have ij : Function.Injective g := by
-    apply (injective_iff_map_eq_zero _).mpr
-    intro x h
-    obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr ((det₁ a).mp (Ideal.Quotient.eq_zero_iff_mem.mp h))
-  have sj : Function.Surjective g := by
-    intro z
-    obtain ⟨y,rfl⟩ := Ideal.Quotient.mk_surjective z
-    obtain ⟨a,ha⟩ := approx 1 y
-    refine ⟨Ideal.Quotient.mk q a,(Ideal.Quotient.eq.mpr ?_).symm⟩
-    simpa only [pow_one] using ha
+  have approx₁ (y : T) : ∃ x, y - j x ∈ Q := by simpa only [pow_one] using approx 1 y
+  let e := quotientEquivOfApproximation q Q j det₁ approx₁
   have hQ : Q.IsMaximal := (Ideal.Quotient.maximal_ideal_iff_isField_quotient Q).mpr
-    ((RingEquiv.ofBijective g ⟨ij,sj⟩).toMulEquiv.isField_congr.mp
-      ((Ideal.Quotient.maximal_ideal_iff_isField_quotient q).mp inferInstance))
+    (e.toMulEquiv.isField_congr.mp ((Ideal.Quotient.maximal_ideal_iff_isField_quotient q).mp inferInstance))
   let := hQ.isPrime
   obtain ⟨E,hE⟩ := completion_over_closed_fiber A D q liesOver
   obtain ⟨l,hl⟩ := completion_equiv_at_maximal q
