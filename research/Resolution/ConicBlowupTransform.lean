@@ -25,7 +25,7 @@ def exceptionalPlaneRestriction (k : Type u) [Field k] : MvPolynomial (Fin 3) k 
 namespace TernaryConicCoefficients
 variable (q r : TernaryConicCoefficients k)
 
-private theorem chart_cubic_divisible {H : R k} (high : H ∈ idealOfVars (Fin 3) k ^ 3) :
+theorem chart_cubic_divisible {H : R k} (high : H ∈ idealOfVars (Fin 3) k ^ 3) :
     (X 0 : R k)^3 ∣ firstBlowupSubstitution k H := by
   let φ := firstBlowupSubstitution k
   let I : Ideal (R k) := Ideal.span {X 0}
