@@ -102,6 +102,18 @@ def IsAlgebraicRationalDoublePoint (A : Type u) [CommRing A] [IsLocalRing A] : P
     Nonempty (AdicCompletion (maximalIdeal A) A ≃+* Surface K F) ∧ truncTotal 3 F = q.equation ∧
     planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0
 
+/-- A stalk of a scheme locally of finite type over a field is essentially
+of finite type over the ground field. -/
+theorem exists_essFiniteType_stalk_map (k : Type u) [Field k] {X : Scheme.{u}}
+    (s : X ⟶ Spec (.of k)) [LocallyOfFiniteType s] (x : X) :
+    ∃ g : k →+* X.presheaf.stalk x, g.EssFiniteType := by
+  let p : PrimeSpectrum k := s x
+  let : p.asIdeal.IsPrime := p.isPrime
+  let Z := Localization.AtPrime p.asIdeal
+  let η := (Spec.stalkIso (.of k) p).commRingCatIsoToRingEquiv.symm
+  let g := (s.stalkMap x).hom.comp (η.toRingHom.comp (algebraMap k Z))
+  exact ⟨g,(Lipman.essFiniteType_to_prime_stalk p.asIdeal η).comp (LocallyOfFiniteType.stalkMap s x)⟩
+
 /-- Over a perfect field with analytically normal rational surface local rings,
 a variety with algebraic rational double points admits a resolution. -/
 theorem hasResolution_of_algebraic_rational_double_points (k : Type u) [Field k] [PerfectField k]
@@ -113,14 +125,9 @@ theorem hasResolution_of_algebraic_rational_double_points (k : Type u) [Field k]
   apply hasResolution_of_formal_surface_depth k s
   intro x hx
   obtain ⟨normal,rat,K,_,_,F,q,⟨E⟩,eq,nz⟩ := models x hx
-  let p : PrimeSpectrum k := s x
-  let : p.asIdeal.IsPrime := p.isPrime
-  let Z := Localization.AtPrime p.asIdeal
-  let η := (Spec.stalkIso (.of k) p).commRingCatIsoToRingEquiv.symm
-  let g := (s.stalkMap x).hom.comp (η.toRingHom.comp (algebraMap k Z))
+  obtain ⟨g,hg⟩ := exists_essFiniteType_stalk_map k s x
   let := g.toAlgebra
-  have : Algebra.EssFiniteType k (X.presheaf.stalk x) :=
-    (Lipman.essFiniteType_to_prime_stalk p.asIdeal η).comp (LocallyOfFiniteType.stalkMap s x)
+  have : Algebra.EssFiniteType k (X.presheaf.stalk x) := hg
   obtain ⟨n,d⟩ := finite_depth_of_algebraic_rational_double_point k analytic _ (dimension_two_of_singular_formal_surface hx F E)
     rat K F E q eq nz
   exact ⟨n,K,inferInstance,F,⟨E⟩,d⟩

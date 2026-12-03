@@ -29,6 +29,19 @@ private theorem two_le_coheight_of_normal_singular {X : Scheme.{u}} [IsLocallyNo
     let : IsDedekindDomain A := {}
     exact IsRegularLocalRing.of_isRegularRing_of_isLocalRing A
 
+/-- The singular stalks on a normal integral scheme of dimension at
+most two have local dimension exactly two. -/
+theorem ringKrullDim_singular_stalk_of_normal_surface {X : Scheme.{u}} [IsLocallyNoetherian X] [IsIntegral X]
+    (dim : topologicalKrullDim X ≤ 2) (x : X) (normal : IsIntegrallyClosed (X.presheaf.stalk x))
+    (singular : ¬ IsRegularLocalRing (X.presheaf.stalk x)) : ringKrullDim (X.presheaf.stalk x) = 2 := by
+  rw [ringKrullDim_stalk_eq_coheight]
+  apply le_antisymm
+  · calc (coheight x : WithBot ℕ∞)
+        = (coheight ((irreducibleSetEquivPoints (α := X)).symm x) : WithBot ℕ∞) := by rw [coheight_orderIso]
+      _ ≤ topologicalKrullDim X := coheight_le_krullDim _
+      _ ≤ 2 := dim
+  · exact WithBot.coe_le_coe.mpr (two_le_coheight_of_normal_singular x normal singular)
+
 /-- A normal integral surface of finite type over a perfect field has only
 finitely many singular points, all closed. -/
 theorem finite_closed_singular_locus_of_normal_surface (k : Type u) [Field k] [PerfectField k] {X : Scheme.{u}}
@@ -39,13 +52,7 @@ theorem finite_closed_singular_locus_of_normal_surface (k : Type u) [Field k] [P
   let := LocallyOfFiniteType.isLocallyNoetherian s
   apply finite_closed_singular_locus k s 2
   intro x singular
-  rw [ringKrullDim_stalk_eq_coheight]
-  apply le_antisymm
-  · calc (coheight x : WithBot ℕ∞)
-        = (coheight ((irreducibleSetEquivPoints (α := X)).symm x) : WithBot ℕ∞) := by rw [coheight_orderIso]
-      _ ≤ topologicalKrullDim X := coheight_le_krullDim _
-      _ ≤ 2 := dim
-  · exact WithBot.coe_le_coe.mpr (two_le_coheight_of_normal_singular x (normal x) singular)
+  exact ringKrullDim_singular_stalk_of_normal_surface dim x (normal x) singular
 
 /-- In an integral normal variety of dimension at most d + 2 over a perfect
 field, the singular locus has topological dimension at most d. -/

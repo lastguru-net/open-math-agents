@@ -87,15 +87,16 @@ private theorem length_over_coefficient_field {K B : Type*} [Field K] [CommRing 
   rw [IsLocalRing.length_restrictScalars K B M,Module.length_eq_of_surjective (M := ResidueField B) rs,
     Module.length_eq_one (ResidueField B) (ResidueField B),mul_one]
 
-/-- At a positive-characteristic point with perfect residue field, the
-square length function gives a quadratic formal hypersurface equation. -/
-theorem formal_double_point_of_square_lengths (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+/-- A three-generator point with perfect residue field has a presentation
+of its completion over that field. Dimensions of its jets are the
+corresponding lengths in the algebraic local ring. -/
+theorem complete_three_parameter_jets (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
     (p : ℕ) [Fact p.Prime] [CharP A p] [PerfectField (ResidueField A)]
-    (lengths : ∀ n : ℕ, Module.length A (A ⧸ (maximalIdeal A)^n) = (n : ℕ∞)^2) :
+    (four : Module.length A (A ⧸ (maximalIdeal A)^2) = 4) :
     let B := AdicCompletion (maximalIdeal A) A
-    ∃ (K : Type u) (_ : Field K) (_ : PerfectField K) (F : FormalPointChart.Series K)
-      (q : TernaryConicCoefficients K), Nonempty (B ≃+* FormalPointChart.Surface K F) ∧
-      truncTotal 3 F = q.equation ∧ planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0 := by
+    ∃ (K : Type u) (_ : Field K) (_ : PerfectField K) (_ : Algebra K B)
+      (f : FormalPointChart.Series K →ₐ[K] B), Function.Surjective f ∧
+        ∀ n : ℕ, (Module.finrank K (B ⧸ (maximalIdeal B)^n) : ℕ∞) = Module.length A (A ⧸ (maximalIdeal A)^n) := by
   let B := AdicCompletion (maximalIdeal A) A
   let K := ResidueField B
   have char (R : Type u) [CommRing R] [Nontrivial R] (f : A →+* R) : CharP R p :=
@@ -106,10 +107,8 @@ theorem formal_double_point_of_square_lengths (A : Type u) [CommRing A] [IsLocal
   obtain ⟨j,hj⟩ := perfect_residue_section_charP B p
   let := j.toAlgebra
   have sur : Function.Surjective ((residue B).comp (algebraMap K B)) := fun b => ⟨b,hj b⟩
-  have len (n : ℕ) : Module.length B (B ⧸ (maximalIdeal B)^n) = (n : ℕ∞)^2 :=
-    (length_completed_jet A n).trans (lengths n)
   let := isNoetherianRing_adicCompletion (maximalIdeal A)
-  have rank := spanFinrank_of_length_four B ((len 2).trans (by decide))
+  have rank := spanFinrank_of_length_four B ((length_completed_jet A 2).trans four)
   obtain ⟨t,card,span⟩ := Submodule.FG.exists_span_finset_card_eq_spanFinrank (maximalIdeal B).fg_of_isNoetherianRing
   let d : Fin 3 ≃ t := Fintype.equivOfCardEq (by simp [card,rank])
   let x (i : Fin 3) : B := d i
@@ -120,20 +119,33 @@ theorem formal_double_point_of_square_lengths (A : Type u) [CommRing A] [IsLocal
     · intro hz; exact ⟨d.symm ⟨z,hz⟩,congrArg Subtype.val (d.apply_symm_apply ⟨z,hz⟩)⟩
   obtain ⟨g,onto,coeff,_⟩ := complete_local_parameter_presentation K B x (range ▸ span) sur
   let f : FormalPointChart.Series K →ₐ[K] B := { g with commutes' := coeff }
-  have jets (n : ℕ) : Module.finrank K (B ⧸ (maximalIdeal B)^n) = n^2 := by
-    let D := B ⧸ (maximalIdeal B)^n
-    have H := (length_over_coefficient_field sur D).trans (len n)
-    have fin : IsFiniteLength K D := Module.length_ne_top_iff.mp (H ▸ (by simp))
-    have := (isFiniteLength_iff_isNoetherian_isArtinian.mp fin).1
-    rw [Module.length_eq_finrank] at H
-    exact_mod_cast H
-  obtain ⟨F,ord,ker⟩ := quadratic_kernel_of_jet_dimensions f onto jets
+  refine ⟨K,inferInstance,inferInstance,inferInstance,f,onto,?_⟩
+  intro n
+  let D := B ⧸ (maximalIdeal B)^n
+  have H := (length_over_coefficient_field sur D).trans (length_completed_jet A n)
+  have : Module.Finite K (FormalPointChart.Series K ⧸ maximalIdeal (FormalPointChart.Series K)^n) :=
+    powerSeriesJets_finite K n
+  have hmap : ((maximalIdeal (FormalPointChart.Series K))^n).map f = maximalIdeal B^n := by
+    rw [Ideal.map_pow]
+    exact congrArg (·^n) (map_maximalIdeal_of_surjective f.toRingHom onto)
+  let bound := Ideal.map_le_iff_le_comap.mp hmap.le
+  let ψ := Ideal.quotientMapₐ (maximalIdeal B^n) f bound
+  have : Module.Finite K D := Module.Finite.of_surjective ψ.toLinearMap (Ideal.quotientMap_surjective (H := bound) onto)
+  exact (Module.length_eq_finrank K D).symm.trans H
+
+/-- A single defining equation of order two supplies the nonzero
+tangent conic and the completed hypersurface model. -/
+theorem formal_conic_of_quadratic_kernel {K B : Type u} [Field K] [CommRing B] [Algebra K B]
+    (f : FormalPointChart.Series K →ₐ[K] B) (onto : Function.Surjective f)
+    (F : FormalPointChart.Series K) (ord : F.order = 2) (ker : RingHom.ker f = Ideal.span {F}) :
+    ∃ q : TernaryConicCoefficients K, Nonempty (B ≃+* FormalPointChart.Surface K F) ∧ truncTotal 3 F = q.equation ∧
+      planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0 := by
   let E := (RingHom.quotientKerEquivOfSurjective onto).symm.trans (Ideal.quotEquivOfEq ker)
   let q := FormalPointChart.quadraticPart K F
   have f2 : F ∈ maximalIdeal (FormalPointChart.Series K)^2 := by
     rw [maximalIdeal_eq_span_range_X,mem_span_range_X_pow_iff_le_order,ord]; rfl
   have jet := FormalPointChart.truncTotal_eq_quadraticPart K F f2
-  refine ⟨K,inferInstance,inferInstance,F,q,⟨E⟩,jet,?_⟩
+  refine ⟨q,⟨E⟩,jet,?_⟩
   intro zero
   obtain ⟨xx,xy,xz,yy,yz,zz⟩ := planeConic_coefficients
     (zero.trans (by simp [planeConic] : 0 = planeConic (0 : K) 0 0 0 0 0))
@@ -144,5 +156,18 @@ theorem formal_double_point_of_square_lengths (A : Type u) [CommRing A] [IsLocal
     simpa [TernaryConicCoefficients.equation,xx,xy,xz,yy,yz,zz] using high
   rw [maximalIdeal_eq_span_range_X,mem_span_range_X_pow_iff_le_order,ord] at h
   exact (by decide : ¬ (3 : ℕ∞) ≤ 2) h
+
+/-- At a positive-characteristic point with perfect residue field, the
+square length function gives a quadratic formal hypersurface equation. -/
+theorem formal_double_point_of_square_lengths (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+    (p : ℕ) [Fact p.Prime] [CharP A p] [PerfectField (ResidueField A)]
+    (lengths : ∀ n : ℕ, Module.length A (A ⧸ (maximalIdeal A)^n) = (n : ℕ∞)^2) :
+    let B := AdicCompletion (maximalIdeal A) A
+    ∃ (K : Type u) (_ : Field K) (_ : PerfectField K) (F : FormalPointChart.Series K)
+      (q : TernaryConicCoefficients K), Nonempty (B ≃+* FormalPointChart.Surface K F) ∧
+      truncTotal 3 F = q.equation ∧ planeConic q.xx q.xy q.xz q.yy q.yz q.zz ≠ 0 := by
+  obtain ⟨K,_,_,_,f,onto,coeff⟩ := complete_three_parameter_jets A p ((lengths 2).trans (by decide))
+  obtain ⟨F,ord,ker⟩ := quadratic_kernel_of_jet_dimensions f onto (fun n => by exact_mod_cast (coeff n).trans (lengths n))
+  exact ⟨K,inferInstance,inferInstance,F,formal_conic_of_quadratic_kernel f onto F ord ker⟩
 
 end Resolution.Lipman

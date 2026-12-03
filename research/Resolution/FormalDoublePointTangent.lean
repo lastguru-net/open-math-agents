@@ -53,6 +53,14 @@ private theorem same_index {d e : Fin 3 →₀ ℕ} : d = e ↔ d 0 = e 0 ∧ d 
     ext i
     fin_cases i <;> assumption
 
+/-- The coefficient of the square of the first variable is the first
+coefficient of the tangent conic. -/
+theorem coeff_first_square_of_tangent (F : Series k) (q : TernaryConicCoefficients k)
+    (jet : truncTotal 3 F = q.equation) : coeff (Finsupp.single (0 : Fin 3) 2) F = q.xx := by
+  change coeff (sqIndex 0) F = _
+  rw [← coeff_truncTotal F (by simp [sqIndex] : (sqIndex 0).degree < 3),jet,equation_coeff]
+  simp [same_index,sqIndex,crossIndex]
+
 /-- At a singular hypersurface, its truncation through degree two is exactly
 the conic obtained from the six indicated coefficients. -/
 theorem truncTotal_eq_quadraticPart (H : Series k) (sing : H ∈ maximalIdeal (Series k)^2) :

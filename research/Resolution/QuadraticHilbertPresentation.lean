@@ -64,14 +64,27 @@ private theorem jetMap_surj (f : P (k := k) →ₐ[k] B) (hf : Function.Surjecti
     Function.Surjective (jetMap f hf n) :=
   Ideal.quotientMap_surjective (H := Ideal.map_le_iff_le_comap.mp (maximalPowerMap f hf n).le) hf
 
-private theorem exists_order_two_relation (f : P (k := k) →ₐ[k] B) (hf : Function.Surjective f)
-    (jets : ∀ n : ℕ, Module.finrank k (Jet B n) = n^2) :
+/-- Four independent first-order coefficients force every relation to
+have order at least two. -/
+theorem order_ge_two_of_four_first_jets (f : P (k := k) →ₐ[k] B) (hf : Function.Surjective f)
+    (four : Module.finrank k (Jet B 2) = 4) {F : P (k := k)} (kill : f F = 0) : 2 ≤ F.order := by
+  have : Module.Finite k (Jet (P (k := k)) 2) := powerSeriesJets_finite k 2
+  have : Module.Finite k (Jet B 2) := Module.Finite.of_surjective (jetMap f hf 2).toLinearMap (jetMap_surj f hf 2)
+  have bij : Function.Injective (jetMap f hf 2).toLinearMap :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by rw [finrank_powerSeriesJets,four]; decide)).mpr
+      (jetMap_surj f hf 2)
+  have z : mkJet _ 2 F = 0 := bij (by change mkJet B 2 (f F) = _; simp [kill])
+  exact (mem_pow F).mp (Ideal.Quotient.eq_zero_iff_mem.mp z)
+
+/-- A drop from ten to fewer than ten independent coefficients through
+degree two gives an exact relation of order two in the local ring. -/
+theorem exists_order_two_relation (f : P (k := k) →ₐ[k] B) (hf : Function.Surjective f)
+    (four : Module.finrank k (Jet B 2) = 4) (small : Module.finrank k (Jet B 3) < 10) :
     ∃ F : P (k := k), f F = 0 ∧ F.order = 2 := by
-  have finite (n : ℕ) : Module.Finite k (Jet (P (k := k)) n) := powerSeriesJets_finite k n
-  have finiteB (n : ℕ) : Module.Finite k (Jet B n) :=
-    Module.Finite.of_surjective (jetMap f hf n).toLinearMap (jetMap_surj f hf n)
+  have : Module.Finite k (Jet (P (k := k)) 3) := powerSeriesJets_finite k 3
+  have : Module.Finite k (Jet B 3) := Module.Finite.of_surjective (jetMap f hf 3).toLinearMap (jetMap_surj f hf 3)
   have nz : LinearMap.ker (jetMap f hf 3).toLinearMap ≠ ⊥ := LinearMap.ker_ne_bot_of_finrank_lt
-    (by rw [jets,finrank_powerSeriesJets]; decide)
+    (by rw [finrank_powerSeriesJets]; exact small)
   obtain ⟨z,hz,nz⟩ := Submodule.exists_mem_ne_zero_of_ne_bot nz
   obtain ⟨a,rfl⟩ := Ideal.Quotient.mk_surjective z
   change mkJet B 3 (f a) = 0 at hz
@@ -81,11 +94,7 @@ private theorem exists_order_two_relation (f : P (k := k) →ₐ[k] B) (hf : Fun
   let F := a-b
   have kill : f F = 0 := (map_sub f a b).trans (sub_eq_zero.mpr eq.symm)
   have z3 : mkJet _ 3 F ≠ 0 := by simpa [F,Ideal.Quotient.eq_zero_iff_mem.mpr hb] using nz
-  have bij2 : Function.Injective (jetMap f hf 2).toLinearMap :=
-    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by rw [finrank_powerSeriesJets,jets]; decide)).mpr
-      (jetMap_surj f hf 2)
-  have z2 : mkJet _ 2 F = 0 := bij2 (by change mkJet B 2 (f F) = _; simp [kill])
-  have ge : (2 : ℕ∞) ≤ F.order := (mem_pow F).mp (Ideal.Quotient.eq_zero_iff_mem.mp z2)
+  have ge := order_ge_two_of_four_first_jets f hf four kill
   have lt : F.order < 3 := lt_of_not_ge (fun h => z3 (Ideal.Quotient.eq_zero_iff_mem.mpr ((mem_pow F).mpr h)))
   refine ⟨F,kill,le_antisymm ?_ ge⟩
   lift F.order to ℕ using (ne_top_of_lt (lt.trans_le le_top)) with t
@@ -98,7 +107,7 @@ theorem quadratic_kernel_of_jet_dimensions (f : MvPowerSeries (Fin 3) k →ₐ[k
     (hf : Function.Surjective f)
     (jets : ∀ n : ℕ, Module.finrank k (B ⧸ (maximalIdeal B)^n) = n^2) :
     ∃ F : MvPowerSeries (Fin 3) k, F.order = 2 ∧ RingHom.ker f = Ideal.span {F} := by
-  obtain ⟨F,kill,ord⟩ := exists_order_two_relation f hf jets
+  obtain ⟨F,kill,ord⟩ := exists_order_two_relation f hf (jets 2) (by rw [jets]; decide)
   let S := P (k := k)
   let m := maximalIdeal S
   let J := Ideal.span {F}
