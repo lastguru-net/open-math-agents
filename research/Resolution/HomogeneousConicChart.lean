@@ -24,7 +24,8 @@ private theorem eval_planeConic (pt : Fin 2 → k) (a b c d e f : k) :
       a + b*pt 0 + c*pt 1 + d*(pt 0)^2 + e*pt 0*pt 1 + f*(pt 1)^2 := by
   simp [planeConic]
 
-private theorem planeConic_coefficients {a b c d e f A B C' D E F : k}
+/-- Equality as polynomials determines all six coefficients, including over the field of two elements. -/
+theorem planeConic_coefficients {a b c d e f A B C' D E F : k}
     (h : planeConic a b c d e f = planeConic A B C' D E F) :
     a = A ∧ b = B ∧ c = C' ∧ d = D ∧ e = E ∧ f = F := by
   have values (x y : k) := congrArg (eval ![x, y]) h
