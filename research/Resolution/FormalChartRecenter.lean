@@ -43,6 +43,15 @@ def shear (r s : k) : Series k ≃ₐ[k] Series k :=
     (AlgHom.ext fun F => by simpa using shear_inverse k (-r) (-s) F)
     (AlgHom.ext fun F => shear_inverse k r s F)
 
+theorem shear_zero (F : Series k) : shear k 0 0 F = F := by
+  have vars : shearVars k 0 0 = X := by
+    funext i
+    fin_cases i <;> simp [shearVars]
+  change shearHom k 0 0 F = F
+  simp only [shearHom,substAlgHom_apply]
+  rw [vars,← map_algebraMap_eq_subst_X]
+  simp
+
 @[simp] theorem shear_X (r s : k) (i : Fin 3) :
     shear k r s (X i) = ![X 0,X 1+C r*X 0,X 2+C s*X 0] i := shearHom_X k r s i
 

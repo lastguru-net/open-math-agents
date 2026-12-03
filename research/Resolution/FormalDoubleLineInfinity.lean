@@ -13,7 +13,10 @@ variable (k : Type u) [Field k]
 private def swapXY : Fin 3 ≃ Fin 3 := Equiv.swap 0 1
 
 /-- Write a surface equation using y as the first blowup parameter. -/
-def oppositeEquation (F : Series k) : Series k := renameEquiv k swapXY F
+def oppositeEquation : Series k ≃ₐ[k] Series k := renameEquiv k swapXY
+
+theorem opposite_X (i : Fin 3) : oppositeEquation k (X i) = ![X 1,X 0,X 2] i := by
+  fin_cases i <;> simp [oppositeEquation,swapXY,Equiv.swap_apply_def]
 
 private theorem trunc_rename (e : Fin 3 ≃ Fin 3) (F : Series k) (n : ℕ) :
     truncTotal n (renameEquiv k e F) = MvPolynomial.rename e (truncTotal n F) := by
@@ -37,6 +40,13 @@ private theorem cone_rename (p : Poly k) :
   intro i
   fin_cases i <;> simp [conePlane,oppositePlane,swapXY,Equiv.swap_apply_def]
 
+theorem conePlane_monomial (d : Fin 3 →₀ ℕ) (a : k) (hz : d 2 = 0) :
+    conePlane (MvPolynomial.monomial d a) =
+      Polynomial.C (Polynomial.C a * Polynomial.X^(d 1)) * Polynomial.X^(d 0 + d 1) := by
+  simp [conePlane,MvPolynomial.aeval_monomial,Finsupp.prod_fintype,Fin.prod_univ_succ,
+    hz,Polynomial.algebraMap_apply,pow_add,mul_pow]
+  ring
+
 private theorem cone_reflect (p : Poly k) (n : ℕ) :
     (oppositePlane k p).coeff n = Polynomial.reflect n ((conePlane p).coeff n) := by
   classical
@@ -47,10 +57,7 @@ private theorem cone_reflect (p : Poly k) (n : ℕ) :
     let T := (Polynomial.X : Polynomial (Polynomial k))
     by_cases hz : d 2 = 0
     · have f : conePlane (MvPolynomial.monomial d a) =
-          Polynomial.C (Polynomial.C a * x^(d 1)) * T^(d 0+d 1) := by
-        simp [conePlane,MvPolynomial.aeval_monomial,Finsupp.prod_fintype,Fin.prod_univ_succ,
-          hz,Polynomial.algebraMap_apply,x,T,pow_add,mul_pow]
-        ring
+          Polynomial.C (Polynomial.C a * x^(d 1)) * T^(d 0+d 1) := conePlane_monomial k d a hz
       have g : oppositePlane k (MvPolynomial.monomial d a) =
           Polynomial.C (Polynomial.C a * x^(d 0)) * T^(d 0+d 1) := by
         simp [oppositePlane,MvPolynomial.aeval_monomial,Finsupp.prod_fintype,Fin.prod_univ_succ,
