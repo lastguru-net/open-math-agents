@@ -69,9 +69,9 @@ private theorem projective_chart_quotient (k A : Type u) [CommRing k] [CommRing 
     obtain ⟨v,rfl⟩ := hb
     exact ⟨u*v,map_mul φ _ _⟩
 
-/-- Every integral finite-type affine scheme over a field embeds as a dense
-open in an integral scheme proper over the same field. -/
-theorem exists_proper_compactification_of_affine (k A : Type u) [Field k] [CommRing A] [IsDomain A]
+/-- Every integral finite-type affine scheme over an affine Noetherian base
+embeds as a dense open in an integral scheme proper over that base. -/
+theorem exists_proper_compactification_over_affine (k A : Type u) [CommRing k] [IsNoetherianRing k] [CommRing A] [IsDomain A]
     [Algebra k A] [Algebra.FiniteType k A] :
     ∃ (Y : Scheme.{u}) (_ : IsIntegral Y) (q : Y ⟶ Spec (.of k)) (j : Spec (.of A) ⟶ Y),
       IsProper q ∧ IsOpenImmersion j ∧ IsDominant j ∧
@@ -105,5 +105,13 @@ theorem exists_proper_compactification_of_affine (k A : Type u) [Field k] [CommR
   apply congrArg Spec.map
   ext x
   exact scalar x
+
+/-- Compactification over a field as a special case. -/
+theorem exists_proper_compactification_of_affine (k A : Type u) [Field k] [CommRing A] [IsDomain A]
+    [Algebra k A] [Algebra.FiniteType k A] :
+    ∃ (Y : Scheme.{u}) (_ : IsIntegral Y) (q : Y ⟶ Spec (.of k)) (j : Spec (.of A) ⟶ Y),
+      IsProper q ∧ IsOpenImmersion j ∧ IsDominant j ∧
+      (j ≫ q) = Spec.map (CommRingCat.ofHom (algebraMap k A)) :=
+  exists_proper_compactification_over_affine k A
 
 end Resolution
