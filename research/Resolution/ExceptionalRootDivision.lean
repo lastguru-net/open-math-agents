@@ -10,26 +10,28 @@ namespace Resolution.Inseparable
 open AlgebraicGeometry CategoryTheory
 universe u
 
-private abbrev pureForm {R : Type*} [CommRing R] (n : ℕ) (g : R) := ArtinSchreier.coverPolynomial n 0 g
+namespace PureCover
+
+abbrev pureForm {R : Type*} [CommRing R] (n : ℕ) (g : R) := ArtinSchreier.coverPolynomial n 0 g
 
 private theorem eval_pureForm {R T : Type*} [CommRing R] [CommRing T] (n : ℕ) (g : R)
     (i : R →+* T) (w : T) : (pureForm n g).eval₂ i w = w^n+i g := by
   simp [pureForm, ArtinSchreier.coverPolynomial]
 
-private theorem root_relation {R : Type*} [CommRing R] (n : ℕ) (g : R) :
+theorem root_relation {R : Type*} [CommRing R] (n : ℕ) (g : R) :
     (AdjoinRoot.root (pureForm n g))^n + AdjoinRoot.of (pureForm n g) g = 0 := by
   let i := AdjoinRoot.of (pureForm n g)
   let w := AdjoinRoot.root (pureForm n g)
   have eval := eval_pureForm n g i w
   exact eval.symm.trans (AdjoinRoot.eval₂_root _)
 
-private theorem pure_lift {R T : Type*} [CommRing R] [CommRing T] (n : ℕ) (g : R)
+theorem pure_lift {R T : Type*} [CommRing R] [CommRing T] (n : ℕ) (g : R)
     (i : R →+* T) (z : T) (eq : z^n + i g = 0) :
     ∃ f : AdjoinRoot (pureForm n g) →+* T, f.comp (AdjoinRoot.of _) = i ∧ f (AdjoinRoot.root _) = z := by
   have ev : (pureForm n g).eval₂ i z = 0 := (eval_pureForm n g i z).trans eq
   exact ⟨AdjoinRoot.lift i z ev,RingHom.ext (fun _ => AdjoinRoot.lift_of ev),AdjoinRoot.lift_root ev⟩
 
-private theorem pure_ext {R T : Type*} [CommRing R] [CommRing T] {g : Polynomial R}
+theorem pure_ext {R T : Type*} [CommRing R] [CommRing T] {g : Polynomial R}
     {f h : AdjoinRoot g →+* T} (coeff : f.comp (AdjoinRoot.of g) = h.comp (AdjoinRoot.of g))
     (root : f (AdjoinRoot.root g) = h (AdjoinRoot.root g)) : f = h := by
   apply RingHom.ext
@@ -39,7 +41,7 @@ private theorem pure_ext {R T : Type*} [CommRing R] [CommRing T] {g : Polynomial
     Polynomial.ringHom_ext (fun c => RingHom.congr_fun coeff c) root
   exact RingHom.congr_fun eq b
 
-private theorem pure_regular {R : Type*} [CommRing R] [Nontrivial R] (n : ℕ) (hn : 1 < n)
+theorem pure_regular {R : Type*} [CommRing R] [Nontrivial R] (n : ℕ) (hn : 1 < n)
     (a g : R) (reg : a ∈ nonZeroDivisors R) : AdjoinRoot.of (pureForm n g) a ∈ nonZeroDivisors _ := by
   let C := AdjoinRoot (pureForm n g)
   have mon := (ArtinSchreier.monic_coverPolynomial n hn 0 g).1
@@ -52,6 +54,9 @@ private theorem pure_regular {R : Type*} [CommRing R] [Nontrivial R] (n : ℕ) (
   rw [smul_zero,Algebra.smul_def]
   change algebraMap R (AdjoinRoot (pureForm n g)) a * y = 0
   rwa [AdjoinRoot.algebraMap_eq,mul_comm]
+
+end PureCover
+open PureCover
 
 /-- Dividing the ordinate by a regular factor gives a finite modification.
 The isomorphism with the indicated blowup chart specifies both its map
