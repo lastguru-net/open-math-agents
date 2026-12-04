@@ -43,10 +43,10 @@ variable (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
 /-- Normalizing the same projective direction by another nonzero
 coordinate can only increase the prepared order. The reverse comparison
 follows by interchanging the two charts. -/
-theorem overlap_prepared_order_le (l j : σ) (a b : σ → k) (nz : direction j b l ≠ 0)
+theorem overlap_divisible_order_le {m : ℕ} (div : p ∣ m) (l j : σ) (a b : σ → k) (nz : direction j b l ≠ 0)
     (same : ∀ i, direction l a i * direction j b l = direction j b i)
-    (f g h : S σ k) (left : subst (pointVariable l a) f = X l^p*g)
-    (right : subst (pointVariable j b) f = X j^p*h) : (prepared p g).order ≤ (prepared p h).order := by
+    (f g h : S σ k) (left : subst (pointVariable l a) f = X l^m*g)
+    (right : subst (pointVariable j b) f = X j^m*h) : (prepared p g).order ≤ (prepared p h).order := by
   obtain ⟨u,v,cc,vl,eq⟩ := overlap_subst l j a b nz same
   have hv : HasSubst v := ⟨fun i => cc i ▸ IsNilpotent.zero,fun _ => Set.toFinite _⟩
   have comp := congrArg (subst v) left
@@ -56,18 +56,27 @@ theorem overlap_prepared_order_le (l j : σ) (a b : σ → k) (nz : direction j 
     intro bad
     have eq := congrArg (coeff (Finsupp.single j 1)) bad
     simp [coeff_X] at eq
-  have rep : h = (u : S σ k)^p*subst v g := by
-    apply mul_left_cancel₀ (pow_ne_zero p xx)
+  have rep : h = (u : S σ k)^m*subst v g := by
+    apply mul_left_cancel₀ (pow_ne_zero m xx)
     rw [comp]
     ring
-  have shifted : h-((u : S σ k)*subst v (rootPart p g))^p = (u : S σ k)^p*subst v (prepared p g) := by
-    rw [rep,mul_pow,prepared,subst_sub hv,subst_pow hv,mul_sub]
+  obtain ⟨n,hn⟩ := div
+  have factor : ((u : S σ k)^n)^p = (u : S σ k)^m := by rw [← pow_mul, mul_comm n p,← hn]
+  have shifted : h-((u : S σ k)^n*subst v (rootPart p g))^p = (u : S σ k)^m*subst v (prepared p g) := by
+    rw [rep,mul_pow,factor,prepared,subst_sub hv,subst_pow hv,mul_sub]
   have one : 1 ≤ ⨅ i, (v i).order := le_iInf fun i => one_le_order_iff_constCoeff_eq_zero.mpr (cc i)
   have bound : (prepared p g).order ≤ (subst v (prepared p g)).order :=
     (le_mul_of_one_le_left' one).trans (le_order_subst hv _)
-  have last := weightedOrder_translate_le_prepared p h ((u : S σ k)*subst v (rootPart p g)) (fun _ => 1)
+  have last := weightedOrder_translate_le_prepared p h ((u : S σ k)^n*subst v (rootPart p g)) (fun _ => 1)
   rw [shifted] at last
   exact bound.trans ((le_add_self.trans le_order_mul).trans last)
+
+/-- Overlap comparison for the ordinary point blowup. -/
+theorem overlap_prepared_order_le (l j : σ) (a b : σ → k) (nz : direction j b l ≠ 0)
+    (same : ∀ i, direction l a i * direction j b l = direction j b i)
+    (f g h : S σ k) (left : subst (pointVariable l a) f = X l^p*g)
+    (right : subst (pointVariable j b) f = X j^p*h) : (prepared p g).order ≤ (prepared p h).order :=
+  overlap_divisible_order_le p (dvd_refl _) l j a b nz same f g h left right
 
 /-- The prepared order is intrinsic to the projective direction, including
 when the two affine descriptions use different exceptional parameters. -/

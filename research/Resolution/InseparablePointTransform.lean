@@ -36,15 +36,23 @@ theorem prepared_order_shear (j : σ) (a : σ → k) (f : MvPowerSeries σ k) :
 
 /-- At a rational direction the prepared transform is obtained by
 shearing, preparing again, and dividing on the unshifted chart. -/
+theorem prepared_point_division_iff {m : ℕ} (hm : p ∣ m) (j : σ) (a : σ → k) (f g : MvPowerSeries σ k) (n : ℕ)
+    (pull : subst (pointVariable j a) f = (X j)^m*g) :
+    n ≤ (prepared p g).order ↔ ∀ d : σ →₀ ℕ,
+      coeff d (prepared p (subst (shearVariable j a) f)) ≠ 0 → m+n+d j ≤ 2*d.degree := by
+  rw [point_pullback] at pull
+  have h := prepared_divisible_transform p (other j) j (Finset.notMem_erase _ _) hm _ _ pull
+  have h0 : subst (pointVariable j (0 : σ → k)) (prepared p (subst (shearVariable j a) f)) =
+      (X j)^m * prepared p g := by rwa [point_pullback,shear_zero]
+  simpa only [shear_zero] using order_point_transform_iff j (0 : σ → k) _ _ m n h0
+
+/-- At a rational direction the prepared transform is obtained by
+shearing, preparing again, and dividing on the unshifted chart. -/
 theorem prepared_point_transform_iff (j : σ) (a : σ → k) (f g : MvPowerSeries σ k) (n : ℕ)
     (pull : subst (pointVariable j a) f = (X j)^p*g) :
     n ≤ (prepared p g).order ↔ ∀ d : σ →₀ ℕ,
-      coeff d (prepared p (subst (shearVariable j a) f)) ≠ 0 → p+n+d j ≤ 2*d.degree := by
-  rw [point_pullback] at pull
-  have h := prepared_strict_transform p (other j) j (Finset.notMem_erase _ _) _ _ pull
-  have h0 : subst (pointVariable j (0 : σ → k)) (prepared p (subst (shearVariable j a) f)) =
-      (X j)^p * prepared p g := by rwa [point_pullback,shear_zero]
-  simpa only [shear_zero] using order_point_transform_iff j (0 : σ → k) _ _ p n h0
+      coeff d (prepared p (subst (shearVariable j a) f)) ≠ 0 → p+n+d j ≤ 2*d.degree :=
+  prepared_point_division_iff p (dvd_refl _) j a f g n pull
 
 /-- Factor out the exceptional power contributed by the old prepared
 order. At every rational direction, even after a new cleaning, the

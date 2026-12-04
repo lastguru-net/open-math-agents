@@ -53,10 +53,10 @@ private theorem prepared_subst_prepared {v : σ → MvPowerSeries σ k} (hv : Ha
 /-- Rectification commutes with the actual exceptional division of the
 prepared coefficient. A target translation may be chosen independently
 at each blowup. -/
-theorem branch_prepared_point_transform (j : σ) (a : ℕ → σ → k) (n : ℕ) (f g t : MvPowerSeries σ k)
-    (step : subst (pointVariable j (a n)) (prepared p f) = X j^p*(g+t^p)) :
+theorem branch_prepared_division {m : ℕ} (div : p ∣ m) (j : σ) (a : ℕ → σ → k) (n : ℕ) (f g t : MvPowerSeries σ k)
+    (step : subst (pointVariable j (a n)) (prepared p f) = X j^m*(g+t^p)) :
     let e r := branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a r)
-    subst (chartVariable (other j) j) (prepared p (e n f)) = X j^p*prepared p (e (n+1) g) := by
+    subst (chartVariable (other j) j) (prepared p (e n f)) = X j^m*prepared p (e (n+1) g) := by
   let S := other j
   have hj : j ∉ S := Finset.notMem_erase _ _
   let e r := branchEquiv S j hj (tails a r)
@@ -65,13 +65,30 @@ theorem branch_prepared_point_transform (j : σ) (a : ℕ → σ → k) (n : ℕ
   have xj : branchVariable S j (tails a (n+1)) j = X j := by simp [branchVariable,hj]
   have eq := branch_chart j a n (prepared p f)
   rw [step,subst_mul hw,subst_pow hw,subst_X hw,xj,subst_add hw,subst_pow hw] at eq
-  have chart := prepared_strict_transform p S j hj _ _ eq
+  have chart := prepared_divisible_transform p S j hj div _ _ eq
   have clean (G u : MvPowerSeries σ k) : prepared p (G+u^p) = prepared p G := by
     simpa only [add_sub_cancel_right] using (prepared_translate p (G+u^p) u).symm
   change subst (chartVariable S j) (prepared p (subst (branchVariable S j (tails a n)) (prepared p f))) = _ at chart
   rw [prepared_subst_prepared p hv] at chart
-  change subst (chartVariable S j) (prepared p (e n f)) = X j^p*prepared p (e (n+1) g)
+  change subst (chartVariable S j) (prepared p (e n f)) = X j^m*prepared p (e (n+1) g)
   simpa only [e,branchEquiv_apply,clean] using chart
+
+/-- The branch identity for the ordinary cover blowup. -/
+theorem branch_prepared_point_transform (j : σ) (a : ℕ → σ → k) (n : ℕ) (f g t : MvPowerSeries σ k)
+    (step : subst (pointVariable j (a n)) (prepared p f) = X j^p*(g+t^p)) :
+    let e r := branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a r)
+    subst (chartVariable (other j) j) (prepared p (e n f)) = X j^p*prepared p (e (n+1) g) :=
+  branch_prepared_division p (dvd_refl _) j a n f g t step
+
+/-- A fixed-chart run divided at a p-divisible weight cuts out a smooth
+formal curve on which the initial prepared coefficient vanishes to that order. -/
+theorem divided_run_curve_center {m : ℕ} (hm : p ∣ m) (j : σ) (a : ℕ → σ → k) (f t : ℕ → MvPowerSeries σ k)
+    (step : ∀ n, subst (pointVariable j (a n)) (prepared p (f n)) = X j^m*(f (n+1)+(t n)^p)) :
+    let e := branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a 0)
+    CenterOrderAtLeast (other j) m (prepared p (e (f 0))) :=
+  repeated_chart_center (other j) j (Finset.notMem_erase _ _) m
+    (fun r => prepared p (branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a r) (f r)))
+    (fun r => branch_prepared_division p hm j a r _ _ _ (step r))
 
 /-- Infinitely many p-divisions already give a formal curve along which
 the whole prepared coefficient has order at least p, with no condition
@@ -80,9 +97,7 @@ theorem point_run_cover_center (j : σ) (a : ℕ → σ → k) (f t : ℕ → Mv
     (step : ∀ n, subst (pointVariable j (a n)) (prepared p (f n)) = X j^p*(f (n+1)+(t n)^p)) :
     let e := branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a 0)
     CenterOrderAtLeast (other j) p (prepared p (e (f 0))) :=
-  repeated_chart_center (other j) j (Finset.notMem_erase _ _) p
-    (fun r => prepared p (branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a r) (f r)))
-    (fun r => branch_prepared_point_transform p j a r _ _ _ (step r))
+  divided_run_curve_center p (dvd_refl _) j a f t step
 
 /-- With no old exceptional component transverse to the chart axis, a
 sequence of rational point blowups either lowers the residual order

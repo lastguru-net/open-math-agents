@@ -74,16 +74,16 @@ variable (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
 
 /-- If the maximal residual order survives, the old tangent differential
 annihilates the point direction. The order m can exceed p. -/
-theorem gradient_vanishes_of_persistent_point (j : σ) (a : σ → k) (f g t : MvPowerSeries σ k)
-    (m : ℕ) (ord : (prepared p f).order = m) (hp : p ≤ m)
-    (pull : subst (pointVariable j a) (prepared p f) = X j^p*(g+t^p))
-    (persist : (2*m-p : ℕ) ≤ (prepared p g).order) :
+theorem gradient_vanishes_of_divisible_point {n : ℕ} (div : p ∣ n) (j : σ) (a : σ → k) (f g t : MvPowerSeries σ k)
+    (m : ℕ) (ord : (prepared p f).order = m) (_hp : n ≤ m)
+    (pull : subst (pointVariable j a) (prepared p f) = X j^n*(g+t^p))
+    (persist : (2*m-n : ℕ) ≤ (prepared p g).order) :
     ∑ i, MvPolynomial.C (direction j a i)*MvPolynomial.pderiv i (initialPolynomial (prepared p f)) = 0 := by
   let h := prepared p f
   let H := initialPolynomial h
   have keep : prepared p (g+t^p) = prepared p g := by
     simpa only [add_sub_cancel_right] using (prepared_translate p (g+t^p) t).symm
-  have bound := (prepared_point_transform_iff p j a h (g+t^p) (2*m-p) pull).mp (keep ▸ persist)
+  have bound := (prepared_point_division_iff p div j a h (g+t^p) (2*m-n) pull).mp (keep ▸ persist)
   have hom := homogeneous_shear j a H (initialPolynomial_homogeneous h ord)
   apply shearPoly_injective j a
   rw [map_zero,← pderiv_shear]
@@ -110,5 +110,14 @@ theorem gradient_vanishes_of_persistent_point (j : σ) (a : σ → k) (f g t : M
       contrapose! deg
       exact (hom.degree_eq_sum_deg_support (MvPolynomial.mem_support_iff.mpr deg)).symm
     exact mul_eq_zero_of_left z _
+
+/-- If the maximal residual order survives, the old tangent differential
+annihilates the point direction. The order m can exceed p. -/
+theorem gradient_vanishes_of_persistent_point (j : σ) (a : σ → k) (f g t : MvPowerSeries σ k)
+    (m : ℕ) (ord : (prepared p f).order = m) (hp : p ≤ m)
+    (pull : subst (pointVariable j a) (prepared p f) = X j^p*(g+t^p))
+    (persist : (2*m-p : ℕ) ≤ (prepared p g).order) :
+    ∑ i, MvPolynomial.C (direction j a i)*MvPolynomial.pderiv i (initialPolynomial (prepared p f)) = 0 :=
+  gradient_vanishes_of_divisible_point p (dvd_refl _) j a f g t m ord hp pull persist
 
 end Resolution.Inseparable

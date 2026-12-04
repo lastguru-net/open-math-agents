@@ -1,4 +1,4 @@
-import research.Resolution.PersistentPointBranch
+import research.Resolution.DivisibleOrderPointOrCurve
 
 /-! Local multiplicity improvement for purely inseparable threefold
 hypersurfaces whose prepared coefficient has order exactly p.
@@ -48,30 +48,16 @@ such formal germ admits finite geometric point improvement or a single
 improving curve blowup, in arbitrary prime characteristic. -/
 theorem order_p_point_or_curve (f : TernarySeries k) (ord : (prepared p f).order = p) :
     (∃ j, FinitePointImprovement.{u,v} p j f) ∨ FormalCurveImprovement.{u,v} p f := by
-  classical
-  obtain ⟨j,contains⟩ := exists_persistent_chart.{u,v} p f ord
-  by_cases done : FinitePointImprovement.{u,v} p j f
-  · exact Or.inl ⟨j,done⟩
-  right
-  let Z := {g : TernarySeries k // (prepared p g).order = p ∧
-    AtPersistentDirections.{u,v} p g (fun _ _ _ v => v j ≠ 0) ∧ ¬ FinitePointImprovement.{u,v} p j g}
-  have advance (z : Z) : ∃ (b : Fin 3 → k) (h : Z),
-      subst (pointVariable j b) (prepared p z.val) = X j^p*h.val := by
-    obtain terminal | ⟨b,h,step,ho,pl,only⟩ := persistent_chart_step.{u,v} p z.val z.2.1 j z.2.2.1
-    · exact False.elim (z.2.2.2 (.last _ terminal))
-    have avoid : ¬ FinitePointImprovement.{u,v} p j h := fun finished =>
-      z.2.2.2 (.next _ _ b step ho only finished)
-    exact ⟨b,⟨h,ho,transverse_contains.{u,v} p h ho j pl,avoid⟩,step⟩
-  choose directionAt child step using advance
-  let path (n : ℕ) : Z := Nat.rec (⟨f,ord,contains,done⟩ : Z) (fun _ z => child z) n
-  let a (n : ℕ) := directionAt (path n)
-  let F (n : ℕ) := (path n).val
-  let T (_ : ℕ) : TernarySeries k := 0
-  have pull (n : ℕ) : subst (pointVariable j (a n)) (prepared p (F n)) = X j^p*(F (n+1)+(T n)^p) := by
-    simpa only [T,zero_pow (Fact.out : p.Prime).ne_zero,add_zero] using step (path n)
-  let e := branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a 0)
-  refine ⟨j,e,point_run_cover_center p j a F T pull,?_⟩
-  intro K _ _ _ φ
-  exact (order_p_point_run_improves p φ j a F T ord pull).2
+  obtain points | ⟨j,e,along,charts⟩ := divisible_order_point_or_curve.{u,v} p (dvd_refl _) f ord
+  · obtain ⟨j,tree⟩ := points
+    left
+    refine ⟨j,?_⟩
+    clear ord
+    induction tree with
+    | last g terminal => exact .last g terminal
+    | next g h b step high unique _ ih => exact .next g h b step high unique ih
+  · refine Or.inr ⟨j,e,along,fun K _ _ _ φ i l ij lj il v => ?_⟩
+    obtain ⟨g,pull,low⟩ := charts K φ i l ij lj il v
+    exact ⟨g,pull,low,cover_ambient_order_drop p g low⟩
 
 end Resolution.Inseparable

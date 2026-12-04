@@ -14,12 +14,12 @@ variable {k : Type u} [Field k] (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectFie
 
 /-- The direction vector over k is independent of residue extension,
 chart, point, and translation of the cover coordinate. -/
-theorem persistent_point_line (f : MvPowerSeries (Fin 3) k) (m : ℕ)
-    (ord : (prepared p f).order = m) (hp : p ≤ m) (div : p ∣ m) :
+theorem divisible_point_line {n : ℕ} (hn : p ∣ n) (f : MvPowerSeries (Fin 3) k) (m : ℕ)
+    (ord : (prepared p f).order = m) (hp : n ≤ m) (div : p ∣ m) :
     ∃ w : Fin 3 → k, w ≠ 0 ∧ ∀ (K : Type v) [Field K] [CharP K p] [PerfectField K]
       (φ : k →+* K) (j : Fin 3) (a : Fin 3 → K) (g t : MvPowerSeries (Fin 3) K),
-      subst (pointVariable j a) (map φ (prepared p f)) = X j^p*(g+t^p) →
-      (2*m-p : ℕ) ≤ (prepared p g).order →
+      subst (pointVariable j a) (map φ (prepared p f)) = X j^n*(g+t^p) →
+      (2*m-n : ℕ) ≤ (prepared p g).order →
       w j ≠ 0 ∧ ∀ i, direction j a i = φ (w i / w j) := by
   let H := initialPolynomial (prepared p f)
   have hom : H.IsHomogeneous m := initialPolynomial_homogeneous _ ord
@@ -29,7 +29,7 @@ theorem persistent_point_line (f : MvPowerSeries (Fin 3) k) (m : ℕ)
   intro K _ _ _ φ j a g t pull persist
   have deg : (prepared p (map φ f)).order = m := by rw [prepared_map_field,order_map_field,ord]
   rw [← prepared_map_field] at pull
-  have kill := gradient_vanishes_of_persistent_point p j a (map φ f) g t m deg hp pull persist
+  have kill := gradient_vanishes_of_divisible_point p hn j a (map φ f) g t m deg hp pull persist
   rw [prepared_map_field,initialPolynomial_map_field] at kill
   obtain ⟨s,seq⟩ := line K φ (direction j a) kill
   have unit : 1 = s*φ (w j) := by simpa [direction] using congrFun seq j
@@ -41,6 +41,16 @@ theorem persistent_point_line (f : MvPowerSeries (Fin 3) k) (m : ℕ)
     direction j a i * φ (w j) = (s*φ (w i))*φ (w j) := by rw [congrFun seq i]; rfl
     _ = φ (w i)*(s*φ (w j)) := by ring
     _ = φ (w i) := by rw [← unit,mul_one]
+
+/-- The line bound for an ordinary point blowup of the cover. -/
+theorem persistent_point_line (f : MvPowerSeries (Fin 3) k) (m : ℕ)
+    (ord : (prepared p f).order = m) (hp : p ≤ m) (div : p ∣ m) :
+    ∃ w : Fin 3 → k, w ≠ 0 ∧ ∀ (K : Type v) [Field K] [CharP K p] [PerfectField K]
+      (φ : k →+* K) (j : Fin 3) (a : Fin 3 → K) (g t : MvPowerSeries (Fin 3) K),
+      subst (pointVariable j a) (map φ (prepared p f)) = X j^p*(g+t^p) →
+      (2*m-p : ℕ) ≤ (prepared p g).order →
+      w j ≠ 0 ∧ ∀ i, direction j a i = φ (w i / w j) :=
+  divisible_point_line p (dvd_refl _) f m ord hp div
 
 /-- Outside this one base-field direction the order of the cover equation
 drops below p in the actual ambient local ring, at every lift. -/

@@ -126,16 +126,36 @@ private theorem clean_mul_exceptional (j : σ) (f : MvPowerSeries σ k) (clean :
     rw [eq,diff,clean,one_mul]
   · rfl
 
+omit [Fintype σ] in
+/-- Multiplying by any p-divisible power of the exceptional parameter
+commutes with preparation of the coefficient. -/
+theorem prepared_exceptional_multiple (j : σ) {m : ℕ} (hm : p ∣ m) (g : MvPowerSeries σ k) :
+    prepared p (X j^m*g) = X j^m*prepared p g := by
+  obtain ⟨n,rfl⟩ := hm
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have eq := prepared_translate p ((X j)^p*(X j^(p*n)*g)) (X j * rootPart p (X j^(p*n)*g))
+    rw [mul_pow,← mul_sub] at eq
+    have comp := eq.symm.trans (prepared_of_clean p _
+      (clean_mul_exceptional p j _ (coeff_prepared_multiple p (X j^(p*n)*g))))
+    change prepared p (X j^p*(X j^(p*n)*g)) = X j^p*prepared p (X j^(p*n)*g) at comp
+    rw [Nat.mul_succ,add_comm (p*n),pow_add,mul_assoc,comp,ih,mul_assoc]
+
+/-- The divided chart for a p-divisible exponent can be prepared before
+or after removing the exceptional power. -/
+theorem prepared_divisible_transform (T : Finset σ) (j : σ) (hj : j ∉ T) {m : ℕ} (hm : p ∣ m)
+    (f g : MvPowerSeries σ k) (transform : subst (chartVariable T j) f = (X j)^m*g) :
+    subst (chartVariable T j) (prepared p f) = (X j)^m*prepared p g := by
+  rw [← prepared_chart p T j hj,transform,prepared_exceptional_multiple p j hm]
+
 /-- Dividing by the exceptional parameter to the pth power also commutes
 with preparation. This compares the two strict transforms, including all
 coefficients of the series. -/
 theorem prepared_strict_transform (T : Finset σ) (j : σ) (hj : j ∉ T) (f g : MvPowerSeries σ k)
     (transform : subst (chartVariable (k := k) T j) f = (X j)^p*g) :
-    subst (chartVariable (k := k) T j) (prepared p f) = (X j)^p*prepared p g := by
-  rw [← prepared_chart p T j hj,transform]
-  have eq := prepared_translate p ((X j)^p*g) (X j * rootPart p g)
-  rw [mul_pow,← mul_sub] at eq
-  exact eq.symm.trans (prepared_of_clean p _ (clean_mul_exceptional p j _ (coeff_prepared_multiple p g)))
+    subst (chartVariable (k := k) T j) (prepared p f) = (X j)^p*prepared p g :=
+  prepared_divisible_transform p T j hj (dvd_refl _) f g transform
 
 /-- For a permissible coordinate center the divided series exists. The
 same division after preparation produces the prepared strict transform. -/

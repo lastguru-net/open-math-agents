@@ -16,31 +16,40 @@ variable (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
 /-- When the initial order equals the inseparability degree, a strict
 transform in a codimension-two chart has prepared order strictly below
 p. A single surviving tangent term would have to be a pure pth power. -/
-theorem order_p_curve_strict (i j : σ) (ij : i ≠ j) (a : σ → k) (f g t : MvPowerSeries σ k)
-    (ord : (prepared p f).order = p)
-    (pull : subst (centerVariable {i} j a) (prepared p f) = X j^p*(g+t^p)) :
-    (prepared p g).order < p := by
+theorem divisible_curve_strict {m : ℕ} (div : p ∣ m) (i j : σ) (ij : i ≠ j) (a : σ → k) (f g t : MvPowerSeries σ k)
+    (ord : (prepared p f).order = m)
+    (pull : subst (centerVariable {i} j a) (prepared p f) = X j^m*(g+t^p)) :
+    (prepared p g).order < m := by
   let b := centerDirection {i} a
   let F := subst (shearVariable j b) (prepared p f)
   let H := prepared p F
   have hj : j ∉ ({i} : Finset σ) := by simpa using ij.symm
   have eq : prepared p (prepared p f) = prepared p f := prepared_translate p f (rootPart p f)
-  have ho : H.order = p := (prepared_order_shear p j b (prepared p f)).trans (by rwa [eq])
+  have ho : H.order = m := (prepared_order_shear p j b (prepared p f)).trans (by rwa [eq])
   rw [center_pullback {i} j hj] at pull
-  have tr := prepared_strict_transform p {i} j hj F (g+t^p) pull
+  have tr := prepared_divisible_transform p {i} j hj div F (g+t^p) pull
   have clean : prepared p (g+t^p) = prepared p g := by
     simpa only [add_sub_cancel_right] using (prepared_translate p (g+t^p) t).symm
   rw [clean] at tr
-  obtain ⟨bd,tangent⟩ := center_transform_order {i} j hj p H (prepared p g) ho tr
+  obtain ⟨bd,tangent⟩ := center_transform_order {i} j hj m H (prepared p g) ho tr
   apply lt_of_le_of_ne bd
   intro same
   obtain ⟨⟨d,hd,deg⟩,_⟩ := order_eq_nat.mp ho
   have pure := single_of_degree i deg (by simpa using (tangent same d hd deg).1)
-  have mult : d = p • Finsupp.single i 1 := by
-    rw [pure]
+  obtain ⟨n,eq⟩ := div
+  have mult : d = p • Finsupp.single i n := by
+    rw [pure,eq]
     ext l
     by_cases li : l = i <;> simp [li,Finsupp.single_eq_of_ne]
   exact hd (mult ▸ coeff_prepared_multiple p F _)
+
+
+/-- Strict improvement at order p for the ordinary curve blowup. -/
+theorem order_p_curve_strict (i j : σ) (ij : i ≠ j) (a : σ → k) (f g t : MvPowerSeries σ k)
+    (ord : (prepared p f).order = p)
+    (pull : subst (centerVariable {i} j a) (prepared p f) = X j^p*(g+t^p)) :
+    (prepared p g).order < p :=
+  divisible_curve_strict p (dvd_refl _) i j ij a f g t ord pull
 
 omit [DecidableEq σ] in
 /-- Strict prepared order is detected in the ambient localized
@@ -80,6 +89,39 @@ theorem order_two_cover_regular {k : Type*} [Field k] [CharP k 2] [PerfectField 
 
 variable {K : Type*} [Field K] [CharP K p] [PerfectField K]
 
+/-- A persistent point run divided at the full p-divisible order gives a curve
+whose equally divided charts have strictly smaller prepared order. -/
+theorem divisible_point_run_improves {m : ℕ} (hm : p ∣ m) (φ : k →+* K) (j : Fin 3) (a : ℕ → Fin 3 → k)
+    (f t : ℕ → MvPowerSeries (Fin 3) k) (ord : (prepared p (f 0)).order = m)
+    (step : ∀ r, subst (pointVariable j (a r)) (prepared p (f r)) = X j^m*(f (r+1)+(t r)^p)) :
+    let e := branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a 0)
+    let h := prepared p (e (f 0))
+    CenterOrderAtLeast (other j) m h ∧ ∀ (i l : Fin 3), i ≠ j → l ≠ j → i ≠ l → ∀ v : Fin 3 → K,
+      ∃ g : MvPowerSeries (Fin 3) K, subst (centerVariable {i} l v) (map φ h) = X l^m*g ∧
+        (prepared p g).order < m := by
+  let e := branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a 0)
+  have along := divided_run_curve_center p hm j a f t step
+  have ho : (prepared p (e (f 0))).order = m := by
+    dsimp only [e]
+    rw [branchEquiv_apply]
+    exact (branch_prepared_invariants p ∅ _ _ (Finset.notMem_erase _ _) (by simp) _ _).1.trans ord
+  refine ⟨along,fun i l ji jl il v => ?_⟩
+  have normals (J I L : Fin 3) (_ : I ≠ J) (_ : L ≠ J) (_ : I ≠ L) : insert L ({I} : Finset (Fin 3)) = other J := by decide +revert
+  have pair := normals j i l ji jl il
+  have hl : l ∉ ({i} : Finset (Fin 3)) := by simpa using il.symm
+  let H := prepared p (e (f 0))
+  have extAlong : CenterOrderAtLeast (insert l {i}) m (map φ H) := by
+    intro d hd
+    rw [pair]
+    apply along d
+    rwa [coeff_map,map_ne_zero] at hd
+  obtain ⟨g,div,_⟩ := rational_center_transform {i} l hl v m (map φ H)
+    ((order_map_field φ H).trans ho) ((centerOrder_iff_ideal_power {i} l hl m _).mp extAlong)
+  have low := divisible_curve_strict p hm i l il v (map φ (e (f 0))) g 0
+    (by rwa [prepared_map_field,order_map_field])
+    (by simpa only [prepared_map_field,zero_pow (Fact.out : p.Prime).ne_zero,add_zero] using div)
+  exact ⟨g,div,low⟩
+
 /-- A persistent sequence of point blowups with initial prepared order
 p can be replaced in the completed three-dimensional base by one curve
 blowup that lowers the ambient hypersurface order at every direction. -/
@@ -94,20 +136,10 @@ theorem order_p_point_run_improves (φ : k →+* K) (j : Fin 3) (a : ℕ → Fin
           let A := MvPowerSeries (Fin 3) K
           let Q := LocalPolynomialOrder.center (maximalIdeal A) b
           algebraMap (Polynomial A) (Localization.AtPrime Q) (ArtinSchreier.coverPolynomial p 0 g) ∉
-            maximalIdeal (Localization.AtPrime Q)^p := by
-  let e := branchEquiv (other j) j (Finset.notMem_erase _ _) (tails a 0)
-  have along := point_run_cover_center p j a f t step
-  have ho : (prepared p (e (f 0))).order = p := by
-    dsimp only [e]
-    rw [branchEquiv_apply]
-    exact (branch_prepared_invariants p ∅ _ _ (Finset.notMem_erase _ _) (by simp) _ _).1.trans ord
-  refine ⟨along,fun i l ji jl il v => ?_⟩
-  have normals (J I L : Fin 3) (_ : I ≠ J) (_ : L ≠ J) (_ : I ≠ L) : insert L ({I} : Finset (Fin 3)) = other J := by decide +revert
-  have pair := normals j i l ji jl il
-  obtain ⟨g,div,_⟩ := exists_improving_curve_chart φ p i l il v p le_rfl _ ho (by rwa [pair])
-  have low := order_p_curve_strict p i l il v (map φ (e (f 0))) g 0
-    (by rwa [prepared_map_field,order_map_field])
-    (by simpa only [prepared_map_field,zero_pow (Fact.out : p.Prime).ne_zero,add_zero] using div)
+            maximalIdeal (Localization.AtPrime Q)^p  := by
+  obtain ⟨along,charts⟩ := divisible_point_run_improves p (dvd_refl _) φ j a f t ord step
+  refine ⟨along,fun i l ij lj il v => ?_⟩
+  obtain ⟨g,div,low⟩ := charts i l ij lj il v
   exact ⟨g,div,low,cover_ambient_order_drop p g low⟩
 
 end Resolution.Inseparable
