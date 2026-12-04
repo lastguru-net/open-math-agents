@@ -12,7 +12,7 @@ variable {k : Type u} [Field k] [PerfectField k] (p : ℕ) [Fact p.Prime] [CharP
 
 /-- Adjoining an equation differing from a unit multiple of another
 equation by a member of the given ideal generates the same ideal. -/
-private theorem sup_span_of_unit_congruence {A : Type*} [CommRing A] (I : Ideal A)
+theorem sup_span_of_unit_congruence {A : Type*} [CommRing A] (I : Ideal A)
     {z y d : A} (unit : IsUnit d) (err : y-d*z ∈ I) :
     I ⊔ Ideal.span {y} = I ⊔ Ideal.span {z} := by
   apply le_antisymm <;> refine sup_le le_sup_left ((Ideal.span_singleton_le_iff_mem _).mpr ?_)

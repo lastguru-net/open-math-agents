@@ -86,12 +86,12 @@ private theorem lift_compatibility (a : ℕ → k) (n : ℕ) (g : Plane) :
     change lineChange a n (X 2)=evaluated _ (Polynomial.X.map _)
     rw [Polynomial.map_X]; simpa [evaluated] using lineChange_two a n
 
-/-- The rectifying change takes the completed ideal of the regular
-algebraic plane curve exactly to the coordinate-axis ideal. -/
-theorem separated_graph_ideal (a : ℕ → k) (n : ℕ) (g : Plane) (root : onGraph (lineGraph a n) g=0)
+/-- The selected regular curve equation becomes the second transverse
+coordinate times a unit in the completed local ring. -/
+theorem separated_graph_associated (a : ℕ → k) (n : ℕ) (g : Plane) (root : onGraph (lineGraph a n) g=0)
     (smooth : g∉(origin k)^2) :
     let e := branchEquiv (other (1:Fin 3)) 1 (Finset.notMem_erase _ _) (tails (fun r => lineDirection (a r)) n)
-    (Ideal.span {X (0:Fin 3),((liftPlane k g : Poly):Series)}).map e.toRingHom=Ideal.span {X 0,X 2} := by
+    Associated (e ((liftPlane k g : Poly):Series)) (X 2) := by
   let b := lineGraph a n
   let e := lineChange a n
   obtain ⟨v,factor,non⟩ := smooth_graph_factor g b (lineGraph_constant a n) root smooth
@@ -102,10 +102,24 @@ theorem separated_graph_ideal (a : ℕ → k) (n : ℕ) (g : Plane) (root : onGr
   have linear : evaluated b Polynomial.X-evaluated b (Polynomial.C b)=X 2 := by simp [evaluated]
   change e ((liftPlane k g : Poly):Series)=(evaluated b Polynomial.X-evaluated b (Polynomial.C b))*evaluated b v at lc
   rw [linear] at lc
+  change Associated (e ((liftPlane k g : Poly):Series)) (X 2)
+  rw [lc]
+  exact associated_mul_unit_left _ _ unit
+
+/-- The rectifying change takes the completed ideal of the regular
+algebraic plane curve exactly to the coordinate-axis ideal. -/
+theorem separated_graph_ideal (a : ℕ → k) (n : ℕ) (g : Plane) (root : onGraph (lineGraph a n) g=0)
+    (smooth : g∉(origin k)^2) :
+    let e := branchEquiv (other (1:Fin 3)) 1 (Finset.notMem_erase _ _) (tails (fun r => lineDirection (a r)) n)
+    (Ideal.span {X (0:Fin 3),((liftPlane k g : Poly):Series)}).map e.toRingHom=Ideal.span {X 0,X 2} := by
+  let e := lineChange a n
+  have assoc : Associated (e ((liftPlane k g : Poly):Series)) (X 2) := separated_graph_associated a n g root smooth
+  obtain ⟨u,eu⟩ := assoc.symm
   change (Ideal.span {X (0:Fin 3),((liftPlane k g : Poly):Series)}).map e.toRingHom=_
   rw [Ideal.map_span,Set.image_insert_eq,Set.image_singleton]
   change Ideal.span {e (X 0),e ((liftPlane k g : Poly):Series)}=_
-  rw [show e (X 0)=X 0 from rational_line_fixes_zero a n,lc,Ideal.span_insert,Ideal.span_singleton_mul_right_unit unit]
+  rw [show e (X 0)=X 0 from rational_line_fixes_zero a n,← eu,Ideal.span_insert,
+    Ideal.span_singleton_mul_right_unit u.isUnit]
   exact (Ideal.span_insert _ _).symm
 
 end Resolution.ArtinSchreier
