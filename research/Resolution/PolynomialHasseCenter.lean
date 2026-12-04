@@ -15,7 +15,7 @@ variable {σ k : Type*} [CommRing k]
 def polynomialTaylor : MvPolynomial σ k →+* MvPolynomial σ (MvPolynomial σ k) :=
   eval₂Hom (C.comp C) (fun i => C (X i) + X i)
 
-private theorem polynomialTaylor_specialize (F : MvPolynomial σ k) (d : σ →₀ ℕ) :
+theorem polynomialTaylor_specialize (F : MvPolynomial σ k) (d : σ →₀ ℕ) :
     constantCoeff (coeff d (polynomialTaylor F)) = coeff d F := by
   have h : (map (σ := σ) constantCoeff).comp polynomialTaylor = RingHom.id (MvPolynomial σ k) := by
     apply ringHom_ext <;> intro i <;> simp [polynomialTaylor]

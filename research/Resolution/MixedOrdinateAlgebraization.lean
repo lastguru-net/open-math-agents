@@ -44,6 +44,24 @@ theorem polynomial_mem_near_origin {k σ : Type*} [Field k] [Fintype σ]
   rw [map_mul,map_sub,map_one,sub_mul,one_mul]
   exact sub_eq_zero.mpr hr.symm
 
+theorem scaled_mixed_translation_identity {R : Type*} [CommRing R] (p : ℕ) [Fact p.Prime] [CharP R p]
+    (M F t d z : R) :
+    d^p*F-z^p+d^(p-1)*M*z =
+      d^p*(F-t^p+M*t)+(d*t-z)^p-d^(p-1)*M*(d*t-z) := by
+  rw [sub_pow_char,mul_pow]
+  have pred : d^(p-1)*d=d^p := by rw [← pow_succ,Nat.sub_one_add_one (Fact.out : p.Prime).ne_zero]
+  linear_combination (M*t)*pred
+
+/-- Substituting a fraction with numerator congruent to d*t modulo the
+center preserves the required order, after clearing denominators. -/
+theorem scaled_mixed_translation_mem {R : Type*} [CommRing R] (p : ℕ) [Fact p.Prime] [CharP R p]
+    (I : Ideal R) (M F t d z : R) (linear : M∈I^(p-1)) (constant : F-t^p+M*t∈I^p)
+    (same : d*t-z∈I) : d^p*F-z^p+d^(p-1)*M*z∈I^p := by
+  have cross := Ideal.mul_mem_mul linear same
+  rw [← pow_succ,Nat.sub_one_add_one (Fact.out : p.Prime).ne_zero] at cross
+  rw [scaled_mixed_translation_identity,mul_assoc (d^(p-1))]
+  exact (I^p).sub_mem ((I^p).add_mem ((I^p).mul_mem_left _ constant) (Ideal.pow_mem_pow same p)) ((I^p).mul_mem_left _ cross)
+
 /-- A formal translation for the mixed cover can be replaced by b/d on
 a principal open at the origin. The returned polynomial certificate is
 in the actual p-th power of the polynomial center ideal. -/
@@ -80,20 +98,11 @@ theorem polynomial_mixed_ordinate_descent {k σ : Type*} [Field k] [PerfectField
     convert small using 1
     dsimp only [u,v]
     ring
-  have scaled := (J^p).mul_mem_left (u^p) con
-  have cross := Ideal.mul_mem_mul lin diff
-  rw [← pow_succ,Nat.sub_one_add_one (by omega : p≠0)] at cross
   let G := d^p*F-b^p+d^(p-1)*M*b
   have form : h G ∈ J^p := by
-    have all := (J^p).sub_mem ((J^p).add_mem scaled (Ideal.pow_mem_pow diff p)) ((J^p).mul_mem_left (u^(p-1)) cross)
-    dsimp only [δ] at all
-    rw [sub_pow_char,mul_pow] at all
     change h (d^p*F-b^p+d^(p-1)*M*b) ∈ J^p
     simp only [map_add,map_sub,map_mul,map_pow]
-    have power : u^(p-1)*u=u^p := by rw [← pow_succ,Nat.sub_one_add_one (by omega : p≠0)]
-    convert all using 1
-    change u^p*h F-v^p+u^(p-1)*h M*v=_
-    linear_combination (h M*t)*power
+    exact scaled_mixed_translation_mem p J _ _ t u v lin con diff
   obtain ⟨c,hc,member⟩ := polynomial_mem_near_origin (I^p) G (by rwa [Ideal.map_pow])
   obtain ⟨l,hl,lmem⟩ := polynomial_mem_near_origin (I^(p-1)) M (by rwa [Ideal.map_pow])
   let s := c*l
