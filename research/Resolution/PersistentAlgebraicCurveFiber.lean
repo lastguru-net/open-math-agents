@@ -43,6 +43,29 @@ theorem persistent_borderline_linear_order (p : ℕ) [Fact p.Prime] [CharP k p]
     obtain ⟨_,div,_⟩ := rational_line_successor_divisions p (a n) _ _ _ _ (steps n)
     exact le_antisymm (order_point_transform_le 1 (lineDirection (a n)) _ _ _ ih div) (lower _)
 
+/-- Scaled polynomial coefficients at a regular graph on a rational
+point path. Their orders along the curve hold in ordinary ideal powers,
+before passage to the two affine blowup charts. -/
+theorem point_path_regular_graph_coefficients (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F : Poly) (a : ℕ → k) (m f : ℕ → Series) (hm : m 0=(M:Series)) (hf : f 0=(F:Series))
+    (steps : ∀ i, IsRationalLineSuccessor p (a i) (m i) (f i) (m (i+1)) (f (i+1)))
+    (n : ℕ) (h : Plane) (root : onGraph (lineGraph a n) h=0) (smooth : h∉(origin k)^2) :
+    let P := separatedCenter h
+    (P.map (algebraMap Poly Series)).IsPrime ∧ ∃ (V W : Poly) (s : Series) (d z : Poly),
+      Relation.ReflTransGen (AlgebraicPointStep p a) (0,M,F) (n,V,W) ∧
+      (V:Series)=m n ∧ (W:Series)=f n+s^p-m n*s ∧ constantCoeff s=0 ∧ MvPolynomial.constantCoeff d≠0 ∧
+      d^(p-1)*V ∈ P^(p-1) ∧ d^p*W-z^p+d^(p-1)*V*z∈P^p := by
+  let : CharP Series p := charP_of_injective_ringHom MvPowerSeries.C_injective p
+  let P := separatedCenter h
+  obtain ⟨ip,ml,r,fc⟩ := separated_center_order p a m f steps n h root smooth
+  obtain ⟨V,W,s,path,lin,rep,zero⟩ := algebraic_rational_point_path p a m f M F hm hf steps n
+  have adj : (W:Series)-(s+r)^p+(V:Series)*(s+r)∈(P.map (algebraMap Poly Series))^p := by
+    rw [rep,lin,add_pow_char]
+    convert fc using 1
+    ring
+  obtain ⟨d,z,unit,L,A⟩ := polynomial_mixed_ordinate_descent p P V W (s+r) ip.isRadical (lin ▸ ml) adj
+  exact ⟨ip,V,W,s,d,z,path,lin,rep,zero,unit,L,A⟩
+
 /-- The regular equimultiple curve reached by the algebraic point charts
 gives a blowup covered by two base charts. In each polynomial ambient
 chart the fiber over the origin contains at most one full-order prime,
@@ -69,18 +92,13 @@ theorem persistent_borderline_algebraic_curve_fiber_and_models (p : ℕ) [Fact p
         HasSingleFullOrderPrime p H (MvPolynomial.X 0) d G ∧ HasSingleFullOrderPrime p H (liftPlane k h) d G := by
   obtain ⟨g,h,_,_,n,pr,_,_,_,_,path,root,smooth,regular⟩ :=
     persistent_borderline_regular_curve p M F ord a m f hm hf steps
-  obtain ⟨ip,ml,r,fc⟩ := separated_center_order p a m f steps n h root smooth
-  obtain ⟨V,W,s,charts,lin,rep,zero⟩ := algebraic_rational_point_path p a m f M F hm hf steps n
+  obtain ⟨ip,V,W,s,d,z,charts,lin,rep,zero,unit,L,A⟩ :=
+    point_path_regular_graph_coefficients p M F a m f hm hf steps n h root smooth
   let P := separatedCenter h
   let P' := P.map (algebraMap Poly Series)
   let J := (Ideal.span {X (0:Fin 3),X 2} : Ideal Series)
   let e := branchEquiv (other (1:Fin 3)) 1 (Finset.notMem_erase _ _) (tails (fun i => lineDirection (a i)) n)
   let : CharP Series p := charP_of_injective_ringHom MvPowerSeries.C_injective p
-  have adj : (W:Series)-(s+r)^p+(V:Series)*(s+r)∈P'^p := by
-    rw [rep,lin,add_pow_char]
-    convert fc using 1
-    ring
-  obtain ⟨d,z,unit,L,A⟩ := polynomial_mixed_ordinate_descent p P V W (s+r) ip.isRadical (lin ▸ ml) adj
   obtain ⟨along,image,cover⟩ := mixed_curve_blowup Poly p V W (MvPolynomial.X 0) (liftPlane k h) d z L A
   have hd : d≠0 := fun eq => unit (eq ▸ MvPolynomial.constantCoeff.map_zero)
   have model (w : Poly) (hw : w∈P) := monic_curve_chart_away p P w V W d z hw hd L A
