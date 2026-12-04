@@ -1,6 +1,6 @@
 import research.Resolution.MovingCurveChart
 import research.Resolution.PersistentCurveSwitch
-import research.Resolution.NormalMixedCurveTermination
+import research.Resolution.CurveScalingObstruction
 
 /-! Termination of rational curve blowups in the same transverse plane
 with arbitrary switches between its two affine charts. -/
@@ -18,14 +18,12 @@ private theorem scale_mixed {R : Type*} [CommRing R] (p : ℕ) (hp : p≠0) (h y
       ← pow_succ,Nat.sub_one_add_one hp]
   rw [prod]; simp only [mul_pow]; ring
 
-/-- An infinite run with every chart switch in the overlap can be
-expressed in a single exceptional coordinate. Each ordinate and both
-coefficients are scaled by the chart transition units. -/
-theorem normal_mixed_curve_termination_in_overlap (p : ℕ) [Fact p.Prime] [CharP k p]
+/-- An infinite sequence of chart choices in their overlaps forces a common scaling in the initial transverse ideal. -/
+theorem curve_termination_in_overlap_of_no_scaling (p : ℕ) [Fact p.Prime] [CharP k p]
     (u v : ℕ → σ) (ne : u 0≠v 0) (a : ℕ → k)
     (moves : ∀ n, (u (n+1)=u n ∧ v (n+1)=v n) ∨ (u (n+1)=v n ∧ v (n+1)=u n ∧ a n≠0))
-    (M F t : ℕ → S) [IsDomain (AdjoinRoot (coverPolynomial p (M 0) (F 0)))]
-    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M 0) (F 0)))] :
+    (M F t : ℕ → S) (I : Ideal S) (xi : X (u 0) ∈ I) (xj : X (v 0) ∈ I)
+    (excludes : NoMixedScalingOn p I (M 0) (F 0)) :
     ¬ (∀ n, curvePull (u (n+1)) (v (n+1)) (a n) (M n)=X (v (n+1))^(p-1)*M (n+1) ∧
       curvePull (u (n+1)) (v (n+1)) (a n) (F n)=X (v (n+1))^p*(F (n+1)+(t n)^p-M (n+1)*t n)) := by
   intro steps
@@ -63,9 +61,8 @@ theorem normal_mixed_curve_termination_in_overlap (p : ℕ) [Fact p.Prime] [Char
   have start (g : S) : μ 0 g=g := frameMap_identity i j ne g
   have initialM : m 0=M 0 := by change (1:S)^(p-1)*μ 0 (M 0)=_; rw [one_pow,one_mul,start]
   have initialF : f 0=F 0 := by change (1:S)^p*μ 0 (F 0)=_; rw [one_pow,one_mul,start]
-  let : IsDomain (AdjoinRoot (coverPolynomial p (m 0) (f 0))) := by rw [initialM,initialF]; infer_instance
-  let : IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (m 0) (f 0))) := by rw [initialM,initialF]; infer_instance
-  apply normal_mixed_curve_termination p i j ne b m f τ
+  apply curve_termination_of_no_scaling p i j ne b m f τ I xi xj
+    (by simpa only [initialM,initialF] using excludes)
   intro n
   have next : H (n+1)=π n (H n)*scale n := rfl
   have pull (g : S) : subst (centerVariable {i} j (fun _ => b n)) g=π n g := (substAlgHom_apply _ g).symm
@@ -80,15 +77,25 @@ theorem normal_mixed_curve_termination_in_overlap (p : ℕ) [Fact p.Prime] [Char
     rw [map_mul,map_pow,square,(steps n).2,map_mul,map_pow,exc,map_sub,map_add,map_pow,map_mul,next]
     exact scale_mixed p (Fact.out : p.Prime).ne_zero _ _ _ _ _ _
 
-/-- A normal mixed cover cannot retain linear order p-1 through
-infinitely many permissible rational curve blowups in a fixed transverse
-plane. Either affine chart may be selected at each step, the rational
-slopes are arbitrary, and each transformed ordinate may be translated. -/
-theorem normal_mixed_curve_termination_switching (p : ℕ) [Fact p.Prime] [CharP k p]
-    (i j : ℕ → σ) (ne : i 0≠j 0) (a : ℕ → k)
-    (charts : ∀ n, (i (n+1)=i n ∧ j (n+1)=j n) ∨ (i (n+1)=j n ∧ j (n+1)=i n))
+/-- An infinite run with every chart switch in the overlap can be
+expressed in a single exceptional coordinate. Each ordinate and both
+coefficients are scaled by the chart transition units. -/
+theorem normal_mixed_curve_termination_in_overlap (p : ℕ) [Fact p.Prime] [CharP k p]
+    (u v : ℕ → σ) (ne : u 0≠v 0) (a : ℕ → k)
+    (moves : ∀ n, (u (n+1)=u n ∧ v (n+1)=v n) ∨ (u (n+1)=v n ∧ v (n+1)=u n ∧ a n≠0))
     (M F t : ℕ → S) [IsDomain (AdjoinRoot (coverPolynomial p (M 0) (F 0)))]
     [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M 0) (F 0)))] :
+    ¬ (∀ n, curvePull (u (n+1)) (v (n+1)) (a n) (M n)=X (v (n+1))^(p-1)*M (n+1) ∧
+      curvePull (u (n+1)) (v (n+1)) (a n) (F n)=X (v (n+1))^p*(F (n+1)+(t n)^p-M (n+1)*t n)) := by
+  obtain ⟨I,axes,excludes⟩ := normal_curve_scaling_obstruction p (M 0) (F 0)
+  exact curve_termination_in_overlap_of_no_scaling p u v ne a moves M F t I (axes _) (axes _) excludes
+
+/-- Infinite permissible chart switches at borderline order force a common scaling in the initial transverse ideal. -/
+theorem curve_termination_switching_of_no_scaling (p : ℕ) [Fact p.Prime] [CharP k p]
+    (i j : ℕ → σ) (ne : i 0≠j 0) (a : ℕ → k)
+    (charts : ∀ n, (i (n+1)=i n ∧ j (n+1)=j n) ∨ (i (n+1)=j n ∧ j (n+1)=i n))
+    (M F t : ℕ → S) (I : Ideal S) (xi : X (i 0) ∈ I) (xj : X (j 0) ∈ I)
+    (excludes : NoMixedScalingOn p I (M 0) (F 0)) :
     ¬ (∀ n, (M n).order=(p-1:ℕ) ∧
       subst (centerVariable {i n} (j n) (fun _ => a n)) (M n)=X (j n)^(p-1)*M (n+1) ∧
       subst (centerVariable {i n} (j n) (fun _ => a n)) (F n)=X (j n)^p*(F (n+1)+(t n)^p-M (n+1)*t n)) := by
@@ -116,8 +123,23 @@ theorem normal_mixed_curve_termination_switching (p : ℕ) [Fact p.Prime] [CharP
         have pos := (Fact.out : p.Prime).one_lt
         exact curve_switch_slope_ne_zero (i n) (j n) (sep n) (fun _ => a n) (fun _ => a (n+1))
           (p-1) (by omega) _ _ _ (steps n).1 first (steps (n+1)).1 second (steps (n+2)).1
-  apply normal_mixed_curve_termination_in_overlap p u v ne a moves M F t
+  apply curve_termination_in_overlap_of_no_scaling p u v ne a moves M F t I xi xj excludes
   intro n
   simpa only [u,v,Nat.add_sub_cancel,curvePull,substAlgHom_apply] using (steps n).2
+
+/-- A normal mixed cover cannot retain linear order p-1 through
+infinitely many permissible rational curve blowups in a fixed transverse
+plane. Either affine chart may be selected at each step, the rational
+slopes are arbitrary, and each transformed ordinate may be translated. -/
+theorem normal_mixed_curve_termination_switching (p : ℕ) [Fact p.Prime] [CharP k p]
+    (i j : ℕ → σ) (ne : i 0≠j 0) (a : ℕ → k)
+    (charts : ∀ n, (i (n+1)=i n ∧ j (n+1)=j n) ∨ (i (n+1)=j n ∧ j (n+1)=i n))
+    (M F t : ℕ → S) [IsDomain (AdjoinRoot (coverPolynomial p (M 0) (F 0)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M 0) (F 0)))] :
+    ¬ (∀ n, (M n).order=(p-1:ℕ) ∧
+      subst (centerVariable {i n} (j n) (fun _ => a n)) (M n)=X (j n)^(p-1)*M (n+1) ∧
+      subst (centerVariable {i n} (j n) (fun _ => a n)) (F n)=X (j n)^p*(F (n+1)+(t n)^p-M (n+1)*t n)) := by
+  obtain ⟨I,axes,excludes⟩ := normal_curve_scaling_obstruction p (M 0) (F 0)
+  exact curve_termination_switching_of_no_scaling p i j ne a charts M F t I (axes _) (axes _) excludes
 
 end Resolution.ArtinSchreier

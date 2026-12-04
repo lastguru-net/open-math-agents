@@ -42,13 +42,10 @@ def IsMixedCurveTransform (p : ℕ) (i j : σ) (old next : S × S) : Prop :=
     subst (centerVariable {u} v (fun _ => a)) old.1=X v^(p-1)*next.1 ∧
     subst (centerVariable {u} v (fun _ => a)) old.2=X v^p*(next.2+t^p-next.1*t)
 
-/-- From a normal initial mixed cover whose linear coefficient has
-order at most p-1, all successive rational curve transforms with the
-same two transverse coordinates terminate. This accessibility statement
-allows induction on the actual choices of chart, slope and ordinate. -/
-theorem normal_borderline_curve_accessible (p : ℕ) [Fact p.Prime] [CharP k p]
+/-- Excluding a common scaling on the transverse ideal suffices for termination. -/
+theorem borderline_curve_accessible_of_no_scaling (p : ℕ) [Fact p.Prime] [CharP k p]
     (i j : σ) (ij : i≠j) (M F : S) (ord : M.order≤(p-1:ℕ))
-    [IsDomain (AdjoinRoot (coverPolynomial p M F))] [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p M F))] :
+    (I : Ideal S) (xi : X i ∈ I) (xj : X j ∈ I) (excludes : NoMixedScalingOn p I M F) :
     Acc (fun next old : S × S => IsMixedCurveTransform p i j old next) (M,F) := by
   by_contra no
   obtain ⟨s,start,steps⟩ := not_acc_iff_exists_descending_chain.mp no
@@ -64,9 +61,38 @@ theorem normal_borderline_curve_accessible (p : ℕ) [Fact p.Prime] [CharP k p]
     | succ n ih => exact le_antisymm ((bound n).2 ih) (bound (n+1)).1
   have moves (n : ℕ) : (u (n+1)=u n ∧ v (n+1)=v n) ∨ (u (n+1)=v n ∧ v (n+1)=u n) := by
     rcases axes n with h|h <;> rcases axes (n+1) with g|g <;> simp [h.1,h.2,g.1,g.2]
-  let : IsDomain (AdjoinRoot (coverPolynomial p (s 0).1 (s 0).2)) := by rw [start]; infer_instance
-  let : IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (s 0).1 (s 0).2)) := by rw [start]; infer_instance
-  exact normal_mixed_curve_termination_switching p u v (sep 0) a moves (fun n => (s n).1)
-    (fun n => (s n).2) t (fun n => ⟨exactOrder n,lin n,con n⟩)
+  have initialAxes : X (u 0) ∈ I ∧ X (v 0) ∈ I := by
+    rcases axes 0 with h|h
+    · simpa only [h.1,h.2] using And.intro xi xj
+    · simpa only [h.1,h.2] using And.intro xj xi
+  exact curve_termination_switching_of_no_scaling p u v (sep 0) a moves (fun n => (s n).1)
+    (fun n => (s n).2) t I initialAxes.1 initialAxes.2 (by simpa only [start] using excludes)
+    (fun n => ⟨exactOrder n,lin n,con n⟩)
+
+/-- From a normal initial mixed cover whose linear coefficient has
+order at most p-1, all successive rational curve transforms with the
+same two transverse coordinates terminate. This accessibility statement
+allows induction on the actual choices of chart, slope and ordinate. -/
+theorem normal_borderline_curve_accessible (p : ℕ) [Fact p.Prime] [CharP k p]
+    (i j : σ) (ij : i≠j) (M F : S) (ord : M.order≤(p-1:ℕ))
+    [IsDomain (AdjoinRoot (coverPolynomial p M F))] [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p M F))] :
+    Acc (fun next old : S × S => IsMixedCurveTransform p i j old next) (M,F) := by
+  obtain ⟨I,axes,excludes⟩ := normal_curve_scaling_obstruction p M F
+  exact borderline_curve_accessible_of_no_scaling p i j ij M F ord I (axes i) (axes j) excludes
+
+/-- Normality after localization at any prime containing the two transverse
+parameters suffices for termination on both charts. -/
+theorem locally_normal_borderline_curve_accessible (p : ℕ) [Fact p.Prime] [CharP k p]
+    (i j : σ) (ij : i ≠ j) (M F : S) (ord : M.order ≤ (p-1 : ℕ))
+    (P : Ideal S) [P.IsPrime] (xi : X i ∈ P) (xj : X j ∈ P)
+    [IsDomain (AdjoinRoot (coverPolynomial p (algebraMap S (Localization.AtPrime P) M)
+      (algebraMap S (Localization.AtPrime P) F)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (algebraMap S (Localization.AtPrime P) M)
+      (algebraMap S (Localization.AtPrime P) F)))] :
+    Acc (fun next old : S × S => IsMixedCurveTransform p i j old next) (M,F) := by
+  let : IsDomain S := NoZeroDivisors.to_isDomain _
+  let : CharP S p := charP_of_injective_ringHom MvPowerSeries.C_injective p
+  exact borderline_curve_accessible_of_no_scaling p i j ij M F ord P xi xj
+    (noMixedScalingOn_of_local_normal p P M F)
 
 end Resolution.ArtinSchreier
