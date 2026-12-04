@@ -22,16 +22,16 @@ theorem mixed_ordinate_identity {R : Type*} [CommRing R] (p : ℕ) [Fact p.Prime
   linear_combination (C M*X)*pow
 
 /-- The order certificates for the two mixed coefficients give an
-order-p ambient center wherever d is invertible. The charts in the two
+order-p ambient center wherever d is invertible. The charts in the
 base directions cover the blowup of its image on the original cover. -/
-theorem mixed_curve_blowup (R : Type u) [CommRing R] (p : ℕ) [Fact p.Prime] [CharP R p]
-    (M F P Q d b : R) (lin : d^(p-1)*M ∈ Ideal.span {P,Q}^(p-1))
-    (con : d^p*F-b^p+d^(p-1)*M*b ∈ Ideal.span {P,Q}^p) :
+theorem mixed_center_blowup (R : Type u) [CommRing R] (p : ℕ) [Fact p.Prime] [CharP R p]
+    (M F : R) (directions : Set R) (d b : R) (lin : d^(p-1)*M ∈ Ideal.span directions^(p-1))
+    (con : d^p*F-b^p+d^(p-1)*M*b ∈ Ideal.span directions^p) :
     let f := coverPolynomial p M F
     let π := AdjoinRoot.mk f
     let i := AdjoinRoot.of f
-    let H := ordinateCurveIdeal (Ideal.span {P,Q}) d b
-    let s : Set (AdjoinRoot f) := {i P,i Q}
+    let H := ordinateCurveIdeal (Ideal.span directions) d b
+    let s : Set (AdjoinRoot f) := i '' directions
     let z := π (C d*X+C b)
     let I := Ideal.span (insert z s)
     C d^p*f ∈ H^p ∧ H.map π=I ∧ ∀ x : affineBlowUp I, ∃ r : s,
@@ -41,8 +41,8 @@ theorem mixed_curve_blowup (R : Type u) [CommRing R] (p : ℕ) [Fact p.Prime] [C
   let L := d^(p-1)*M
   let A := d^p*F-b^p+d^(p-1)*M*b
   let g : R[X] := C d*X+C b
-  have gm : g ∈ H := le_sup_right (a := (Ideal.span {P,Q}).map C) (Ideal.mem_span_singleton_self g)
-  have old (n : ℕ) {v : R} (hv : v ∈ Ideal.span {P,Q}^n) : C v ∈ H^n := by
+  have gm : g ∈ H := le_sup_right (a := (Ideal.span directions).map C) (Ideal.mem_span_singleton_self g)
+  have old (n : ℕ) {v : R} (hv : v ∈ Ideal.span directions^n) : C v ∈ H^n := by
     have mem := Ideal.mem_map_of_mem (C : R →+* R[X]) hv
     rw [Ideal.map_pow] at mem
     exact Ideal.pow_right_mono le_sup_left n mem
@@ -51,12 +51,12 @@ theorem mixed_curve_blowup (R : Type u) [CommRing R] (p : ℕ) [Fact p.Prime] [C
   have identity : C d^p*f=g^p-C L*g+C A := mixed_ordinate_identity p M F d b
   refine ⟨identity ▸ (H^p).add_mem ((H^p).sub_mem (Ideal.pow_mem_pow gm p) l) (old _ con),?_,?_⟩
   · have scal : π.comp C=i := rfl
-    change (ordinateCurveIdeal (Ideal.span {P,Q}) d b).map π=Ideal.span (insert z s)
-    rw [ordinateCurveIdeal,Ideal.map_sup,Ideal.map_map,scal,Ideal.map_span,Set.image_insert_eq,Set.image_singleton,
+    change (ordinateCurveIdeal (Ideal.span directions) d b).map π=Ideal.span (insert z s)
+    rw [ordinateCurveIdeal,Ideal.map_sup,Ideal.map_map,scal,Ideal.map_span,
       Ideal.map_span,Set.image_singleton,Ideal.span_insert z s]
     exact sup_comm _ _
-  have base : (Ideal.span {P,Q}).map i=Ideal.span s := by rw [Ideal.map_span,Set.image_insert_eq,Set.image_singleton]
-  have lift (n : ℕ) {v : R} (hv : v ∈ Ideal.span {P,Q}^n) : i v ∈ Ideal.span s^n := by
+  have base : (Ideal.span directions).map i=Ideal.span s := by rw [Ideal.map_span]
+  have lift (n : ℕ) {v : R} (hv : v ∈ Ideal.span directions^n) : i v ∈ Ideal.span s^n := by
     have mem := Ideal.mem_map_of_mem i hv
     rwa [Ideal.map_pow,base] at mem
   have eq := congrArg π identity
@@ -81,6 +81,26 @@ theorem mixed_curve_blowup (R : Type u) [CommRing R] (p : ℕ) [Fact p.Prime] [C
     change z^p+(i A*z^0+ -i L*z^1)=0
     rw [pow_zero,mul_one,pow_one]
     linear_combination -eq
+
+/-- The order certificates for the two mixed coefficients give an
+order-p ambient center wherever d is invertible. The charts in the two
+base directions cover the blowup of its image on the original cover. -/
+theorem mixed_curve_blowup (R : Type u) [CommRing R] (p : ℕ) [Fact p.Prime] [CharP R p]
+    (M F P Q d b : R) (lin : d^(p-1)*M ∈ Ideal.span {P,Q}^(p-1))
+    (con : d^p*F-b^p+d^(p-1)*M*b ∈ Ideal.span {P,Q}^p) :
+    let f := coverPolynomial p M F
+    let π := AdjoinRoot.mk f
+    let i := AdjoinRoot.of f
+    let H := ordinateCurveIdeal (Ideal.span {P,Q}) d b
+    let s : Set (AdjoinRoot f) := {i P,i Q}
+    let z := π (C d*X+C b)
+    let I := Ideal.span (insert z s)
+    C d^p*f ∈ H^p ∧ H.map π=I ∧ ∀ x : affineBlowUp I, ∃ r : s,
+      x ∈ (affineBlowUp.chart I ⟨r,Ideal.subset_span (Set.mem_insert_of_mem _ r.2)⟩).opensRange := by
+  intro f π i H s
+  have dirs : s=i '' {P,Q} := by rw [Set.image_insert_eq,Set.image_singleton]
+  rw [dirs]
+  exact mixed_center_blowup R p M F {P,Q} d b lin con
 
 /-- The algebraic centers obtained from the persistent rational branch
 give blowups on the polynomial threefold itself. -/
