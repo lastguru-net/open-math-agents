@@ -50,12 +50,16 @@ theorem prepared_first_coordinate (p : ℕ) [Fact p.Prime] [CharP k p] (M F : Mv
 
 /-- Comparison on the complete exceptional line without requiring a
 monomial boundary for the linear term. This includes M=0. -/
-theorem general_point_chart_rows (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k] (M F : MvPowerSeries (Fin 3) k)
+theorem general_point_chart_coefficients (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k] (M F : MvPowerSeries (Fin 3) k)
     (prep : IsPolyhedronPrepared p M F) (om : ((p-1:ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
     (D d e : ℝ) (rear : ∀ u, coeff u M ≠ 0 → D ≤ exponentPoint (p-1) u 0)
     (integral : ∃ N : ℕ, (p:ℝ)*D=N) (offset : ∃ h : ℤ, (p:ℝ)*(d+e)=h)
     (axis : ∀ x ∈ polyhedron p M F, d ≤ x 1) (total : ∀ x ∈ polyhedron p M F, D+d+e ≤ x 0+x 1+x 2)
-    (slice : ∃ x ∈ polyhedron p M F, x 0<D) : ∀ e', PointChartComparedTo p M F D d e e' (ChartRowBound p e e') := by
+    (slice : ∃ x ∈ polyhedron p M F, x 0<D) : ∀ e', PointChartComparedWithSeries p M F D d e e'
+      (fun {_} _ _ P B β β' Y => HasOrdinateCoefficient p P.natDegree D (D+d+e-1) e e' (B-1) β β'
+        (projectedWidth (projectedRegion (polyhedron p M F) D d e))
+        (B-sInf (Prod.fst '' projectedRegion (polyhedron p M F) D d e))
+        ((∀ x ∈ polyhedron p M F, e ≤ x 2) ∧ ¬ P ∣ Polynomial.X) Y) := by
   obtain ⟨N,dn⟩ := integral
   obtain ⟨h,hs⟩ := offset
   obtain ⟨w,v,pw,nz,front,linear,constant,balance⟩ := exists_prepared_supporting_weight p (Fact.out : p.Prime).one_lt M F
@@ -64,8 +68,20 @@ theorem general_point_chart_rows (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectFi
   have left : D ≤ b 0 := by simpa [b] using Nat.le_ceil D
   have below : v 0<p*b 0 := by
     exact_mod_cast (show (v 0:ℝ)<p*(b 0:ℝ) by linarith only [front,mul_le_mul_of_nonneg_left left (Nat.cast_nonneg p)])
-  exact contained_mixed_point_rows p M F b (prepared_first_coordinate p M F D rear prep) om of' w pw v nz below linear constant
+  exact contained_mixed_point_coefficients p M F b (prepared_first_coordinate p M F D rear prep) om of' w pw v nz below linear constant
     D d e ⟨N,dn⟩ front axis total balance
+
+theorem general_point_chart_rows (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k] (M F : MvPowerSeries (Fin 3) k)
+    (prep : IsPolyhedronPrepared p M F) (om : ((p-1:ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
+    (D d e : ℝ) (rear : ∀ u, coeff u M ≠ 0 → D ≤ exponentPoint (p-1) u 0)
+    (integral : ∃ N : ℕ, (p:ℝ)*D=N) (offset : ∃ h : ℤ, (p:ℝ)*(d+e)=h)
+    (axis : ∀ x ∈ polyhedron p M F, d ≤ x 1) (total : ∀ x ∈ polyhedron p M F, D+d+e ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p M F, x 0<D) : ∀ e', PointChartComparedTo p M F D d e e' (ChartRowBound p e e') := by
+  intro e'
+  obtain ⟨g,h,lin,con,all⟩ := general_point_chart_coefficients p M F prep om of' D d e rear integral offset axis total slice e'
+  refine ⟨g,h,lin,con,fun P irr z smaller bounded => ?_⟩
+  obtain ⟨left,_,_,l,n,_,_,_,row,_⟩ := all P irr z smaller bounded
+  exact ⟨left,l,n,row⟩
 
 /-- The common projected-ordinate comparison in a fixed projection. -/
 theorem general_point_chart_beta (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k] (M F : MvPowerSeries (Fin 3) k)

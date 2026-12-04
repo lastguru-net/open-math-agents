@@ -69,7 +69,7 @@ theorem IsMixedPointOver.mono {p : ℕ} {M F : MvPowerSeries (Fin 3) k} {M' F' :
 
 /-- The actual prepared successor realizes a translated chart polyhedron contained
 in the untranslated one, at the same closed point and for the prescribed divided coefficients. -/
-theorem IsMixedPointOver.realizes_coefficients {p : ℕ} [Fact p.Prime] [CharP k' p]
+theorem IsMixedPointOver.realizes_series {p : ℕ} [Fact p.Prime] [CharP k' p]
     {M F : MvPowerSeries (Fin 3) k} {M' F' : MvPowerSeries (Fin 3) k'} {point : Polynomial k → Prop}
     (step : IsMixedPointOver p M F M' F' point) (g₀ h₀ : MvPowerSeries (Fin 2) (Polynomial k))
     (lin₀ : subst exceptionalVariables M=X 1^(p-1)*g₀) (con₀ : subst exceptionalVariables F=X 1^p*h₀)
@@ -81,7 +81,8 @@ theorem IsMixedPointOver.realizes_coefficients {p : ℕ} [Fact p.Prime] [CharP k
       let S := AdicCompletion (maximalIdeal R) R
       let φ := fun f : MvPowerSeries (Fin 2) (Polynomial k) => map (algebraMap R S) (map (algebraMap (Polynomial k) R) f)
       let K := fun z : MvPowerSeries (Fin 2) S => localEquationPolyhedron p (φ g₀) (φ h₀-z^p+φ g₀*z)
-      ∃ z, K z ⊆ K 0 ∧ K z=polyhedron p M' F' := by
+      ∃ (c : PowerSeries k' ≃+* S) (z : MvPowerSeries (Fin 2) S), K z ⊆ K 0 ∧
+        K z=polyhedron p M' F' ∧ pointSeriesEquiv c F'=φ h₀-z^p+φ g₀*z := by
   obtain ⟨g,h,P,irr,lin,con,atPoint,c,t,mapped,shift⟩ := step
   have xn : (X (1:Fin 2) : MvPowerSeries (Fin 2) (Polynomial k)) ≠ 0 := by
     intro zero
@@ -116,7 +117,23 @@ theorem IsMixedPointOver.realizes_coefficients {p : ℕ} [Fact p.Prime] [CharP k
     rw [trans]
     have zero : translate p M' f 0=f := by simp [translate,zero_pow (Fact.out : p.Prime).ne_zero]
     rwa [zero] at incl
-  exact ⟨P,irr,atPoint,eqv t,smaller,actual⟩
+  exact ⟨P,irr,atPoint,c,eqv t,smaller,actual,lifted⟩
+
+theorem IsMixedPointOver.realizes_coefficients {p : ℕ} [Fact p.Prime] [CharP k' p]
+    {M F : MvPowerSeries (Fin 3) k} {M' F' : MvPowerSeries (Fin 3) k'} {point : Polynomial k → Prop}
+    (step : IsMixedPointOver p M F M' F' point) (g₀ h₀ : MvPowerSeries (Fin 2) (Polynomial k))
+    (lin₀ : subst exceptionalVariables M=X 1^(p-1)*g₀) (con₀ : subst exceptionalVariables F=X 1^p*h₀)
+    (minimal : ∀ t, polyhedron p M' F' ⊆ polyhedron p M' (translate p M' F' t)) :
+    ∃ (P : Polynomial k) (irr : Irreducible P), point P ∧
+      let I := Ideal.span {P}
+      letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+      let R := Localization.AtPrime I
+      let S := AdicCompletion (maximalIdeal R) R
+      let φ := fun f : MvPowerSeries (Fin 2) (Polynomial k) => map (algebraMap R S) (map (algebraMap (Polynomial k) R) f)
+      let K := fun z : MvPowerSeries (Fin 2) S => localEquationPolyhedron p (φ g₀) (φ h₀-z^p+φ g₀*z)
+      ∃ z, K z ⊆ K 0 ∧ K z=polyhedron p M' F' := by
+  obtain ⟨P,irr,hP,_,z,smaller,actual,_⟩ := step.realizes_series g₀ h₀ lin₀ con₀ minimal
+  exact ⟨P,irr,hP,z,smaller,actual⟩
 
 /-- A comparison in the exceptional chart transfers to the next equation
 whenever the coordinate there realizes the minimum over translations. -/

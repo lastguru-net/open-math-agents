@@ -12,7 +12,7 @@ variable {k : Type*} [Field k]
 /-- A supporting slice has full degree at most pe + (pD-i) beta. The
 bound uses the ordinate on the old leftmost vertical line and includes
 the powers of the exceptional-line parameter. -/
-theorem full_face_degree_le_ordinate (p : ℕ) (hp : 0 < p) (M f : MvPowerSeries (Fin 3) k)
+theorem full_face_degree_le_sum_gap (p : ℕ) (hp : 0 < p) (M f : MvPowerSeries (Fin 3) k)
     (g : MvPowerSeries (Fin 2) (Polynomial k)) (pull : subst exceptionalVariables f=X 1^p*g)
     (D d e : ℝ) (i m : ℕ) (front : 0 < (p:ℝ)*D-i) (nz : coeff (planeIndex i m) g ≠ 0)
     (axis : ∀ x ∈ polyhedron p M f, d ≤ x 1)
@@ -24,13 +24,14 @@ theorem full_face_degree_le_ordinate (p : ℕ) (hp : 0 < p) (M f : MvPowerSeries
     let L := (p:ℝ)*D-i
     let B := (((p+m-i:ℕ):ℝ)-p*(d+e))/L
     IsLeast ((fun u : ℝ × ℝ => u.1+u.2) '' P) B →
-      ((coeff (planeIndex i m) g).natDegree:ℝ) ≤ p*e+L*β := by
+      B ≤ A+β ∧ ((coeff (planeIndex i m) g).natDegree:ℝ) ≤ p*e+L*(B-A) := by
   intro P A β L B face
   obtain ⟨v,hv,sv,_,av,vertex⟩ := projected_vertical_vertex p M f D d e axis total slice
   have vert : (A,β) ∈ P := by
     change sInf (faceOrdinates P A) ∈ faceOrdinates P A
     rw [vertex.csInf_eq]; exact vertex.1
   have sumUpper : B ≤ A+β := face.2 (Set.mem_image_of_mem (fun u : ℝ × ℝ => u.1+u.2) vert)
+  refine ⟨sumUpper,?_⟩
   let H := coeff (planeIndex i m) g
   let t := H.natDegree
   have ht : H.coeff t ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr nz
@@ -48,10 +49,27 @@ theorem full_face_degree_le_ordinate (p : ℕ) (hp : 0 < p) (M f : MvPowerSeries
     have sm : (j:ℝ)+t=((p+m-i:ℕ):ℝ) := by exact_mod_cast (show j+t=p+m-i by dsimp [j]; omega)
     have eq : ((j:ℝ)-p*d)/L+((t:ℝ)-p*e)/L=B := by
       dsimp only [B]; rw [← add_div]; congr 1; linarith only [sm]
-    have cap : ((t:ℝ)-p*e)/L ≤ β := by linarith only [sumUpper,bound,eq]
+    have cap : ((t:ℝ)-p*e)/L ≤ B-A := by linarith only [bound,eq]
     change (t:ℝ) ≤ _
     linarith only [(div_le_iff₀ (show 0<L from front)).mp cap]
   · contradiction
+
+theorem full_face_degree_le_ordinate (p : ℕ) (hp : 0 < p) (M f : MvPowerSeries (Fin 3) k)
+    (g : MvPowerSeries (Fin 2) (Polynomial k)) (pull : subst exceptionalVariables f=X 1^p*g)
+    (D d e : ℝ) (i m : ℕ) (front : 0 < (p:ℝ)*D-i) (nz : coeff (planeIndex i m) g ≠ 0)
+    (axis : ∀ x ∈ polyhedron p M f, d ≤ x 1)
+    (total : ∀ x ∈ polyhedron p M f, D+d+e ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p M f, x 0<D) :
+    let P := projectedRegion (polyhedron p M f) D d e
+    let A := sInf (Prod.fst '' P)
+    let β := sInf (faceOrdinates P A)
+    let L := (p:ℝ)*D-i
+    let B := (((p+m-i:ℕ):ℝ)-p*(d+e))/L
+    IsLeast ((fun u : ℝ × ℝ => u.1+u.2) '' P) B →
+      ((coeff (planeIndex i m) g).natDegree:ℝ) ≤ p*e+L*β := by
+  intro P A β L B face
+  obtain ⟨sum,cap⟩ := full_face_degree_le_sum_gap p hp M f g pull D d e i m front nz axis total slice face
+  exact cap.trans (add_le_add_right (mul_le_mul_of_nonneg_left (by linarith only [sum]) front.le) _)
 
 /-- A pure cover always supplies a supporting slice with the full-degree
 estimate, including if the center of projection has height 1/p. -/

@@ -14,11 +14,11 @@ def ordinate (s : BoundaryPoint p) (D : ℝ) :=
 
 /-- The first transition in Lemma 6.15 has a translated unit-edge polygon,
 without a hypothesis on the transformed polygon's vertices. -/
-theorem Step.gamma_two_unit_edge {s t : BoundaryPoint p} {D : ℝ} {q : ℕ} [Fact p.Prime]
+theorem Step.gamma_two_entry {s t : BoundaryPoint p} {D : ℝ} {q : ℕ} [Fact p.Prime]
     (step : s.Step t D q) (source : s.Prepared D) (integral : ∃ N : ℕ, (p:ℝ)*D=N)
     (ss : s.three=false) (tt : t.three=true) (old : s.gamma D=2) (new : t.gamma D=2)
     (initial : (s.e:ℝ)=0 ∨ s.ordinate D=1) :
-    ∃ a b, t.polygon D=unitCornerRegion a b := by
+    (∃ a b, t.polygon D=unitCornerRegion a b) ∧ ((s.e:ℝ)=0 → s.ordinate D=2) := by
   rw [Step,if_pos tt] at step
   obtain ⟨c,entry,offset,m,f,id,_,lin,con⟩ := step
   obtain rfl := entry ss
@@ -39,14 +39,23 @@ theorem Step.gamma_two_unit_edge {s t : BoundaryPoint p} {D : ℝ} {q : ℕ} [Fa
         (fun u _ j => div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))
       exact ⟨source.axis x hx,he ▸ nn 2,source.total x hx⟩
     have oldGamma : max 1 ⌈s.ordinate D⌉₊=2 := by simpa only [gamma,ss,Bool.false_eq_true,if_false,pointChartGamma,he,if_true,ordinate] using old
-    exact ⟨_,_,ordinary_gamma_two_polygon p hp _ _ _ _ D s.d s.e lin con bounds source.slice oldGamma new⟩
+    have eqcase := (two_boundary_third_chart p hp _ _ _ _ D s.d s.e lin con bounds source.slice).2.2.2
+    exact ⟨⟨_,_,ordinary_gamma_two_polygon p hp _ _ _ _ D s.d s.e lin con bounds source.slice oldGamma new⟩,
+      fun _ => (eqcase oldGamma.ge (oldGamma.trans new.symm).le).2.1⟩
   · have pp : (0:ℝ)<p := by exact_mod_cast (Fact.out : p.Prime).pos
     have beta : s.ordinate D=1 := initial.resolve_left (by rw [he]; exact (one_div_pos.mpr pp).ne')
     have bounds (x) (hx : x ∈ polyhedron p s.equation.M s.equation.F) := And.intro (source.axis x hx) (source.total x hx)
     simp only [ordinate,polygon,he] at beta
     simp only [he] at new bounds ⊢
-    exact ⟨_,_,signed_gamma_two_polygon p hp _ _ _ _ D s.d lin con integral
-      (fun a h small => False.elim (not_lt_of_ge (source.rear a h.prop) small)) bounds source.slice beta new⟩
+    refine ⟨⟨_,_,signed_gamma_two_polygon p hp _ _ _ _ D s.d lin con integral
+      (fun a h small => False.elim (not_lt_of_ge (source.rear a h.prop) small)) bounds source.slice beta new⟩,fun h => False.elim ((one_div_pos.mpr pp).ne' h)⟩
+
+theorem Step.gamma_two_unit_edge {s t : BoundaryPoint p} {D : ℝ} {q : ℕ} [Fact p.Prime]
+    (step : s.Step t D q) (source : s.Prepared D) (integral : ∃ N : ℕ, (p:ℝ)*D=N)
+    (ss : s.three=false) (tt : t.three=true) (old : s.gamma D=2) (new : t.gamma D=2)
+    (initial : (s.e:ℝ)=0 ∨ s.ordinate D=1) :
+    ∃ a b, t.polygon D=unitCornerRegion a b :=
+  (step.gamma_two_entry source integral ss tt old new initial).1
 
 /-- After a unit-edge transition, persistent gamma two forces the very next
 point off the axes and rational over the current residue field. In the signed
