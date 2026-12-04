@@ -51,13 +51,11 @@ variable {k : Type*} [Field k] [PerfectField k] (p : ℕ) [Fact p.Prime] [CharP 
 local notation "Series" => TernarySeries k
 local notation "Poly" => MvPolynomial (Fin 3) k
 
-/-- In a normal borderline mixed cover a two-generated equimultiple formal
-prime lies over an equimultiple algebraic prime. The ordinate at the
-generic point can be chosen in the local polynomial ring there. -/
-theorem generic_borderline_curve_center (M F : Poly) (ord : (M:Series).order=(p-1:ℕ))
-    [IsDomain (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
-    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
-    (I : Ideal Series) [I.IsPrime] (gen : ∃ x y : Series, I=Ideal.span {x,y}) (t : Series)
+/-- The order and a translated ordinate descend to the local polynomial
+ring on any minimal formal branch of a polynomial ideal. -/
+theorem borderline_order_at_minimal_branch (M F : Poly) (ord : (M:Series).order=(p-1:ℕ))
+    (J : Ideal Poly) (I : Ideal Series) [I.IsPrime]
+    (minimal : I ∈ (J.map (algebraMap Poly Series)).minimalPrimes) (t : Series)
     (linear : (M:Series)∈I^(p-1)) (con : (F:Series)-t^p+(M:Series)*t∈I^p) :
     let P := I.under Poly
     let D := Localization.AtPrime P
@@ -67,8 +65,6 @@ theorem generic_borderline_curve_center (M F : Poly) (ord : (M:Series).order=(p-
   let D := Localization.AtPrime P
   let φ := algebraMap Poly D
   let : CharP D p := charP_of_injective_ringHom (algebraMap k D).injective p
-  obtain ⟨H,Q,_,centers⟩ := finite_borderline_curve_centers p M F ord
-  have minimal := (centers I t gen linear con).1
   have descend (a : Poly) (n : ℕ) (h : (a:Series)∈I^n) : φ a ∈ maximalIdeal D^n := by
     apply (local_order_of_minimal_formal_branch p _ I minimal a n).mp
     rw [← IsLocalization.AtPrime.map_eq_maximalIdeal I,← Ideal.map_pow]
@@ -85,6 +81,21 @@ theorem generic_borderline_curve_center (M F : Poly) (ord : (M:Series).order=(p-
   rw [scaled_mixed_translation_identity p _ _ u,dz,sub_self,zero_pow (Fact.out : p.Prime).ne_zero,
     add_zero,mul_zero,sub_zero] at scaled
   exact ⟨descend _ _ linear,u,((maximalIdeal D^p).unit_mul_mem_iff_mem ((hv ▸ v.isUnit).pow p)).mp scaled⟩
+
+/-- In a normal borderline mixed cover a two-generated equimultiple formal
+prime lies over an equimultiple algebraic prime. The ordinate at the
+generic point can be chosen in the local polynomial ring there. -/
+theorem generic_borderline_curve_center (M F : Poly) (ord : (M:Series).order=(p-1:ℕ))
+    [IsDomain (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
+    (I : Ideal Series) [I.IsPrime] (gen : ∃ x y : Series, I=Ideal.span {x,y}) (t : Series)
+    (linear : (M:Series)∈I^(p-1)) (con : (F:Series)-t^p+(M:Series)*t∈I^p) :
+    let P := I.under Poly
+    let D := Localization.AtPrime P
+    algebraMap Poly D M ∈ maximalIdeal D^(p-1) ∧
+      ∃ u : D, algebraMap Poly D F-u^p+algebraMap Poly D M*u ∈ maximalIdeal D^p := by
+  obtain ⟨H,Q,_,centers⟩ := finite_borderline_curve_centers p M F ord
+  exact borderline_order_at_minimal_branch p M F ord _ I (centers I t gen linear con).1 t linear con
 
 end ArtinSchreier
 end Resolution
