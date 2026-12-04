@@ -173,10 +173,10 @@ theorem signed_two_boundary_third_chart (p : ℕ) (hp : 1 < p) (M F M' F' : MvPo
 attaining the minimum must have third exponent zero and lie precisely a
 distance 1/p in front of D. This produces the unit-index term, or the
 alternative contributed by the linear coefficient, without assuming it. -/
-theorem signed_gamma_two_source (p : ℕ) (hp : 1 < p) (M F M' F' : MvPowerSeries (Fin 3) k) (D d : ℝ)
+theorem signed_gamma_two_source_of_front (p : ℕ) (hp : 1 < p) (M F M' F' : MvPowerSeries (Fin 3) k) (D d : ℝ)
     (lin : subst (chartVariable {0,1} 2) M=X 2^(p-1)*M') (con : subst (chartVariable {0,1} 2) F=X 2^p*F')
     (integral : ∃ N : ℕ, (p:ℝ)*D=N)
-    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → p-1 ∣ a 0)
+    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → exponentPoint (p-1) a 0<D → p-1 ∣ a 0)
     (bounds : ∀ x ∈ polyhedron p M F, d ≤ x 1 ∧ D+d+1/p ≤ x 0+x 1+x 2)
     (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
     let P := projectedRegion (polyhedron p M F) D d (1/p)
@@ -191,7 +191,7 @@ theorem signed_gamma_two_source (p : ℕ) (hp : 1 < p) (M F M' F' : MvPowerSerie
   let C := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' P)-A
   have axis (x) (hx : x ∈ polyhedron p M F) := (bounds x hx).1
   have total (x) (hx : x ∈ polyhedron p M F) := (bounds x hx).2
-  obtain ⟨x,hx,small,active,gap,top,hit,min,lower⟩ := signed_sum_coefficient p hp M F D d integral linear total slice
+  obtain ⟨x,hx,small,active,gap,top,hit,min,lower⟩ := signed_sum_coefficient_of_front p hp M F D d integral linear total slice
   let v := ((x 1-d)/(D-x 0),(x 2-1/p)/(D-x 0))
   have action := projected_region_point_transform p hp M F M' F' D d (1/p) lin con axis total
   have nonempty := first_ordinate_section_nonempty p M F D d (1/p) axis slice
@@ -228,5 +228,21 @@ theorem signed_gamma_two_source (p : ℕ) (hp : 1 < p) (M F M' F' : MvPowerSerie
     linarith
   change v.2= -1 at ord
   exact ⟨a,y,width,sum,x,hx,depth,height,by change v.1=A+1; linarith only [first,ord],active⟩
+
+theorem signed_gamma_two_source (p : ℕ) (hp : 1 < p) (M F M' F' : MvPowerSeries (Fin 3) k) (D d : ℝ)
+    (lin : subst (chartVariable {0,1} 2) M=X 2^(p-1)*M') (con : subst (chartVariable {0,1} 2) F=X 2^p*F')
+    (integral : ∃ N : ℕ, (p:ℝ)*D=N)
+    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → p-1 ∣ a 0)
+    (bounds : ∀ x ∈ polyhedron p M F, d ≤ x 1 ∧ D+d+1/p ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
+    let P := projectedRegion (polyhedron p M F) D d (1/p)
+    let Q := projectedRegion (polyhedron p M' F') D d (D+d+1/p-1)
+    let A := sInf (Prod.fst '' P)
+    sInf (faceOrdinates P A)=1 → 1+⌊projectedWidth Q⌋₊=2 →
+      sInf (Prod.fst '' Q)=A ∧ sInf (Prod.snd '' Q)=A-1 ∧ projectedWidth Q=1 ∧
+      sInf ((fun u : ℝ × ℝ => u.1+u.2) '' Q)=2*A ∧
+      ∃ x ∈ polyhedron p M F, D-x 0=1/p ∧ x 2=0 ∧ (x 1-d)/(D-x 0)=A+1 ∧
+        ((∃ a, coeff a M ≠ 0 ∧ x=exponentPoint (p-1) a) ∨ (∃ a, coeff a F ≠ 0 ∧ x=exponentPoint p a)) :=
+  signed_gamma_two_source_of_front p hp M F M' F' D d lin con integral (fun a h _ => linear a h) bounds slice
 
 end Resolution.ArtinSchreier
