@@ -18,6 +18,25 @@ private theorem regular_localization {R : Type u} [CommRing R] [IsRegularRing R]
   intro P hp
   exact IsRegularLocalRing.of_ringEquiv (IsLocalization.localizationLocalizationAtPrimeIsoLocalization M P).toRingEquiv
 
+/-- Every local ring along a regular effective Cartier divisor is regular. -/
+theorem regular_at_cartier_divisor {A : Type u} [CommRing A] [IsNoetherianRing A]
+    (t : A) (regular : t ∈ nonZeroDivisors A) [IsRegularRing (A ⧸ Ideal.span {t})]
+    (P : Ideal A) [P.IsPrime] (inside : t ∈ P) : IsRegularLocalRing (Localization.AtPrime P) := by
+  let Q := P.map (Ideal.Quotient.mk (Ideal.span {t}))
+  have le := (Ideal.span_singleton_le_iff_mem P).mpr inside
+  have : Q.IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime le
+  have eq := Ideal.comap_map_mk le
+  have E (p : Ideal A) [p.IsPrime] (hp : p = Q.comap (Ideal.Quotient.mk _)) :
+      (Localization.AtPrime p ⧸ Ideal.span {algebraMap A (Localization.AtPrime p) t}) ≃+* Localization.AtPrime Q := by
+    subst p
+    exact Lipman.hypersurfaceLocalEquiv t Q
+  let L := Localization.AtPrime P
+  have : IsRegularLocalRing (L ⧸ Ideal.span {algebraMap A L t}) := IsRegularLocalRing.of_ringEquiv (E P eq.symm).symm
+  apply Lipman.regular_local_of_cartier_quotient (x := algebraMap A L t)
+  · rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P L]
+    exact Ideal.mem_map_of_mem _ inside
+  · exact IsLocalization.nonZeroDivisors_le_comap P.primeCompl L regular
+
 /-- If the principal open and its complementary Cartier divisor are
 regular, all the local rings of a Noetherian domain are regular. -/
 theorem regular_of_divisor_and_complement {A : Type u} [CommRing A] [IsDomain A] [IsNoetherianRing A]
@@ -26,20 +45,7 @@ theorem regular_of_divisor_and_complement {A : Type u} [CommRing A] [IsDomain A]
   apply isRegularRing_iff.mpr
   intro P prime
   by_cases inside : t ∈ P
-  · let Q := P.map (Ideal.Quotient.mk (Ideal.span {t}))
-    have le := (Ideal.span_singleton_le_iff_mem P).mpr inside
-    have : Q.IsPrime := Ideal.isPrime_map_quotientMk_of_isPrime le
-    have eq := Ideal.comap_map_mk le
-    have E (p : Ideal A) [p.IsPrime] (hp : p = Q.comap (Ideal.Quotient.mk _)) :
-        (Localization.AtPrime p ⧸ Ideal.span {algebraMap A (Localization.AtPrime p) t}) ≃+* Localization.AtPrime Q := by
-      subst p
-      exact Lipman.hypersurfaceLocalEquiv t Q
-    let L := Localization.AtPrime P
-    have : IsRegularLocalRing (L ⧸ Ideal.span {algebraMap A L t}) := IsRegularLocalRing.of_ringEquiv (E P eq.symm).symm
-    apply Lipman.regular_local_of_cartier_quotient (x := algebraMap A L t)
-    · rw [← IsLocalization.AtPrime.map_eq_maximalIdeal P L]
-      exact Ideal.mem_map_of_mem _ inside
-    · exact mem_nonZeroDivisors_iff_ne_zero.mpr ((map_ne_zero_iff _ (IsLocalization.injective L P.primeCompl_le_nonZeroDivisors)).mpr nt)
+  · exact regular_at_cartier_divisor t (mem_nonZeroDivisors_of_ne_zero nt) P inside
   · let S := Localization.Away t
     let M := Submonoid.powers t
     let Q := P.map (algebraMap A S)
