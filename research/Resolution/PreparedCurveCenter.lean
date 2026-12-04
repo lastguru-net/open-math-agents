@@ -19,10 +19,10 @@ theorem stripBoundary_empty (f : MvPowerSeries σ k) : stripBoundary ∅ f = f :
 
 variable (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
 
-/-- Before the first exceptional component, a nonzero prepared coefficient
-has a nonzero ordinary derivative on its tangent form. -/
-theorem formalOmega_empty (f : MvPowerSeries σ k) {m : ℕ} (ord : (prepared p f).order = m) :
-    formalOmega p ∅ f = (m : ℕ∞)-1 := by
+/-- At finite prepared order a mixed tangent monomial survives and has a
+nonzero ordinary partial derivative. -/
+theorem prepared_tangent_active (f : MvPowerSeries σ k) {m : ℕ} (ord : (prepared p f).order = m) :
+    ∃ i, MvPolynomial.pderiv i (initialPolynomial (prepared p f)) ≠ 0 := by
   classical
   obtain ⟨⟨d,hd,deg⟩,_⟩ := order_eq_nat.mp ord
   have outside : ¬ ∀ i, p ∣ d i := by
@@ -35,6 +35,16 @@ theorem formalOmega_empty (f : MvPowerSeries σ k) {m : ℕ} (ord : (prepared p 
   have free : i ∉ (∅ : Finset σ) := Finset.notMem_empty i
   have act := (residual_tangent_derivative ∅ (prepared p f) m so i free).mpr
     ⟨d,deg,by rwa [empty],(CharP.cast_eq_zero_iff k p _).not.mpr ni⟩
+  exact ⟨i,act⟩
+
+/-- Before the first exceptional component, a nonzero prepared coefficient
+has a nonzero ordinary derivative on its tangent form. -/
+theorem formalOmega_empty (f : MvPowerSeries σ k) {m : ℕ} (ord : (prepared p f).order = m) :
+    formalOmega p ∅ f = (m : ℕ∞)-1 := by
+  classical
+  obtain ⟨i,act⟩ := prepared_tangent_active p f ord
+  have free : i ∉ (∅ : Finset σ) := Finset.notMem_empty i
+  have so : (stripBoundary ∅ (prepared p f)).order = m := by rwa [stripBoundary_empty]
   change (if ∃ i ∉ (∅ : Finset σ), MvPolynomial.pderiv i (initialPolynomial (prepared p f)) ≠ 0 then
     (stripBoundary ∅ (prepared p f)).order-1 else _) = _
   rw [if_pos ⟨i,free,act⟩,so]

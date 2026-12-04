@@ -32,7 +32,7 @@ def direction (j : σ) (a : σ → k) (i : σ) : k := if i = j then 1 else a i
 def shearPoly (j : σ) (a : σ → k) : MvPolynomial σ k →ₐ[k] MvPolynomial σ k :=
   aeval fun i => if i = j then X j else X i + C (a i)*X j
 
-private theorem homogeneous_shear (j : σ) (a : σ → k) (H : MvPolynomial σ k) {m : ℕ}
+theorem homogeneous_shear (j : σ) (a : σ → k) (H : MvPolynomial σ k) {m : ℕ}
     (hom : H.IsHomogeneous m) : (shearPoly j a H).IsHomogeneous m := by
   rw [shearPoly,aeval_def,algebraMap_eq]
   have h := hom.eval₂ (C : k →+* MvPolynomial σ k)
@@ -89,7 +89,7 @@ theorem direction_mem_iff (j : σ) (a : σ → k) (H : MvPolynomial σ k) :
 
 variable [Fintype σ]
 
-private theorem coe_shearPoly (j : σ) (a : σ → k) (H : MvPolynomial σ k) :
+theorem coe_shearPoly (j : σ) (a : σ → k) (H : MvPolynomial σ k) :
     ((shearPoly j a H : MvPolynomial σ k) : MvPowerSeries σ k) =
       MvPowerSeries.subst (shearVariable j a) (H : MvPowerSeries σ k) := by
   have hs := shear_hasSubst j a
