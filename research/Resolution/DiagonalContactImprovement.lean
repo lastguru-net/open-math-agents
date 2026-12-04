@@ -36,12 +36,12 @@ private theorem iter_sub (i : Fin 3) (r : ℕ) (f g : A) :
   | zero => rfl
   | succ r ih => simp only [Function.iterate_succ_apply',ih,map_sub]
 
-/-- The order-(m-1) partials of a diagonal leading form of degree
-2 ≤ m < p span the three cotangent directions modulo quadratic terms. -/
-theorem diagonal_contact_rank (p : ℕ) [CharP k p] (m : ℕ) (two : 2 ≤ m) (small : m<p)
-    (g : A) (c : Fin 3 → k) (non : ∀ i, c i≠0)
+/-- Each nonzero diagonal coefficient contributes its own cotangent direction,
+independently of the other coefficients and of higher terms. -/
+theorem diagonal_contact_direction (p : ℕ) [CharP k p] (m : ℕ) (two : 2 ≤ m) (small : m<p)
+    (g : A) (c : Fin 3 → k) (i : Fin 3) (non : c i≠0)
     (tail : g-(∑ i, C (c i)*X i^m)∈(idealOfVars (Fin 3) k)^(m+1)) :
-    idealOfVars (Fin 3) k ≤ Ideal.derivativeIter k (m-1) (Ideal.span {g}) ⊔ (idealOfVars (Fin 3) k)^2 := by
+    X i ∈ Ideal.derivativeIter k (m-1) (Ideal.span {g}) ⊔ (idealOfVars (Fin 3) k)^2 := by
   let L : A := ∑ i, C (c i)*X i^m
   let M := idealOfVars (Fin 3) k
   let J := Ideal.derivativeIter k (m-1) (Ideal.span {g})
@@ -49,15 +49,13 @@ theorem diagonal_contact_rank (p : ℕ) [CharP k p] (m : ℕ) (two : 2 ≤ m) (s
   have residual : Ideal.span {g-L}≤M^(2+(m-1)) := by
     rw [show 2+(m-1)=m+1 by omega]
     exact Ideal.span_le.mpr (Set.singleton_subset_iff.mpr tail)
-  apply Ideal.span_le.mpr
-  rintro _ ⟨i,rfl⟩
   have d : pderiv i L=C (c i*(m:k))*X i^(m-1) := by
     dsimp only [L]; rw [map_sum,Finset.sum_eq_single i]
     · rw [pderiv_C_mul,pderiv_pow,pderiv_X_self,mul_one,map_mul,map_natCast,mul_assoc]
     · intro l _ ne; rw [pderiv_C_mul,pderiv_pow,pderiv_X_of_ne ne,mul_zero,mul_zero]
     · simp
   have cm : (m:k)≠0 := (CharP.cast_eq_zero_iff k p _).not.mpr (Nat.not_dvd_of_pos_of_lt (by omega) small)
-  obtain ⟨u,nu,power⟩ := repeated_axis p i (m-2) (by omega) _ (mul_ne_zero (non i) cm)
+  obtain ⟨u,nu,power⟩ := repeated_axis p i (m-2) (by omega) _ (mul_ne_zero non cm)
   have length : m-2+1=m-1 := by omega
   have main : (pderiv i)^[m-1] L=C u*X i := by
     conv_lhs => rw [← length,Function.iterate_succ_apply,d]
@@ -70,6 +68,16 @@ theorem diagonal_contact_rank (p : ℕ) [CharP k p] (m : ℕ) (two : 2 ≤ m) (s
   have h : C u*X i∈U := by
     simpa using U.sub_mem (le_sup_left (a := J) (b := M^2) jet) (le_sup_right (a := J) (b := M^2) low)
   exact (U.unit_mul_mem_iff_mem ((isUnit_iff_ne_zero.mpr nu).map C)).mp h
+
+/-- The order-(m-1) partials of a diagonal leading form of degree
+2 ≤ m < p span the three cotangent directions modulo quadratic terms. -/
+theorem diagonal_contact_rank (p : ℕ) [CharP k p] (m : ℕ) (two : 2 ≤ m) (small : m<p)
+    (g : A) (c : Fin 3 → k) (non : ∀ i, c i≠0)
+    (tail : g-(∑ i, C (c i)*X i^m)∈(idealOfVars (Fin 3) k)^(m+1)) :
+    idealOfVars (Fin 3) k ≤ Ideal.derivativeIter k (m-1) (Ideal.span {g}) ⊔ (idealOfVars (Fin 3) k)^2 := by
+  apply Ideal.span_le.mpr
+  rintro _ ⟨i,rfl⟩
+  exact diagonal_contact_direction p m two small g c i (non i) tail
 
 /-- At a full-order rational point of such a mixed cover, one point
 blowup lowers the order on all three base charts above that point. -/
