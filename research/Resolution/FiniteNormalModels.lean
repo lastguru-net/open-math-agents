@@ -1,47 +1,10 @@
 import research.Resolution.LipmanSurfaceBound
+import research.Resolution.Cases.Singularity.Curves.Resolution
 import Mathlib.AlgebraicGeometry.Normalization
 import Mathlib.AlgebraicGeometry.Birational.RationalMap
 
 /-! Finite normal models in finite separable extensions of the function field.
 The initial generic-point identifications are from Singularity.Curves.Resolution. -/
-
-namespace Singularity.Curves
-open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace
-universe u
-section Generic
-
-variable (X : Scheme.{u}) [IsIntegral X]
-
-/-- The morphism from the spectrum of the function field to `X`. -/
-noncomputable abbrev genericHom : Spec X.functionField ⟶ X :=
-  X.fromSpecStalk (genericPoint X)
-
-lemma genericPoint_mem (U : X.Opens) [h : Nonempty U] : genericPoint X ∈ U :=
-  ((genericPoint_spec X).mem_open_set_iff U.isOpen).mpr (by simpa using h)
-
-lemma genericHom_preimage (U : X.Opens) [Nonempty U] : genericHom X ⁻¹ᵁ U = ⊤ := by
-  refine eq_top_iff.mpr fun y _ => ?_
-  have : y = IsLocalRing.closedPoint X.functionField :=
-    Subsingleton.elim (α := PrimeSpectrum X.functionField) _ _
-  subst this
-  change X.fromSpecStalk (genericPoint X) (IsLocalRing.closedPoint _) ∈ U
-  rw [Scheme.fromSpecStalk_closedPoint]
-  exact genericPoint_mem X U
-
-/-- The sections of `Spec K` over the preimage of `U` are the function field `K`. -/
-noncomputable def genericIso (U : X.Opens) [Nonempty U] :
-    X.functionField ≅ Γ(Spec X.functionField, genericHom X ⁻¹ᵁ U) :=
-  (Scheme.ΓSpecIso _).symm ≪≫
-    (Spec X.functionField).presheaf.mapIso (eqToIso (genericHom_preimage X U)).op
-
-lemma genericHom_app (U : X.Opens) [Nonempty U] :
-    (genericHom X).app U = X.germToFunctionField U ≫ (genericIso X U).hom := by
-  rw [Scheme.fromSpecStalk_app (genericPoint_mem X U)]
-  simp only [genericIso, Iso.trans_hom, Iso.symm_hom, Functor.mapIso_hom, Iso.op_hom, eqToIso.hom]
-  rfl
-
-end Generic
-end Singularity.Curves
 
 /- Sections on the relative normalization of an integral scheme in a finite
 extension of its function field, and finiteness over an essentially finite
