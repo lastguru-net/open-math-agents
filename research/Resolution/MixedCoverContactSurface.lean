@@ -24,14 +24,14 @@ private theorem polynomial_contact_word (w : List (Fin 3)) (g : A) (J : Ideal A)
 
 /-- Contact for the marked linear coefficient gives contact for the
 mixed hypersurface, independently of the constant coefficient. -/
-theorem mixed_cover_contact_from_linear (p : ℕ) [CharP k p] (g F : A) (a : ℕ) :
+theorem mixed_cover_contact_over {R : Type*} [CommRing R] [Algebra k R] (p : ℕ) [CharP R p] (g F : R) (a : ℕ) :
     Ideal.derivativeIter k a (Ideal.span {g}) ≤
       (Ideal.derivativeIter k (a+1) (Ideal.span {coverPolynomial p g F})).comap Polynomial.C := by
   let G := coverPolynomial p g F
   let I := Ideal.span {G}
   induction a with
   | zero =>
-    let δ : Derivation k (Polynomial A) (Polynomial A) := Polynomial.derivative'.restrictScalars k
+    let δ : Derivation k (Polynomial R) (Polynomial R) := Polynomial.derivative'.restrictScalars k
     have act : δ G= -Polynomial.C g := derivative_coverPolynomial p g F
     have diff := Ideal.derivation_apply_mem_derivative δ (Ideal.mem_span_singleton_self G)
     rw [act,Ideal.neg_mem_iff] at diff
@@ -44,7 +44,7 @@ theorem mixed_cover_contact_from_linear (p : ℕ) [CharP k p] (g F : A) (a : ℕ
       change Polynomial.C f∈Ideal.derivativeIter k ((a+1)+1) I
       rw [Ideal.derivativeIter_succ]; exact Ideal.le_derivative (k := k) _ (ih hf)
     · intro D f hf
-      let δ : Derivation k (Polynomial A) (Polynomial A) :=
+      let δ : Derivation k (Polynomial R) (Polynomial R) :=
         PolynomialModule.equivPolynomialSelf.compDer D.mapCoeffs
       have act : δ (Polynomial.C f)=Polynomial.C (D f) := by
         change PolynomialModule.equivPolynomialSelf (D.mapCoeffs (Polynomial.C f))=_
@@ -52,6 +52,11 @@ theorem mixed_cover_contact_from_linear (p : ℕ) [CharP k p] (g F : A) (a : ℕ
           Polynomial.monomial_zero_left]
       change Polynomial.C (D f)∈Ideal.derivativeIter k ((a+1)+1) I
       rw [Ideal.derivativeIter_succ,← act]; exact Ideal.derivation_apply_mem_derivative δ (ih hf)
+
+theorem mixed_cover_contact_from_linear (p : ℕ) [CharP k p] (g F : A) (a : ℕ) :
+    Ideal.derivativeIter k a (Ideal.span {g}) ≤
+      (Ideal.derivativeIter k (a+1) (Ideal.span {coverPolynomial p g F})).comap Polynomial.C :=
+  mixed_cover_contact_over (k := k) p g F a
 
 /-- At the given origin the contact polynomial has zero constant term
 and a nonzero transverse derivative. Its pullback to the ambient
