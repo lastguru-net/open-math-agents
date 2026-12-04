@@ -30,6 +30,19 @@ def localEquationPolyhedron {S : Type*} [CommRing S] [IsLocalRing S] (p : ℕ)
     (M F : MvPowerSeries (Fin 2) S) : Set (Fin 3 → ℝ) :=
   convexHull ℝ (localCoefficientPolyhedron (p-1) M ∪ localCoefficientPolyhedron p F)
 
+theorem local_equation_third_nonneg {S : Type*} [CommRing S] [IsLocalRing S] (p : ℕ)
+    (M F : MvPowerSeries (Fin 2) S) (x : Fin 3 → ℝ) (hx : x ∈ localEquationPolyhedron p M F) : 0 ≤ x 2 := by
+  have cv : Convex ℝ {x : Fin 3 → ℝ | 0 ≤ x 2} := by
+    intro x hx y hy a b ha hb _
+    exact add_nonneg (mul_nonneg ha hx) (mul_nonneg hb hy)
+  have pos (r : ℕ) (w : MvPowerSeries (Fin 2) S) : localCoefficientPolyhedron r w ⊆ {x | 0 ≤ x 2} := by
+    intro x hx
+    apply hx _ cv (fun a b le ha => ha.trans (le 2))
+    intro i m n _ _
+    change 0 ≤ (n:ℝ)/r
+    positivity
+  exact convexHull_min (Set.union_subset (pos _ _) (pos _ _)) cv hx
+
 /-- A common bound for the chart exponents of either nonleading coefficient. -/
 private theorem coefficient_chart_support {S : Type*} [CommRing S] [IsLocalRing S]
     (φ : Polynomial k →+* S) (q : ℕ) (hq : 0 < q) (M : MvPowerSeries (Fin 3) k)
@@ -119,16 +132,7 @@ theorem translated_linear_face (p : ℕ) (hp : 1 < p) (M F : MvPowerSeries (Fin 
     exact ⟨x,subset_convexHull ℝ _ (Or.inl hx),lt,h1,h2⟩
   have nonnegative (z : MvPowerSeries (Fin 2) S) {y : ℝ} (mem : (A,y) ∈ polygon z) : 0 ≤ y := by
     obtain ⟨x,hx,lt,_,h2⟩ := mem
-    have cv : Convex ℝ {x : Fin 3 → ℝ | 0 ≤ x 2} := by
-      intro x hx y hy a b ha hb _
-      exact add_nonneg (mul_nonneg ha hx) (mul_nonneg hb hy)
-    have pos (r : ℕ) (w : MvPowerSeries (Fin 2) S) : localCoefficientPolyhedron r w ⊆ {x | 0 ≤ x 2} := by
-      intro x hx
-      apply hx _ cv (fun a b le ha => ha.trans (le 2))
-      intro i m n _ _
-      change 0 ≤ (n:ℝ)/r
-      positivity
-    have hx2 : 0 ≤ x 2 := convexHull_min (Set.union_subset (pos _ _) (pos _ _)) cv hx
+    have hx2 := local_equation_third_nonneg _ _ _ x hx
     exact (div_nonneg (by simpa using hx2) (sub_pos.mpr lt).le).trans h2
   refine ⟨⟨⟨_,survives 0,rfl⟩,start⟩,⟨Set.mem_iUnion.mpr ⟨0,start⟩,?_⟩,?_⟩
   · intro a ha

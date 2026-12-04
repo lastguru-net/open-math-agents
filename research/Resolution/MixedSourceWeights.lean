@@ -59,7 +59,7 @@ theorem source_exceptional_coefficient_ne_zero (q : ℕ) (F : MvPowerSeries (Fin
     · rfl
   exact active (idx ▸ eq.symm)
 
-private theorem source_weight_eq (w : Fin 2 → ℕ) (q : ℕ) (v : Fin 3 →₀ ℕ) (b : Fin 2 →₀ ℕ)
+theorem source_weight_eq (w : Fin 2 → ℕ) (q : ℕ) (v : Fin 3 →₀ ℕ) (b : Fin 2 →₀ ℕ)
     (first : v 0 = b 0) (sum : v.degree=q+b 1) :
     sourcePointWeight w v = weight w b+q*w 1 := by
   rw [sourcePointWeight,first,sum,planeWeight]

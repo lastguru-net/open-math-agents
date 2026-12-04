@@ -16,6 +16,30 @@ private theorem sourceLinearForm_exponent (w : Fin 2 → ℕ) (q : ℕ) (v : Fin
   simp only [sourceLinearForm,exponentPoint,Nat.cast_add,Nat.cast_mul]
   ring
 
+/-- The projected slope read from a balanced supporting weight. -/
+theorem balanced_source_slope (p : ℕ) (hp : 0 < p) (w : Fin 2 → ℕ) (pw : 0 < w 1)
+    (v : Fin 3 →₀ ℕ) (D d e : ℝ) (front : 0 < (p:ℝ)*D-v 0)
+    (balance : ((w 0:ℝ)+w 1)*D+w 1*(d+e) = (sourcePointWeight w v:ℝ)/p) :
+    ((v 1:ℝ)+v 2-p*(d+e))/((p:ℝ)*D-v 0) = ((w 0:ℝ)+w 1)/w 1 := by
+  let H : ℝ := (sourcePointWeight w v:ℝ)/p
+  let s : ℝ := w 1
+  let r : ℝ := (w 0:ℝ)+w 1
+  let B := r/s
+  have pp : (0:ℝ) < p := by exact_mod_cast hp
+  have sp : 0 < s := by dsimp [s]; exact_mod_cast pw
+  have norm : B*s=r := div_mul_cancel₀ _ sp.ne'
+  change r*D+s*(d+e)=H at balance
+  change _ = B
+  have eq := sourceLinearForm_exponent w p v
+  change r*((v 0:ℝ)/p)+s*((v 1:ℝ)/p+(v 2:ℝ)/p)=H at eq
+  rw [← balance] at eq
+  field_simp [pp.ne'] at eq
+  apply (div_eq_iff front.ne').mpr
+  apply (mul_left_inj' sp.ne').mp
+  calc _ = s*((v 1:ℝ)+v 2-p*(d+e)) := mul_comm _ _
+       _ = r*((p:ℝ)*D-v 0) := by linarith only [eq]
+       _ = B*((p:ℝ)*D-v 0)*s := by rw [mul_right_comm,norm]
+
 /-- The source exponent selected by the supporting coefficients attains
 the minimum of y₂+y₃ on the projected polygon. -/
 theorem projected_face_of_source_weights (p : ℕ) (hp : 1 < p) (w : Fin 2 → ℕ) (pw : 0 < w 1)
@@ -71,16 +95,7 @@ theorem projected_face_of_source_weights (p : ℕ) (hp : 1 < p) (w : Fin 2 → �
     change H ≤ r*x 0+s*(x 1+x 2) at hz
     calc B*(D-x 0)*s = r*(D-x 0) := by rw [mul_right_comm,norm]
          _ ≤ _ := by linarith only [hz,balance]
-  have exactFace : ((v 1:ℝ)+v 2-p*(d+e))/((p:ℝ)*D-v 0) = B := by
-    have eq := sourceLinearForm_exponent w p v
-    change r*((v 0:ℝ)/p)+s*((v 1:ℝ)/p+(v 2:ℝ)/p)=H at eq
-    rw [← balance] at eq
-    field_simp [pp.ne'] at eq
-    apply (div_eq_iff front.ne').mpr
-    apply (mul_left_inj' sp.ne').mp
-    calc _ = s*((v 1:ℝ)+v 2-p*(d+e)) := mul_comm _ _
-         _ = r*((p:ℝ)*D-v 0) := by linarith only [eq]
-         _ = B*((p:ℝ)*D-v 0)*s := by rw [mul_right_comm,norm]
+  have exactFace := balanced_source_slope p (by omega) w pw v D d e front balance
   have idx : spaceIndex (v 0) (v 1) (v 2)=v := by ext j; fin_cases j <;> rfl
   have atv := coefficient_projected_point p (by omega) M F D d e (v 0) (v 1) (v 2) front (idx ▸ active)
   refine ⟨⟨_,atv,?_⟩,?_⟩

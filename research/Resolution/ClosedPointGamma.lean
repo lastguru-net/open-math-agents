@@ -7,6 +7,30 @@ namespace Resolution.ArtinSchreier
 open MvPowerSeries IsLocalRing
 variable {k : Type*} [Field k]
 
+/-- In the three-boundary to two-boundary transition, the ordinate estimate
+gives strict integer descent at every point of degree at least two if C≥1. -/
+theorem gamma_of_residue_degree (β C : ℝ) (q : ℕ) (degree : 0 < q) (cap : β ≤ 1+(⌊C/q⌋₊:ℝ)) :
+    max 1 ⌈β⌉₊ ≤ 1+⌊C⌋₊ ∧ (1 ≤ C → 1 < q → max 1 ⌈β⌉₊ < 1+⌊C⌋₊) := by
+  have pd : (1:ℝ) ≤ q := by exact_mod_cast degree
+  have beta : max 1 ⌈β⌉₊ ≤ 1+⌊C/q⌋₊ := max_le (by omega) (Nat.ceil_le.mpr (by simpa using cap))
+  constructor
+  · have le : ⌊C/q⌋₊ ≤ ⌊C⌋₊ := by
+      by_cases cn : 0 ≤ C
+      · exact Nat.floor_mono (div_le_self cn pd)
+      · rw [Nat.floor_of_nonpos (div_nonpos_of_nonpos_of_nonneg (le_of_not_ge cn) (by positivity))]
+        exact Nat.zero_le _
+    omega
+  · intro big extension
+    have N : 1 ≤ ⌊C⌋₊ := by exact (Nat.one_le_floor_iff C).mpr big
+    have NN : (1:ℝ) ≤ ⌊C⌋₊ := by exact_mod_cast N
+    have qq : (2:ℝ) ≤ q := by exact_mod_cast extension
+    have lt : C/q < (⌊C⌋₊:ℝ) := by
+      apply (div_lt_iff₀ (by positivity : (0:ℝ)<q)).mpr
+      have twice := mul_le_mul_of_nonneg_left qq (Nat.cast_nonneg ⌊C⌋₊ (α := ℝ))
+      linarith only [Nat.lt_floor_add_one C,NN,twice]
+    have smaller := (Nat.floor_lt (by positivity : (0:ℝ) ≤ C/q)).mpr lt
+    omega
+
 /-- A lower bound on total order before the blowup bounds the exceptional
 exponents throughout the divided transform, after any coefficient map. -/
 theorem exceptional_exponent_lower_bound {S : Type*} [CommRing S] (φ : Polynomial k →+* S)
@@ -120,14 +144,6 @@ theorem completed_point_gamma (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField
     have nn : 0 ∈ lowerBounds Y := fun _ hy => local_ordinate_nonneg p D E _ hy
     have ne : Y.Nonempty := ⟨y,hy⟩
     have beta := (csInf_le ⟨0,nn⟩ (show y ∈ Y from hy)).trans cap
-    refine ⟨ne,le_csInf ne nn,beta,max_le (by omega) (Nat.ceil_le.mpr ?_)⟩
-    have pd : (1:ℝ) ≤ P.natDegree := by exact_mod_cast deg
-    have cmp : ⌊C/P.natDegree⌋₊ ≤ ⌊C⌋₊ := by
-      by_cases cn : 0 ≤ C
-      · exact Nat.floor_mono (div_le_self cn pd)
-      · rw [Nat.floor_of_nonpos (div_nonpos_of_nonpos_of_nonneg (le_of_not_ge cn) (by positivity))]
-        exact Nat.zero_le _
-    push_cast
-    exact beta.trans (by exact_mod_cast Nat.add_le_add_left cmp 1)
+    exact ⟨ne,le_csInf ne nn,beta,(gamma_of_residue_degree _ _ _ deg beta).1⟩
 
 end Resolution.ArtinSchreier
