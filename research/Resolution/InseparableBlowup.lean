@@ -13,13 +13,13 @@ variable {k σ : Type*} [Field k] [Fintype σ] [DecidableEq σ]
 def chartVariable (T : Finset σ) (j i : σ) : MvPowerSeries σ k :=
   X i * (if i ∈ T then X j else 1)
 
-private theorem chart_hasSubst (T : Finset σ) (j : σ) : HasSubst (chartVariable (k := k) T j) :=
+theorem chart_hasSubst (T : Finset σ) (j : σ) : HasSubst (chartVariable (k := k) T j) :=
   ⟨fun i => by by_cases h : i ∈ T <;> simp [chartVariable,h],fun _ => Set.toFinite _⟩
 
 def chartExponent (T : Finset σ) (j : σ) (d : σ →₀ ℕ) :=
   d + Finsupp.single j (∑ i ∈ T, d i)
 
-private theorem chart_product (T : Finset σ) (j : σ) (d : σ →₀ ℕ) :
+theorem chart_product (T : Finset σ) (j : σ) (d : σ →₀ ℕ) :
     (d.prod fun i n => (chartVariable (k := k) T j i)^n) = monomial (chartExponent T j d) 1 := by
   simp only [chartVariable,mul_pow,Finsupp.prod_mul,← monomial_one_eq]
   have second : (d.prod fun i n => (if i ∈ T then X j else (1 : MvPowerSeries σ k)) ^ n) =
@@ -42,7 +42,7 @@ private theorem multiple_iff (p : ℕ) (d : σ →₀ ℕ) :
     simpa using (Nat.mul_div_cancel' (hd i)).symm
 
 omit [Fintype σ] in
-private theorem reflect_multiple (T : Finset σ) (j : σ) (hj : j ∉ T) (p : ℕ) (d e : σ →₀ ℕ)
+theorem reflect_multiple (T : Finset σ) (j : σ) (hj : j ∉ T) (p : ℕ) (d e : σ →₀ ℕ)
     (h : chartExponent T j d = p • e) : ∃ v, d = p • v := by
   apply (multiple_iff p d).mpr
   have off (i : σ) (hi : i ≠ j) : p ∣ d i := by
@@ -67,6 +67,33 @@ private theorem coeff_chart_multiple (T : Finset σ) (j : σ) (hj : j ∉ T) (p 
   · obtain ⟨v,hv⟩ := reflect_multiple T j hj p d e hit
     rw [hv,clean,zero_smul]
   · rw [coeff_monomial_ne (Ne.symm hit),smul_zero]
+
+/-- A series vanishing to order n along the coordinate center is divisible
+by the nth power of the exceptional coordinate after substitution. -/
+theorem exists_chart_division (T : Finset σ) (j : σ) (hj : j ∉ T) (n : ℕ) (f : MvPowerSeries σ k)
+    (order : f ∈ Ideal.span (X '' (insert j (T : Set σ))) ^ n) :
+    ∃ g : MvPowerSeries σ k, subst (chartVariable (k := k) T j) f = (X j)^n*g := by
+  let I : Ideal (MvPowerSeries σ k) := Ideal.span (X '' (insert j (T : Set σ)))
+  let β := (substAlgHom (R := k) (S := k) (chart_hasSubst (k := k) T j)).toRingHom
+  have le : I.map β ≤ Ideal.span {X j} := by
+    rw [show I = Ideal.span _ from rfl,Ideal.map_span,Ideal.span_le]
+    rintro _ ⟨_,⟨i,hi,rfl⟩,rfl⟩
+    change substAlgHom _ (X i) ∈ _
+    rw [substAlgHom_X]
+    rcases hi with rfl | hi
+    · simp only [chartVariable,if_neg hj,mul_one]
+      exact Ideal.mem_span_singleton_self _
+    · change i ∈ T at hi
+      rw [chartVariable,if_pos hi]
+      exact Ideal.mem_span_singleton.mpr (dvd_mul_left _ _)
+  have mem : β f ∈ (I^n).map β := Ideal.mem_map_of_mem β order
+  rw [Ideal.map_pow] at mem
+  have div := Ideal.pow_right_mono le n mem
+  rw [Ideal.span_singleton_pow,Ideal.mem_span_singleton] at div
+  obtain ⟨g,hg⟩ := div
+  have hg' : subst (chartVariable (k := k) T j) f = (X j)^n*g := by
+    simpa only [β,AlgHom.toRingHom_eq_coe,RingHom.coe_coe,substAlgHom_apply] using hg
+  exact ⟨g,hg'⟩
 
 variable (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
 
@@ -116,26 +143,7 @@ theorem exists_prepared_strict_transform (T : Finset σ) (j : σ) (hj : j ∉ T)
     (order : f ∈ Ideal.span (X '' (insert j (T : Set σ))) ^ p) :
     ∃ g : MvPowerSeries σ k, subst (chartVariable (k := k) T j) f = (X j)^p*g ∧
       subst (chartVariable (k := k) T j) (prepared p f) = (X j)^p*prepared p g := by
-  let I : Ideal (MvPowerSeries σ k) := Ideal.span (X '' (insert j (T : Set σ)))
-  let β := (substAlgHom (R := k) (S := k) (chart_hasSubst (k := k) T j)).toRingHom
-  have le : I.map β ≤ Ideal.span {X j} := by
-    rw [show I = Ideal.span _ from rfl,Ideal.map_span,Ideal.span_le]
-    rintro _ ⟨_,⟨i,hi,rfl⟩,rfl⟩
-    change substAlgHom _ (X i) ∈ _
-    rw [substAlgHom_X]
-    rcases hi with rfl | hi
-    · simp only [chartVariable,if_neg hj,mul_one]
-      exact Ideal.mem_span_singleton_self _
-    · change i ∈ T at hi
-      rw [chartVariable,if_pos hi]
-      exact Ideal.mem_span_singleton.mpr (dvd_mul_left _ _)
-  have mem : β f ∈ (I^p).map β := Ideal.mem_map_of_mem β order
-  rw [Ideal.map_pow] at mem
-  have div := Ideal.pow_right_mono le p mem
-  rw [Ideal.span_singleton_pow,Ideal.mem_span_singleton] at div
-  obtain ⟨g,hg⟩ := div
-  have hg' : subst (chartVariable (k := k) T j) f = (X j)^p*g := by
-    simpa only [β,AlgHom.toRingHom_eq_coe,RingHom.coe_coe,substAlgHom_apply] using hg
-  exact ⟨g,hg',prepared_strict_transform p T j hj f g hg'⟩
+  obtain ⟨g,hg⟩ := exists_chart_division T j hj p f order
+  exact ⟨g,hg,prepared_strict_transform p T j hj f g hg⟩
 
 end Resolution.Inseparable
