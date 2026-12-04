@@ -44,6 +44,34 @@ def sectionChart (i j : σ) (a : Base i) : σ → S :=
 private theorem sectionSubst (i j : σ) (a : Base i) : HasSubst (sectionChart i j a) :=
   replaceSubst _ _ (by simp)
 
+/-- Translate one coordinate by a formal section vanishing at the origin,
+leaving the complementary variables fixed. -/
+theorem exists_section_translation (i : σ) (b : Base i) (zero : constantCoeff (transverseBase i b)=0) :
+    ∃ E : S ≃ₐ[k] S, (∀ f : S, E f=subst (fun l => if l=i then X i+transverseBase i b else X l) f) ∧
+      E.symm (X i)=X i-transverseBase i b := by
+  let A := transverseBase (k := k) i
+  let z (c : Base i) := replaceVar i (X i+A c)
+  have hz (c : Base i) (h : constantCoeff (A c)=0) : HasSubst (z c) := replaceSubst _ _ (by simp [h])
+  have neg : constantCoeff (A (-b))=0 := by simp [A,zero]
+  have cancel (b c : Base i) (hb : constantCoeff (A b)=0) (hc : constantCoeff (A c)=0) (sum : c+b=0)
+      (f : S) : subst (z c) (subst (z b) f)=f := by
+    rw [subst_comp_subst_apply (hz b hb) (hz c hc)]
+    have self : subst X f=f := congrFun subst_self f
+    convert self using 2
+    funext l
+    by_cases h : l=i
+    · subst l
+      rw [show z b i=X i+A b from if_pos rfl,subst_add (hz c hc),subst_X (hz c hc),
+        base_fixed i _ (hz c hc) (fun l h => if_neg h) b,show z c i=X i+A c from if_pos rfl,
+        add_assoc,← map_add A,sum,map_zero,add_zero]
+    · rw [show z b l=X l from if_neg h,subst_X (hz c hc),show z c l=X l from if_neg h]
+  let E := AlgEquiv.ofAlgHom (substAlgHom (R := k) (hz b zero)) (substAlgHom (R := k) (hz (-b) neg))
+    (AlgHom.ext fun f => by simpa only [AlgHom.comp_apply,AlgHom.id_apply,substAlgHom_apply] using (cancel (-b) b neg zero (add_neg_cancel b) f))
+    (AlgHom.ext fun f => by simpa only [AlgHom.comp_apply,AlgHom.id_apply,substAlgHom_apply] using (cancel b (-b) zero neg (neg_add_cancel b) f))
+  refine ⟨E,fun f => substAlgHom_apply (hz b zero) f,?_⟩
+  change substAlgHom (R := k) (hz (-b) neg) (X i)=_
+  rw [substAlgHom_X,show z (-b) i=X i+A (-b) from if_pos rfl,map_neg,sub_eq_add_neg]
+
 /-- A sequence of formal sections can be straightened by triangular
 coordinate changes at every stage. The inverse coordinate at stage zero
 lies in the ideal of the two transverse parameters. -/
@@ -61,34 +89,10 @@ theorem section_chart_rectification (i j : σ) (ij : i≠j) (a : ℕ → Base i)
     rw [hB n,sub_neg_eq_add,map_mul,map_add,longitudinal]
   have zero (n : ℕ) : constantCoeff (w n)=0 := by rw [tail]; simp
   let v (n : ℕ) := replaceVar i (X i+w n)
-  let z (n : ℕ) := replaceVar i (X i-w n)
   have hv n : HasSubst (v n) := replaceSubst _ _ (by simp [zero])
-  have hz n : HasSubst (z n) := replaceSubst _ _ (by simp [zero])
   have basev n (g : Base i) : subst (v n) (A g)=A g := base_fixed i _ (hv n) (fun l h => if_neg h) _
-  have basez n (g : Base i) : subst (z n) (A g)=A g := base_fixed i _ (hz n) (fun l h => if_neg h) _
   have vi n : v n i=X i+w n := if_pos rfl
-  have zi n : z n i=X i-w n := if_pos rfl
-  have self (f : S) : subst X f=f := congrFun subst_self f
-  have inv (n : ℕ) (f : S) : subst (v n) (subst (z n) f)=f ∧ subst (z n) (subst (v n) f)=f := by
-    constructor
-    · rw [subst_comp_subst_apply (hz n) (hv n)]
-      convert self f using 2
-      funext s
-      by_cases h : s=i
-      · subst s; rw [zi]; change subst (v n) (X i-A (B n))=X i
-        rw [subst_sub (hv n),subst_X (hv n),basev]; simp [v,replaceVar,w]
-      · simp only [z,replaceVar,if_neg h,subst_X (hv n),v]
-    · rw [subst_comp_subst_apply (hv n) (hz n)]
-      convert self f using 2
-      funext s
-      by_cases h : s=i
-      · subst s; rw [vi]; change subst (z n) (X i+A (B n))=X i
-        rw [subst_add (hz n),subst_X (hz n),basez]; simp [z,replaceVar,w]
-      · simp only [v,replaceVar,if_neg h,subst_X (hz n),z]
-  let E (n : ℕ) : S ≃ₐ[k] S := AlgEquiv.ofAlgHom (substAlgHom (R := k) (hv n)) (substAlgHom (R := k) (hz n))
-    (AlgHom.ext fun f => by simpa only [AlgHom.comp_apply,AlgHom.id_apply,substAlgHom_apply] using (inv n f).1)
-    (AlgHom.ext fun f => by simpa only [AlgHom.comp_apply,AlgHom.id_apply,substAlgHom_apply] using (inv n f).2)
-  have he (n : ℕ) (f : S) : E n f=subst (v n) f := substAlgHom_apply (hv n) _
+  choose E he inverse using fun n => exists_section_translation i (B n) (zero n)
   refine ⟨E,fun n => (he n _).trans ((subst_X (hv n) j).trans (if_neg ij.symm)),?_,?_⟩
   · intro n f
     rw [he,he]
@@ -110,8 +114,8 @@ theorem section_chart_rectification (i j : σ) (ij : i≠j) (a : ℕ → Base i)
         subst_X (show HasSubst c from hc),subst_X (hv (n+1)),fc s h]
       exact (if_neg h).symm
   · intro I xi xj
-    change substAlgHom (R := k) (hz 0) (X i) ∈ I
-    rw [substAlgHom_X,zi]
+    rw [inverse]
+    change X i-w 0 ∈ I
     rw [tail]
     exact I.sub_mem xi (I.mul_mem_right _ xj)
 
