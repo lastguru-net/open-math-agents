@@ -16,7 +16,7 @@ def abscissaBounds {S : Type*} [CommRing S] (p : ℕ) (D E : ℝ)
   {v | ∀ i m : ℕ, 0 < (p:ℝ)*D-i → coeff (planeIndex i m) h ≠ 0 →
     v ≤ ((m:ℝ)-p*E)/((p:ℝ)*D-i)}
 
-private theorem abscissa_change (p i m : ℕ) (D d e : ℝ) (active : i ≤ p+m) (front : 0 < (p:ℝ)*D-i) :
+theorem abscissa_change_for_slice (p i m : ℕ) (D d e : ℝ) (active : i ≤ p+m) (front : 0 < (p:ℝ)*D-i) :
     ((((p+m-i : ℕ):ℝ)-p*(d+e))/((p:ℝ)*D-i))-1 =
       ((m:ℝ)-p*(D+d+e-1))/((p:ℝ)*D-i) := by
   rw [Nat.cast_sub active,Nat.cast_add]
@@ -50,7 +50,7 @@ theorem original_chart_abscissa_bound {S : Type*} [CommRing S] (φ : Polynomial 
     have eq : (j:ℝ)+t=((p+m-i : ℕ):ℝ) := by
       exact_mod_cast (show j+t=p+m-i by dsimp [j]; omega)
     rw [← add_div] at h
-    rw [← abscissa_change p i m D d e (by omega) front]
+    rw [← abscissa_change_for_slice p i m D d e (by omega) front]
     apply sub_le_sub_right _ 1
     apply h.trans_eq
     congr 1
@@ -100,7 +100,7 @@ theorem completed_translated_projection (p : ℕ) [Fact p.Prime] [CharP k p] [Pe
     · contradiction
   have fixed : ((m:ℝ)-p*(D+d+e-1))/L = B-1 := by
     rw [show B = _ from face.csInf_eq]
-    exact (abscissa_change p i m D d e fits front).symm
+    exact (abscissa_change_for_slice p i m D d e fits front).symm
   refine ⟨g,pull,i,m,front,fixed,fun P irr deg off => ?_⟩
   intro I R S h
   let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr

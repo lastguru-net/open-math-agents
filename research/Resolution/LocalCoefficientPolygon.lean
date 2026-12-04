@@ -54,6 +54,34 @@ theorem local_order_projected_point (p : ℕ) (hp : 0 < p) (D E : ℝ)
     field_simp [pos.ne',(sub_pos.mpr small).ne',front.ne']
     simp
 
+/-- The supporting half-space contains the entire local coefficient polyhedron,
+including the part on the far side of the projection center. -/
+theorem local_coefficient_support (p : ℕ) (hp : 0 < p) (D E A : ℝ)
+    (h : MvPowerSeries (Fin 2) S) (nonneg : 0 ≤ A)
+    (base : ∀ i m : ℕ, coeff (planeIndex i m) h ≠ 0 → p*E ≤ (m:ℝ))
+    (lower : A ∈ abscissaBounds p D E h) :
+    ∀ x ∈ localCoefficientPolyhedron p h, A*(D-x 0) ≤ x 1-E := by
+  intro x hx
+  apply hx {y | A*(D-y 0) ≤ y 1-E}
+  · intro y hy z hz a b ha hb sum
+    change A*(D-(a*y 0+b*z 0)) ≤ a*y 1+b*z 1-E
+    change A*(D-y 0) ≤ y 1-E at hy
+    change A*(D-z 0) ≤ z 1-E at hz
+    linear_combination (norm := ring_nf) a*hy + b*hz - (A*D+E)*sum
+    exact le_rfl
+  · intro y z le hy
+    exact (mul_le_mul_of_nonneg_left (sub_le_sub_left (le 0) _) nonneg).trans
+      (hy.trans (sub_le_sub_right (le 1) E))
+  · intro i m n nz _
+    have coeffBound : A*((p:ℝ)*D-i) ≤ (m:ℝ)-p*E := by
+      by_cases act : 0 < (p:ℝ)*D-i
+      · exact (le_div_iff₀ act).mp (lower i m act nz)
+      · exact (mul_nonpos_of_nonneg_of_nonpos nonneg (le_of_not_gt act)).trans (sub_nonneg.mpr (base i m nz))
+    have pos : 0 < (p:ℝ) := by exact_mod_cast hp
+    change A*(D-i/p) ≤ (m:ℝ)/p-E
+    field_simp [pos.ne']
+    linarith only [coeffBound]
+
 /-- A lower bound on individual slices extends to the whole convex upper
 polyhedron when E bounds the second coordinate, and the slope is nonnegative. -/
 theorem local_projected_abscissa_bound (p : ℕ) (hp : 0 < p) (D E A : ℝ)
@@ -62,26 +90,7 @@ theorem local_projected_abscissa_bound (p : ℕ) (hp : 0 < p) (D E A : ℝ)
     (lower : A ∈ abscissaBounds p D E h) :
     A ∈ lowerBounds (Prod.fst '' localProjectedRegion p D E h) := by
   rintro _ ⟨w,⟨x,hx,front,h1,_⟩,rfl⟩
-  have all : x 1 - E ≥ A*(D-x 0) := by
-    apply hx {y | A*(D-y 0) ≤ y 1-E}
-    · intro y hy z hz a b ha hb sum
-      change A*(D-(a*y 0+b*z 0)) ≤ a*y 1+b*z 1-E
-      change A*(D-y 0) ≤ y 1-E at hy
-      change A*(D-z 0) ≤ z 1-E at hz
-      linear_combination (norm := ring_nf) a*hy + b*hz - (A*D+E)*sum
-      exact le_rfl
-    · intro y z le hy
-      exact (mul_le_mul_of_nonneg_left (sub_le_sub_left (le 0) _) nonneg).trans
-        (hy.trans (sub_le_sub_right (le 1) E))
-    · intro i m n nz _
-      have coeffBound : A*((p:ℝ)*D-i) ≤ (m:ℝ)-p*E := by
-        by_cases act : 0 < (p:ℝ)*D-i
-        · exact (le_div_iff₀ act).mp (lower i m act nz)
-        · exact (mul_nonpos_of_nonneg_of_nonpos nonneg (le_of_not_gt act)).trans (sub_nonneg.mpr (base i m nz))
-      have pos : 0 < (p:ℝ) := by exact_mod_cast hp
-      change A*(D-i/p) ≤ (m:ℝ)/p-E
-      field_simp [pos.ne']
-      linarith only [coeffBound]
+  have all := local_coefficient_support p hp D E A h nonneg base lower x hx
   exact ((le_div_iff₀ (sub_pos.mpr front)).mpr all).trans h1
 
 /-- If a coefficient's normalized order is bounded, its order is attained. -/
