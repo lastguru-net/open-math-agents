@@ -90,4 +90,34 @@ theorem exists_curve_chart_run [Fact p.Prime] [CharP k p] [PerfectField k] (n : 
     change ((v.1+n+1,v.2) ∈ _) ↔ ((v.1+((n+1:ℕ):ℝ),v.2) ∈ _)
     rw [Nat.cast_succ,add_assoc]
 
+/-- Run the prescribed curve chart down to abscissa in [0,1). Its length
+is the integer part of the original abscissa, and the vertical face at the
+endpoint is the original vertical face. -/
+theorem curve_chart_run_to_small_abscissa [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F : Series k) (D d e A : ℝ) (prep : IsPolyhedronPrepared p M F)
+    (axis : ∀ x ∈ polyhedron p M F, d ≤ x 1) (nonneg : 0 ≤ A)
+    (threshold : ∀ i<⌊A⌋₊, 1 ≤ D+d+(i:ℝ)*(D-1)) :
+    let P := projectedRegion (polyhedron p M F) D d e
+    IsLeast (Prod.fst '' P) A → (∀ v ∈ P, 0 ≤ v.2) →
+    ∃ M' F' : Series k, CurveChartRun p ⌊A⌋₊ M F M' F' ∧ IsPolyhedronPrepared p M' F' ∧
+      let Q := projectedRegion (polyhedron p M' F') D (d+(⌊A⌋₊:ℝ)*(D-1)) e
+      IsLeast (Prod.fst '' Q) (A-⌊A⌋₊) ∧ faceOrdinates Q (A-⌊A⌋₊)=faceOrdinates P A ∧
+      0 ≤ A-⌊A⌋₊ ∧ A-⌊A⌋₊ < 1 := by
+  intro P least ord
+  let n := ⌊A⌋₊
+  have fit : (n:ℝ) ≤ A := Nat.floor_le nonneg
+  have left (v) (hv : v ∈ P) : A ≤ v.1 := least.2 ⟨v,hv,rfl⟩
+  obtain ⟨m,f,run,prepared,_,shift⟩ := exists_curve_chart_run n M F D d e prep axis threshold
+    (fun v hv => ⟨fit.trans (left v hv),ord v hv⟩)
+  let Q := projectedRegion (polyhedron p m f) D (d+(n:ℝ)*(D-1)) e
+  have moved (b : ℝ) : (A-n,b) ∈ Q ↔ (A,b) ∈ P := by simpa [Q,P] using shift (A-n,b)
+  obtain ⟨⟨a,b⟩,atLeft,eq⟩ := least.1
+  change a=A at eq
+  subst a
+  refine ⟨m,f,run,prepared,⟨⟨(A-n,b),(moved b).mpr atLeft,rfl⟩,?_⟩,Set.ext moved,sub_nonneg.mpr fit,?_⟩
+  · rintro _ ⟨v,hv,rfl⟩
+    have le : A ≤ v.1+n := left _ ((shift v).mp hv)
+    linarith
+  · linarith [Nat.lt_floor_add_one A]
+
 end Resolution.ArtinSchreier
