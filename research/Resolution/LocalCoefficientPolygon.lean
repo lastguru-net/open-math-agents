@@ -36,11 +36,12 @@ theorem local_ordinate_nonneg (p : ℕ) (D E : ℝ) (h : MvPowerSeries (Fin 2) S
       positivity
   exact (div_nonneg (by simpa using h2) (sub_pos.mpr front).le).trans ord
 
-theorem local_order_projected_point (p : ℕ) (hp : 0 < p) (D E : ℝ)
+/-- Project an actual coefficient order from any third-coordinate height. -/
+theorem local_order_projected_point_shift (p : ℕ) (hp : 0 < p) (D E e : ℝ)
     (h : MvPowerSeries (Fin 2) S) (i m n : ℕ) (front : 0 < (p:ℝ)*D-i)
     (nz : coeff (planeIndex i m) h ≠ 0)
     (ord : IsGreatest {v : ℕ | coeff (planeIndex i m) h ∈ maximalIdeal S^v} n) :
-    (((m:ℝ)-p*E)/((p:ℝ)*D-i),(n:ℝ)/((p:ℝ)*D-i)) ∈ localProjectedRegion p D E h := by
+    (((m:ℝ)-p*E)/((p:ℝ)*D-i),((n:ℝ)-p*e)/((p:ℝ)*D-i)) ∈ projectedRegion (localCoefficientPolyhedron p h) D E e := by
   let x := exponentPoint p (spaceIndex i m n)
   have inside : x ∈ localCoefficientPolyhedron p h := fun _ _ _ inc => inc i m n nz ord
   have pos : 0 < (p:ℝ) := by exact_mod_cast hp
@@ -49,10 +50,16 @@ theorem local_order_projected_point (p : ℕ) (hp : 0 < p) (D E : ℝ)
   · change ((m:ℝ)/p-E)/(D-i/p) ≤ _
     apply le_of_eq
     field_simp [pos.ne',(sub_pos.mpr small).ne',front.ne']
-  · change ((n:ℝ)/p-0)/(D-i/p) ≤ _
+  · change ((n:ℝ)/p-e)/(D-i/p) ≤ _
     apply le_of_eq
     field_simp [pos.ne',(sub_pos.mpr small).ne',front.ne']
-    simp
+
+theorem local_order_projected_point (p : ℕ) (hp : 0 < p) (D E : ℝ)
+    (h : MvPowerSeries (Fin 2) S) (i m n : ℕ) (front : 0 < (p:ℝ)*D-i)
+    (nz : coeff (planeIndex i m) h ≠ 0)
+    (ord : IsGreatest {v : ℕ | coeff (planeIndex i m) h ∈ maximalIdeal S^v} n) :
+    (((m:ℝ)-p*E)/((p:ℝ)*D-i),(n:ℝ)/((p:ℝ)*D-i)) ∈ localProjectedRegion p D E h := by
+  simpa [localProjectedRegion] using local_order_projected_point_shift p hp D E 0 h i m n front nz ord
 
 /-- The supporting half-space contains the entire local coefficient polyhedron,
 including the part on the far side of the projection center. -/

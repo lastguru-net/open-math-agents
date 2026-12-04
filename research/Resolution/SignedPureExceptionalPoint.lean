@@ -10,9 +10,10 @@ variable {k : Type*} [Field k]
 
 /-- If beta is one in the signed projection and gamma remains two at the
 third chart, the next two-boundary ordinate is at most one at every
-off-axis closed point. The needed source coefficient is deduced from
-equality, including its third exponent zero and its unit-index condition. -/
-theorem signed_pure_two_step_gamma_one (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+off-axis closed point, and the signed projection contains the point of
+ordinate zero there. The source coefficient of third exponent zero and
+unit index is deduced from equality. -/
+theorem signed_pure_two_step_projections (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
     (F F₁ : MvPowerSeries (Fin 3) k) (D d : ℝ)
     (first : subst (chartVariable {0,1} 2) F=X 2^p*F₁)
     (ord : (p:ℕ∞) ≤ F.order) (ord₁ : (p:ℕ∞) ≤ F₁.order) (clean : ∀ v, coeff (p • v) F=0)
@@ -36,7 +37,8 @@ theorem signed_pure_two_step_gamma_one (p : ℕ) [Fact p.Prime] [CharP k p] [Per
           IsLeast (Prod.fst '' polygon 0) (2*A-1) ∧
           IsGreatest (⋃ z, lowerBounds (Prod.fst '' polygon z)) (2*A-1) ∧
           ∀ z, let Y := faceOrdinates (polygon z) (2*A-1)
-            Y.Nonempty ∧ 0 ≤ sInf Y ∧ sInf Y ≤ 1 ∧ max 1 ⌈sInf Y⌉₊=1 := by
+            Y.Nonempty ∧ 0 ≤ sInf Y ∧ sInf Y ≤ 1 ∧ max 1 ⌈sInf Y⌉₊=1 ∧
+            (2*A-1,0) ∈ projectedRegion (localCoefficientPolyhedron p (h-z^p)) D E' (1/p) := by
   intro E E' P₀ Q A beta gamma
   have hp := (Fact.out : p.Prime).one_lt
   have pos := (Fact.out : p.Prime).pos
@@ -119,7 +121,41 @@ theorem signed_pure_two_step_gamma_one (p : ℕ) [Fact p.Prime] [CharP k p] [Per
   obtain ⟨G,fac,gn,size⟩ := face_slice_degree_le_width p pos 0 F₁ g second D d E i m front nonzero next (numeric.symm ▸ least)
   change (G.natDegree:ℝ) ≤ ((p:ℝ)*D-i)*projectedWidth Q at size
   rw [unitRow,width,one_mul] at size
-  refine ⟨g,second,pure_unit_index_completed_point p F₁ g second D d E (2*A-1) (by linarith only [large]) i m H.natTrailingDegree G unitRow fixed
+  refine ⟨g,second,pure_unit_index_completed_point_both p F₁ g second D d E (2*A-1) (by linarith only [large]) i m H.natTrailingDegree G unitRow fixed
     total (by simpa using lower) fac gn (by exact_mod_cast size) (fun _ => by omega) (third_chart_pure_clean p F F₁ first clean)⟩
+
+/-- Integer descent with the ordinary projection at the second point. -/
+theorem signed_pure_two_step_gamma_one (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (F F₁ : MvPowerSeries (Fin 3) k) (D d : ℝ)
+    (first : subst (chartVariable {0,1} 2) F=X 2^p*F₁)
+    (ord : (p:ℕ∞) ≤ F.order) (ord₁ : (p:ℕ∞) ≤ F₁.order) (clean : ∀ v, coeff (p • v) F=0)
+    (integral : ∃ N : ℕ, (p:ℝ)*D=N)
+    (bounds : ∀ x ∈ polyhedron p 0 F, d ≤ x 1 ∧ D+d+1/p ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p 0 F, x 0<D) :
+    let E := D+d+1/p-1
+    let E' := D+d+E-1
+    let P₀ := projectedRegion (polyhedron p 0 F) D d (1/p)
+    let Q := projectedRegion (polyhedron p 0 F₁) D d E
+    let A := sInf (Prod.fst '' P₀)
+    sInf (faceOrdinates P₀ A)=1 → 1+⌊projectedWidth Q⌋₊=2 →
+      ∃ g : MvPowerSeries (Fin 2) (Polynomial k), subst exceptionalVariables F₁=X 1^p*g ∧
+        ∀ (P : Polynomial k) (irr : Irreducible P), 0 < P.natDegree → ¬ P ∣ Polynomial.X →
+          let I := Ideal.span {P}
+          letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+          let R := Localization.AtPrime I
+          let S := AdicCompletion (maximalIdeal R) R
+          let h := map (algebraMap R S) (map (algebraMap (Polynomial k) R) g)
+          let polygon := fun z : MvPowerSeries (Fin 2) S => localProjectedRegion p D E' (h-z^p)
+          IsLeast (Prod.fst '' polygon 0) (2*A-1) ∧
+          IsGreatest (⋃ z, lowerBounds (Prod.fst '' polygon z)) (2*A-1) ∧
+          ∀ z, let Y := faceOrdinates (polygon z) (2*A-1)
+            Y.Nonempty ∧ 0 ≤ sInf Y ∧ sInf Y ≤ 1 ∧ max 1 ⌈sInf Y⌉₊=1 := by
+  intro E E' P₀ Q A beta gamma
+  obtain ⟨g,second,all⟩ := signed_pure_two_step_projections p F F₁ D d first ord ord₁ clean integral bounds slice beta gamma
+  refine ⟨g,second,fun P irr deg off => ?_⟩
+  obtain ⟨left,greatest,each⟩ := all P irr deg off
+  refine ⟨left,greatest,fun z => ?_⟩
+  obtain ⟨ne,low,cap,one,_⟩ := each z
+  exact ⟨ne,low,cap,one⟩
 
 end Resolution.ArtinSchreier
