@@ -1,5 +1,6 @@
 import research.Resolution.PersistentPointCurveTermination
 import research.Resolution.RelativeCurveTermination
+import research.Resolution.MovingSectionAccessibility
 
 /-! Termination for the scaled polynomial coefficients used on the two
 algebraic charts of the regular curve selected on a borderline path. -/
@@ -145,5 +146,44 @@ theorem persistent_borderline_curve_models_terminate (p : ℕ) [Fact p.Prime] [C
   have linear := persistent_borderline_linear_order p a m f (hm ▸ ord) steps n
   exact ⟨g,h,n,V,W,d,z,prime,graph,regular,path,non,along,models.1,models.2,left,right,
     point_path_scaled_curve_termination p M F V W d z a n path (eq ▸ linear) non⟩
+
+/-- Termination allows an arbitrary new formal section, a change between
+the two transverse charts, and an ordinate translation at every step. -/
+def TerminatesMovingSections (p : ℕ) (a : ℕ → k) (n : ℕ) (V W d z : A) : Prop :=
+  let e := branchEquiv (other (1:Fin 3)) 1 (Finset.notMem_erase _ _) (tails (fun r => lineDirection (a r)) n)
+  Acc (fun next old : S × S => IsMovingCurveTransform p 0 2 old next)
+    (e ((d^(p-1)*V:A):S),e ((d^p*W-z^p+d^(p-1)*V*z:A):S))
+
+theorem point_path_scaled_moving_termination (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F V W d z : A) (a : ℕ → k) (n : ℕ)
+    (path : Relation.ReflTransGen (AlgebraicPointStep p a) (0,M,F) (n,V,W))
+    [IsDomain (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
+    (ord : (V:S).order=(p-1:ℕ)) (non : MvPolynomial.constantCoeff d≠0) :
+    TerminatesMovingSections p a n V W d z := by
+  obtain ⟨J,x0,x2,order,obstruction⟩ := point_path_scaled_curve_obstruction p M F V W d z a n path ord non
+  exact moving_curve_accessible_of_no_scaling p 0 2 (by decide) _ _ order.le J x0 x2 obstruction
+
+/-- On a persistent borderline point path, the regular algebraic curve
+admits two monic charts. Their common scaled coefficients admit only
+finite sequences of the moving-section transforms. -/
+theorem persistent_borderline_moving_curve_models_terminate (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F : A) (ord : (M:S).order=(p-1:ℕ))
+    [IsDomain (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
+    (a : ℕ → k) (m f : ℕ → S) (hm : m 0=(M:S)) (hf : f 0=(F:S))
+    (steps : ∀ i, IsRationalLineSuccessor p (a i) (m i) (f i) (m (i+1)) (f (i+1))) :
+    ∃ (h : Plane) (n : ℕ) (V W d z : A),
+      RegularHypersurfacePoint (origin k) h ∧
+      Relation.ReflTransGen (AlgebraicPointStep p a) (0,M,F) (n,V,W) ∧ MvPolynomial.constantCoeff d≠0 ∧
+      IsMonicCurveChart p (separatedCenter h) (MvPolynomial.X 0) V W d z ∧
+      IsMonicCurveChart p (separatedCenter h) (liftPlane k h) V W d z ∧
+      TerminatesMovingSections p a n V W d z := by
+  obtain ⟨_,h,n,V,W,d,z,_,_,regular,path,non,_,_,_,models,_,_⟩ :=
+    persistent_borderline_algebraic_curve_fiber_and_models p M F ord a m f hm hf steps
+  have eq := point_path_linear_coefficient p a m f steps path hm.symm
+  have linear := persistent_borderline_linear_order p a m f (hm ▸ ord) steps n
+  exact ⟨h,n,V,W,d,z,regular,path,non,models.1,models.2,
+    point_path_scaled_moving_termination p M F V W d z a n path (eq ▸ linear) non⟩
 
 end Resolution.ArtinSchreier

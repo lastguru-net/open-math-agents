@@ -10,7 +10,7 @@ open Resolution.Inseparable Resolution.PointTransform MvPowerSeries
 variable {σ k : Type*} [Field k] [Fintype σ] [DecidableEq σ]
 local notation "S" => MvPowerSeries σ k
 
-private theorem scale_mixed {R : Type*} [CommRing R] (p : ℕ) (hp : p≠0) (h y u m f t : R) :
+theorem rescale_mixed_chart {R : Type*} [CommRing R] (p : ℕ) (hp : p≠0) (h y u m f t : R) :
     h^p*((y*u)^p*(f+t^p-m*t)) =
       y^p*((h*u)^p*f+((h*u)*t)^p-((h*u)^(p-1)*m)*((h*u)*t)) := by
   have prod : ((h*u)^(p-1)*m)*((h*u)*t)=(h*u)^p*m*t := by
@@ -75,7 +75,7 @@ theorem curve_termination_in_overlap_of_no_scaling (p : ℕ) [Fact p.Prime] [Cha
     change π n (H n^p*μ n (F n))=X j^p*(H (n+1)^p*μ (n+1) (F (n+1))+
       (H (n+1)*μ (n+1) (t n))^p-(H (n+1)^(p-1)*μ (n+1) (M (n+1)))*(H (n+1)*μ (n+1) (t n)))
     rw [map_mul,map_pow,square,(steps n).2,map_mul,map_pow,exc,map_sub,map_add,map_pow,map_mul,next]
-    exact scale_mixed p (Fact.out : p.Prime).ne_zero _ _ _ _ _ _
+    exact rescale_mixed_chart p (Fact.out : p.Prime).ne_zero _ _ _ _ _ _
 
 /-- An infinite run with every chart switch in the overlap can be
 expressed in a single exceptional coordinate. Each ordinate and both
