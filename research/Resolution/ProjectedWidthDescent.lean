@@ -12,7 +12,7 @@ coordinate infima, as in Cossart–Piltant (6.6), case 2. -/
 def projectedWidth (P : Set (ℝ × ℝ)) : ℝ :=
   sInf ((fun x : ℝ × ℝ => x.1+x.2) '' P) - sInf (Prod.fst '' P) - sInf (Prod.snd '' P)
 
-private theorem width_after_point_image {P Q : Set (ℝ × ℝ)}
+theorem width_after_point_image {P Q : Set (ℝ × ℝ)}
     (image : ∀ w, w ∈ Q ↔ ∃ u ∈ P, u.1 ≤ w.1 ∧ u.1+u.2-1 ≤ w.2)
     (nonneg : ∀ u ∈ P, 0 ≤ u.1 ∧ 0 ≤ u.2) (v : ℝ × ℝ) (mem : v ∈ P)
     (minSum : ∀ u ∈ P, v.1+v.2 ≤ u.1+u.2) :
@@ -62,7 +62,7 @@ private theorem width_after_point_image {P Q : Set (ℝ × ℝ)}
   dsimp only [B]
   linarith
 
-private theorem projectedRegion_nonnegative {P : Set (Fin 3 → ℝ)} {D d e : ℝ}
+theorem projectedRegion_nonnegative {P : Set (Fin 3 → ℝ)} {D d e : ℝ}
     (bounds : ∀ x ∈ P, d ≤ x 1 ∧ e ≤ x 2) {u : ℝ × ℝ}
     (hu : u ∈ projectedRegion P D d e) : 0 ≤ u.1 ∧ 0 ≤ u.2 := by
   obtain ⟨x,hx,lt,h1,h2⟩ := hu
