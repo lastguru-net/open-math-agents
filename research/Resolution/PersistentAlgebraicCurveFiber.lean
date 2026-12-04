@@ -1,5 +1,6 @@
 import research.Resolution.AlgebraicCurveChartPrime
 import research.Resolution.AlgebraicRegularCurveBlowup
+import research.Resolution.AlgebraicCurveCoverChart
 
 /-! A persistent borderline rational point path reaches a regular
 algebraic curve whose two polynomial blowup charts each have at most
@@ -45,8 +46,9 @@ theorem persistent_borderline_linear_order (p : ℕ) [Fact p.Prime] [CharP k p]
 /-- The regular equimultiple curve reached by the algebraic point charts
 gives a blowup covered by two base charts. In each polynomial ambient
 chart the fiber over the origin contains at most one full-order prime,
-which is rational if it occurs. -/
-theorem persistent_borderline_algebraic_curve_fiber (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+which is rational if it occurs. On D(d) both charts on the cover are
+again monic mixed equations over the corresponding blowup charts of the base. -/
+theorem persistent_borderline_algebraic_curve_fiber_and_models (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
     (M F : Poly) (ord : (M:Series).order=(p-1:ℕ))
     [IsDomain (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
     [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
@@ -62,6 +64,8 @@ theorem persistent_borderline_algebraic_curve_fiber (p : ℕ) [Fact p.Prime] [Ch
         Relation.ReflTransGen (AlgebraicPointStep p a) (0,M,F) (n,V,W) ∧ MvPolynomial.constantCoeff d≠0 ∧
         Polynomial.C d^p*G∈H^p ∧ H.map π=I ∧
         (∀ x : affineBlowUp I, ∃ r : base, x ∈ (affineBlowUp.chart I ⟨r,Ideal.subset_span (Set.mem_insert_of_mem _ r.2)⟩).opensRange) ∧
+        (IsMonicCurveChart p (separatedCenter h) (MvPolynomial.X 0) V W d z ∧
+          IsMonicCurveChart p (separatedCenter h) (liftPlane k h) V W d z) ∧
         HasSingleFullOrderPrime p H (MvPolynomial.X 0) d G ∧ HasSingleFullOrderPrime p H (liftPlane k h) d G := by
   obtain ⟨g,h,_,_,n,pr,_,_,_,_,path,root,smooth,regular⟩ :=
     persistent_borderline_regular_curve p M F ord a m f hm hf steps
@@ -78,7 +82,11 @@ theorem persistent_borderline_algebraic_curve_fiber (p : ℕ) [Fact p.Prime] [Ch
     ring
   obtain ⟨d,z,unit,L,A⟩ := polynomial_mixed_ordinate_descent p P V W (s+r) ip.isRadical (lin ▸ ml) adj
   obtain ⟨along,image,cover⟩ := mixed_curve_blowup Poly p V W (MvPolynomial.X 0) (liftPlane k h) d z L A
-  refine ⟨g,h,n,V,W,d,z,pr,path,regular,charts,unit,along,image,cover,?_⟩
+  have hd : d≠0 := fun eq => unit (eq ▸ MvPolynomial.constantCoeff.map_zero)
+  have model (w : Poly) (hw : w∈P) := monic_curve_chart_away p P w V W d z hw hd L A
+  refine ⟨g,h,n,V,W,d,z,pr,path,regular,charts,unit,along,image,cover,
+    ⟨model _ (Ideal.subset_span (Set.mem_insert _ _)),
+      model _ (Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _)))⟩,?_⟩
   have im : P'.map e.toRingHom=J := by
     change ((separatedCenter h).map (algebraMap Poly Series)).map e.toRingHom=J
     rw [separatedCenter_completion]; exact separated_graph_ideal a n h root smooth
@@ -114,5 +122,30 @@ theorem persistent_borderline_algebraic_curve_fiber (p : ℕ) [Fact p.Prime] [Ch
   · apply chart _ 0 2 (by decide) (by rw [Set.pair_comm])
       (Ideal.subset_span (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
     exact separated_graph_associated a n h root smooth
+
+/-- The regular equimultiple curve reached by the algebraic point charts
+gives a blowup covered by two base charts. In each polynomial ambient
+chart the fiber over the origin contains at most one full-order prime,
+which is rational if it occurs. -/
+theorem persistent_borderline_algebraic_curve_fiber (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F : Poly) (ord : (M:Series).order=(p-1:ℕ))
+    [IsDomain (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
+    (a : ℕ → k) (m f : ℕ → Series) (hm : m 0=(M:Series)) (hf : f 0=(F:Series))
+    (steps : ∀ i, IsRationalLineSuccessor p (a i) (m i) (f i) (m (i+1)) (f (i+1))) :
+    ∃ (g h : Plane) (n : ℕ) (V W d z : Poly),
+      let G := coverPolynomial p V W
+      let H := ordinateCurveIdeal (separatedCenter h) d z
+      let π := AdjoinRoot.mk G
+      let base : Set (AdjoinRoot G) := {AdjoinRoot.of G (MvPolynomial.X 0),AdjoinRoot.of G (liftPlane k h)}
+      let I := Ideal.span (insert (π (Polynomial.C d*Polynomial.X+Polynomial.C z)) base)
+      Prime g ∧ Relation.ReflTransGen (DirectedStep a) (0,g) (n,h) ∧ RegularHypersurfacePoint (origin k) h ∧
+        Relation.ReflTransGen (AlgebraicPointStep p a) (0,M,F) (n,V,W) ∧ MvPolynomial.constantCoeff d≠0 ∧
+        Polynomial.C d^p*G∈H^p ∧ H.map π=I ∧
+        (∀ x : affineBlowUp I, ∃ r : base, x ∈ (affineBlowUp.chart I ⟨r,Ideal.subset_span (Set.mem_insert_of_mem _ r.2)⟩).opensRange) ∧
+        HasSingleFullOrderPrime p H (MvPolynomial.X 0) d G ∧ HasSingleFullOrderPrime p H (liftPlane k h) d G := by
+  obtain ⟨g,h,n,V,W,d,z,pr,path,reg,charts,unit,along,image,cover,_,left,right⟩ :=
+    persistent_borderline_algebraic_curve_fiber_and_models p M F ord a m f hm hf steps
+  exact ⟨g,h,n,V,W,d,z,pr,path,reg,charts,unit,along,image,cover,left,right⟩
 
 end Resolution.ArtinSchreier

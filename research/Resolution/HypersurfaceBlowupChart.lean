@@ -31,7 +31,7 @@ theorem parameter_regular_mod_strict_transform (a g : A) (ha : a ∈ nonZeroDivi
   rw [ht]
   ring
 
-private theorem eq_of_chart_comp {S : Type*} [CommRing S] {I : Ideal A} {a : A} (ha : a ∈ I)
+theorem eq_of_chart_comp {S : Type*} [CommRing S] {I : Ideal A} {a : A} (ha : a ∈ I)
     (f g : affineBlowUpAlgebra I a →+* S) (base : A →+* S)
     (reg : base a ∈ nonZeroDivisors S)
     (hf : f.comp (algebraMap A _) = base) (hg : g.comp (algebraMap A _) = base) : f = g := by
@@ -42,7 +42,7 @@ private theorem eq_of_chart_comp {S : Type*} [CommRing S] {I : Ideal A} {a : A} 
     ((affineBlowUpAlgebra.mul_pow_of_comp_eq base f hf z x n eq).trans
       (affineBlowUpAlgebra.mul_pow_of_comp_eq base g hg z x n eq).symm)
 
-private theorem exists_chart_map {T : Type*} [CommRing T] (I : Ideal A) (a : A)
+theorem exists_chart_map {T : Type*} [CommRing T] (I : Ideal A) (a : A)
     (β : A →+* T) (ha : a ∈ I) (reg : β a ∈ nonZeroDivisors T)
     (gen : I.map β = Ideal.span {β a}) :
     ∃ δ : affineBlowUpAlgebra I a →+* T, δ.comp (algebraMap A _) = β :=
