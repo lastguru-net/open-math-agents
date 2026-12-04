@@ -52,7 +52,7 @@ theorem point_blowup_decreases_total_colength (I : X.IdealSheafData) [Fintype I.
   let p := blowUpπ C
   have := regular x.val x.property
   obtain ⟨n,contains⟩ := maximalIdeal_pow_le_of_closed_support I closed x.val
-  have small := (mem_support_iff_stalkIdeal_le_maximalIdeal I).mp x.property
+  have small := (mem_support_iff_stalkIdeal_le_maximalIdeal I x.val).mp x.property
   obtain ⟨d,_,_,factor,onFiber,ff,strict⟩ := global_point_residual_fiber_decreases x.val cx (dim _ x.property) I contains small
   let G := pointResidualIdeal x.val cx I d
   let F := {z : blowUp C | z ∈ G.support ∧ p z = x.val}
@@ -79,7 +79,7 @@ theorem point_blowup_decreases_total_colength (I : X.IdealSheafData) [Fintype I.
     have unchanged : (∑ z : O, stalkColength G z.val) = rest :=
       unchanged_sum e old (fun z : O => stalkColength G z.val) (fun y : T => stalkColength I y.val) same
     have finiteRest : rest ≠ ⊤ := ENat.sum_ne_top.mpr (fun y _ =>
-      stalkColength_ne_top_of_closed_support I closed y.val.val ((mem_support_iff_stalkIdeal_le_maximalIdeal I).mp y.val.property))
+      stalkColength_ne_top_of_closed_support I closed y.val.val ((mem_support_iff_stalkIdeal_le_maximalIdeal I y.val.val).mp y.val.property))
     calc
       (∑ z : G.support, stalkColength G z.val) = ∑ z : F ⊕ O, stalkColength G (parts z).val :=
         (parts.sum_comp (fun z : G.support => stalkColength G z.val)).symm
