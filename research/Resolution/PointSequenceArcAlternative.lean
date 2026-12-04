@@ -1,4 +1,4 @@
-import research.Resolution.CompatiblePointSequence
+import research.Resolution.PointSequenceArcDiagram
 import research.Resolution.GeneralPointOrdinate
 import research.Resolution.ProjectedOrdinateLattice
 
@@ -85,5 +85,26 @@ theorem point_sequence_gamma_one_or_arc (p : ℕ) [Fact p.Prime] (s : ℕ → Po
     · obtain ⟨_,_,P,irr,_,_,eq,_⟩ := (step i).mixed
       have positive := irr.natDegree_pos
       omega
+
+/-- The formal-curve alternative holds on the original hypersurface as well:
+the same complete DVR maps through all the chosen closed points. -/
+theorem point_sequence_gamma_one_or_curve (p : ℕ) [Fact p.Prime] (s : ℕ → PointEquation p) (q : ℕ → ℕ)
+    (step : ∀ i, (s i).Step (s (i+1)) (q i))
+    (prep : ∀ i, IsPolyhedronPrepared p (s i).M (s i).F)
+    (om : ∀ i, ((p-1:ℕ):ℕ∞) ≤ (s i).M.order) (of' : ∀ i, (p:ℕ∞) ≤ (s i).F.order)
+    (D e : ℝ) (kind : e=0 ∨ e=1/(p:ℝ)) (d : ℕ → ℝ)
+    (rear : ∀ u, coeff u (s 0).M ≠ 0 → D ≤ exponentPoint (p-1) u 0)
+    (integral : ∃ N : ℕ, (p:ℝ)*D=N) (initial : ∃ h : ℤ, (p:ℝ)*(d 0+e)=h)
+    (trans : ∀ i, d (i+1)=D+d i+e-1)
+    (axis : ∀ i x, x ∈ polyhedron p (s i).M (s i).F → d i ≤ x 1)
+    (total : ∀ i x, x ∈ polyhedron p (s i).M (s i).F → D+d i+e ≤ x 0+x 1+x 2)
+    (slice : ∀ i, ∃ x ∈ polyhedron p (s i).M (s i).F, x 0<D) :
+    let P := fun i => projectedRegion (polyhedron p (s i).M (s i).F) D (d i) e
+    let β := fun i => sInf (faceOrdinates (P i) (sInf (Prod.fst '' P i)))
+    let γ := fun i => if e=0 then max 1 ⌈β i⌉₊ else 1+⌊β i⌋₊
+    (∃ j, ∀ i ≥ j, γ i=1) ∨ ∃ j, HasPointArcDiagram s (s j).K := by
+  rcases point_sequence_gamma_one_or_arc p s q step prep om of' D e kind d rear integral initial trans axis total slice with hit|⟨j,tail⟩
+  · exact Or.inl hit
+  · exact Or.inr ⟨j,point_sequence_arc_diagram s q step j tail⟩
 
 end Resolution.ArtinSchreier
