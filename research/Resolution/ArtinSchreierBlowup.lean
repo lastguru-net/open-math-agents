@@ -26,17 +26,21 @@ private theorem chartPoint_monotone (T : Finset σ) (j : σ) : Monotone (chartPo
   · simp [hi]
 
 omit [Fintype σ] in
+theorem chartPoint_affine (T : Finset σ) (j : σ) (x y : σ → ℝ) (a b : ℝ) (hab : a+b=1) :
+    chartPoint T j (a • x + b • y) = a • chartPoint T j x + b • chartPoint T j y := by
+  ext i
+  simp only [chartPoint,Pi.add_apply,Pi.smul_apply,smul_eq_mul,Finset.sum_add_distrib,← Finset.mul_sum]
+  by_cases h : i = j
+  · simp [h]
+    linarith
+  · simp [h]
+
+omit [Fintype σ] in
 private theorem convex_preimage_chartPoint (T : Finset σ) (j : σ) (C : Set (σ → ℝ)) (hC : Convex ℝ C) :
     Convex ℝ (chartPoint T j ⁻¹' C) := by
   intro x hx y hy a b ha hb hab
   change chartPoint T j (a • x + b • y) ∈ C
-  have eq : chartPoint T j (a • x + b • y) = a • chartPoint T j x + b • chartPoint T j y := by
-    ext i
-    simp only [chartPoint,Pi.add_apply,Pi.smul_apply,smul_eq_mul,Finset.sum_add_distrib,← Finset.mul_sum]
-    by_cases h : i = j
-    · simp [h]
-      linarith
-    · simp [h]
+  have eq := chartPoint_affine T j x y a b hab
   rw [eq]
   exact hC hx hy ha hb hab
 
@@ -95,6 +99,28 @@ theorem polyhedron_strict_transform (T : Finset σ) (j : σ) (hj : j ∉ T) (p :
       (upper.preimage (chartPoint_monotone T j))
       ((support_chart_iff T j hj (p-1) (by omega) M M' lin C).mp hM)
       ((support_chart_iff T j hj p (by omega) F F' con C).mp hF)
+
+/-- An affine chart image of a convex upper polyhedron is convex after
+adjoining the positive orthant. Thus each point of the transformed
+polyhedron lies above the image of a single original point. -/
+theorem mem_strict_transform_polyhedron_iff (T : Finset σ) (j : σ) (hj : j ∉ T) (p : ℕ) (hp : 1 < p)
+    (M F M' F' : MvPowerSeries σ k)
+    (lin : subst (chartVariable T j) M = X j^(p-1)*M') (con : subst (chartVariable T j) F = X j^p*F')
+    (y : σ → ℝ) : y ∈ polyhedron p M' F' ↔ ∃ x ∈ polyhedron p M F, chartPoint T j x ≤ y := by
+  rw [polyhedron_strict_transform T j hj p hp M F M' F' lin con]
+  let H := {z | ∃ x ∈ polyhedron p M F, chartPoint T j x ≤ z}
+  have cv : Convex ℝ (polyhedron p M F) := fun x hx y hy a b ha hb sum C conv up ml fc =>
+    conv (hx C conv up ml fc) (hy C conv up ml fc) ha hb sum
+  have ch : Convex ℝ H := by
+    rintro z ⟨x,hx,xz⟩ v ⟨w,hw,wv⟩ a b ha hb sum
+    refine ⟨a • x+b • w,cv hx hw ha hb sum,?_⟩
+    rw [chartPoint_affine T j x w a b sum]
+    exact fun i => add_le_add (mul_le_mul_of_nonneg_left (xz i) ha) (mul_le_mul_of_nonneg_left (wv i) hb)
+  constructor
+  · intro hy
+    exact hy H ch (fun _ _ le ⟨x,hx,h⟩ => ⟨x,hx,h.trans le⟩) (fun x hx => ⟨x,hx,le_rfl⟩)
+  · rintro ⟨x,hx,le⟩ C _ up inc
+    exact up le (inc x hx)
 
 variable (p : ℕ) [Fact p.Prime] [CharP k p]
 

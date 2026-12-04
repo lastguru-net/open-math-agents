@@ -23,25 +23,8 @@ private theorem point_polyhedron_image (p : ℕ) (hp : 1 < p)
     (lin : subst (chartVariable {0,1} 2) M = X 2^(p-1)*M')
     (con : subst (chartVariable {0,1} 2) F = X 2^p*F') (y : Fin 3 → ℝ) :
     y ∈ polyhedron p M' F' ↔ ∃ x ∈ polyhedron p M F, pointImage x ≤ y := by
-  rw [polyhedron_strict_transform {0,1} 2 (by decide) p hp M F M' F' lin con]
-  let H := {z | ∃ x ∈ polyhedron p M F, pointImage x ≤ z}
-  have cv : Convex ℝ (polyhedron p M F) := fun x hx y hy a c ha hc sum C conv up hM hF =>
-    conv (hx C conv up hM hF) (hy C conv up hM hF) ha hc sum
-  have ch : Convex ℝ H := by
-    rintro z ⟨x,hx,xz⟩ w ⟨y,hy,yw⟩ a c ha hc sum
-    refine ⟨a • x+c • y,cv hx hy ha hc sum,?_⟩
-    intro i
-    have aff : pointImage (a • x+c • y) i = a*pointImage x i+c*pointImage y i := by
-      fin_cases i <;> simp [pointImage]
-      linarith
-    rw [aff]
-    exact add_le_add (mul_le_mul_of_nonneg_left (xz i) ha) (mul_le_mul_of_nonneg_left (yw i) hc)
-  constructor
-  · intro hy
-    exact hy H ch (fun _ _ le ⟨x,hx,h⟩ => ⟨x,hx,h.trans le⟩)
-      (fun x hx => ⟨x,hx,(chartPoint_eq_pointImage x).ge⟩)
-  · rintro ⟨x,hx,le⟩ C _ up inc
-    exact up ((chartPoint_eq_pointImage x) ▸ le) (inc x hx)
+  simpa only [chartPoint_eq_pointImage] using
+    mem_strict_transform_polyhedron_iff {0,1} 2 (by decide) p hp M F M' F' lin con y
 
 /-- The old transverse and total lower bounds become coordinate bounds
 throughout the third-chart polyhedron, including beyond the projection center. -/
