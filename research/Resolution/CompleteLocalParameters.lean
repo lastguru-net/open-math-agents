@@ -76,4 +76,25 @@ theorem complete_local_parameter_equiv {n : ℕ} (x : Fin n → A)
     exact (Nat.not_succ_le_self n) (by exact_mod_cast impossible)
   exact ⟨RingEquiv.ofBijective f ⟨(RingHom.injective_iff_ker_eq_bot _).mpr ker,onto⟩,coeff,vars⟩
 
+/-- A set of formal parameters over the same coefficient field gives an automorphism. -/
+theorem powerSeries_parameter_equiv {n : ℕ} (p : Fin n → MvPowerSeries (Fin n) k)
+    (gen : Ideal.span (Set.range p) = maximalIdeal (MvPowerSeries (Fin n) k)) :
+    ∃ e : MvPowerSeries (Fin n) k ≃+* MvPowerSeries (Fin n) k, (∀ a, e (C a) = C a) ∧ ∀ i, e (X i) = p i := by
+  let S := MvPowerSeries (Fin n) k
+  let : IsAdicComplete (maximalIdeal S) S := by
+    rw [maximalIdeal_eq_span_range_X]
+    infer_instance
+  have res : Function.Surjective ((residue S).comp (algebraMap k S)) := by
+    intro b
+    obtain ⟨f,rfl⟩ := residue_surjective b
+    refine ⟨constantCoeff f,Ideal.Quotient.eq.mpr ?_⟩
+    change ¬ IsUnit (C (constantCoeff f)-f)
+    rw [isUnit_iff_constantCoeff,map_sub,constantCoeff_C,sub_self]
+    exact not_isUnit_zero
+  have dim : ringKrullDim S = n := le_antisymm
+    ((ringKrullDim_le_spanFinrank_maximalIdeal _).trans (Nat.cast_le.mpr (FormalPointChart.spanFinrank_maximalIdeal_mvPowerSeries_le k n)))
+    (FormalPointChart.natCast_le_ringKrullDim_mvPowerSeries k n)
+  obtain ⟨e,coeff,v⟩ := complete_local_parameter_equiv k S p gen res dim
+  exact ⟨e,coeff,v⟩
+
 end Resolution.Lipman

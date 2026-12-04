@@ -210,30 +210,10 @@ private theorem axis_factor {H : Series k} (hn : H ≠ 0) (ht : H ∈ m^3)
     · exact axis d (Or.inl y)
 
 
-private theorem variables_equiv_over (p : Fin 3 → Series k)
-    (gen : Ideal.span (Set.range p) = maximalIdeal (Series k)) :
-    ∃ e : Series k ≃+* Series k, (∀ a, e (C a) = C a) ∧ ∀ i, e (X i) = p i := by
-  let : IsAdicComplete (maximalIdeal (Series k)) (Series k) := by
-    change IsAdicComplete (maximalIdeal (MvPowerSeries (Fin 3) k)) _
-    rw [maximalIdeal_eq_span_range_X]
-    infer_instance
-  have res : Function.Surjective ((residue (Series k)).comp (algebraMap k (Series k))) := by
-    intro b
-    obtain ⟨f,rfl⟩ := residue_surjective b
-    refine ⟨constantCoeff f,Ideal.Quotient.eq.mpr ?_⟩
-    change ¬ IsUnit (C (constantCoeff f)-f)
-    rw [isUnit_iff_constantCoeff,map_sub,constantCoeff_C,sub_self]
-    exact not_isUnit_zero
-  have dim : ringKrullDim (Series k) = (3 : ℕ) := le_antisymm
-    ((ringKrullDim_le_spanFinrank_maximalIdeal _).trans (Nat.cast_le.mpr (spanFinrank_maximalIdeal_mvPowerSeries_le k 3)))
-    (natCast_le_ringKrullDim_mvPowerSeries k 3)
-  obtain ⟨e,coeff,v⟩ := complete_local_parameter_equiv k (Series k) p gen res dim
-  exact ⟨e,coeff,v⟩
-
 private theorem variables_equiv (p : Fin 3 → Series k)
     (gen : Ideal.span (Set.range p) = maximalIdeal (Series k)) :
     ∃ e : Series k ≃+* Series k, ∀ i, e (X i) = p i := by
-  obtain ⟨e,_,v⟩ := variables_equiv_over p gen
+  obtain ⟨e,_,v⟩ := powerSeries_parameter_equiv k p gen
   exact ⟨e,v⟩
 
 private theorem perturbed_generators {U V : Series k} (u : U ∈ m^2) (v : V ∈ m^2)
@@ -487,7 +467,7 @@ theorem finite_depth_of_binary_tangent [PerfectField k] (nd : q.disc ≠ 0) (F :
   obtain ⟨n,W,unit,factor⟩ := axis_factor hn ht axis
   let p : Fin 3 → Series k := ![X 0,X 1+U,X 2+V]
   have span : Ideal.span (Set.range p) = m := by simpa [p] using perturbed_generators u v 1
-  obtain ⟨e,coeff,vars⟩ := variables_equiv_over p span
+  obtain ⟨e,coeff,vars⟩ := powerSeries_parameter_equiv k p span
   let G := q.equation (n+3) (e.symm W)
   have he : e G = F := by
     change e (C q.a*X 1^2+C q.b*X 1*X 2+C q.c*X 2^2+X 0^(n+3)*e.symm W) = F
