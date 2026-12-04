@@ -18,15 +18,15 @@ private theorem lift_cover {A B : Type*} [CommRing A] [CommRing B] (p : ℕ) (M 
 
 /-- A divided point-chart map on the base lifts to the p-cover. The
 new field may extend the residue field of the old chart. -/
-theorem lift_formal_cover_chart {k' : Type*} [Field k'] (p : ℕ) [Fact p.Prime] [CharP k' p]
-    (M F : MvPowerSeries (Fin 3) k) (M' F' t : MvPowerSeries (Fin 3) k')
+theorem lift_formal_cover_chart_at {k' : Type*} [Field k'] (p : ℕ) [Fact p.Prime] [CharP k' p]
+    (M F : MvPowerSeries (Fin 3) k) (M' F' t E : MvPowerSeries (Fin 3) k')
     (h : MvPowerSeries (Fin 3) k →+* MvPowerSeries (Fin 3) k')
-    (lin : h M=X 1^(p-1)*M') (con : h F=X 1^p*(F'+t^p-M'*t)) :
+    (lin : h M=E^(p-1)*M') (con : h F=E^p*(F'+t^p-M'*t)) :
     let H := coverPolynomial p M F
     let H' := coverPolynomial p M' F'
     let j := AdjoinRoot.of H'
     ∃ g : AdjoinRoot H →+* AdjoinRoot H', g.comp (AdjoinRoot.of H)=j.comp h ∧
-      g (AdjoinRoot.root H)=j (X 1)*(AdjoinRoot.root H'-j t) := by
+      g (AdjoinRoot.root H)=j E*(AdjoinRoot.root H'-j t) := by
   intro H H' j
   have pp := (Fact.out : p.Prime).pos
   have deg : H'.degree ≠ 0 := by
@@ -40,7 +40,7 @@ theorem lift_formal_cover_chart {k' : Type*} [Field k'] (p : ℕ) [Fact p.Prime]
   let base : k' →+* AdjoinRoot H' := j.comp C
   let : CharP (AdjoinRoot H') p := charP_of_injective_ringHom base.injective p
   let w := AdjoinRoot.root H'
-  let x := j (X 1)
+  let x := j E
   have root : w^p-j M'*w+j F'=0 := by
     have ev : H'.eval₂ j w=w^p-j M'*w+j F' := by
       change (coverPolynomial p M' F').eval₂ j w=_
@@ -54,6 +54,19 @@ theorem lift_formal_cover_chart {k' : Type*} [Field k'] (p : ℕ) [Fact p.Prime]
   change x^p*(w^p-(j t)^p)-x^(p-1)*j M'*(x*(w-j t))+x^p*(j F'+(j t)^p-j M'*j t)=0
   rw [show x^(p-1)*j M'*(x*(w-j t))=(x^(p-1)*x)*(j M'*(w-j t)) by ring,power]
   linear_combination x^p*root
+
+/-- A divided point-chart map on the base lifts to the p-cover. The
+new field may extend the residue field of the old chart. -/
+theorem lift_formal_cover_chart {k' : Type*} [Field k'] (p : ℕ) [Fact p.Prime] [CharP k' p]
+    (M F : MvPowerSeries (Fin 3) k) (M' F' t : MvPowerSeries (Fin 3) k')
+    (h : MvPowerSeries (Fin 3) k →+* MvPowerSeries (Fin 3) k')
+    (lin : h M=X 1^(p-1)*M') (con : h F=X 1^p*(F'+t^p-M'*t)) :
+    let H := coverPolynomial p M F
+    let H' := coverPolynomial p M' F'
+    let j := AdjoinRoot.of H'
+    ∃ g : AdjoinRoot H →+* AdjoinRoot H', g.comp (AdjoinRoot.of H)=j.comp h ∧
+      g (AdjoinRoot.root H)=j (X 1)*(AdjoinRoot.root H'-j t) := by
+  exact lift_formal_cover_chart_at p M F M' F' t (X 1) h lin con
 
 private theorem lift_point_chart (p : ℕ) [Fact p.Prime] [CharP k p] (a : k)
     (M F M' F' t : MvPowerSeries (Fin 3) k)

@@ -11,13 +11,13 @@ variable {k k' L : Type*} [Field k] [Field k'] [Field L]
 parameter, takes the first parameter to its strict transform times that
 parameter, and places the third parameter in the exceptional ideal.
 The field extension on constants has the actual degree of the point. -/
-theorem mixed_point_base_map (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k] [CharP k' p] [PerfectField k']
-    (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (q : ℕ)
-    (step : IsMixedPointSuccessor p M F M' F' q) :
-    ∃ (f : k →+* k') (h : MvPowerSeries (Fin 3) k →+* MvPowerSeries (Fin 3) k') (t : MvPowerSeries (Fin 3) k'),
-      f.Finite ∧ (∀ a, h (C a)=C (f a)) ∧ h (X 0)=X 0*X 1 ∧ h (X 1)=X 1 ∧ X 1 ∣ h (X 2) ∧
-      h M=X 1^(p-1)*M' ∧ h F=X 1^p*(F'+t^p-M'*t) ∧ (letI := f.toAlgebra; Module.finrank k k'=q) := by
-  obtain ⟨g,G,P,irr,lin,con,rfl,c,t,mapped,shift⟩ := step
+theorem mixed_point_base_map_over (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k] [CharP k' p] [PerfectField k']
+    (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (point : Polynomial k → Prop)
+    (step : IsMixedPointOver p M F M' F' point) :
+    ∃ (P : Polynomial k) (_ : point P) (f : k →+* k') (h : MvPowerSeries (Fin 3) k →+* MvPowerSeries (Fin 3) k') (t : MvPowerSeries (Fin 3) k'),
+      f.Finite ∧ (∀ a, h (C a)=C (f a)) ∧ h (X 0)=X 0*X 1 ∧ h (X 1)=X 1 ∧ (∃ u, h (X 2)=X 1*u ∧ (¬ P ∣ Polynomial.X → IsUnit u)) ∧
+      h M=X 1^(p-1)*M' ∧ h F=X 1^p*(F'+t^p-M'*t) ∧ (letI := f.toAlgebra; Module.finrank k k'=P.natDegree) := by
+  obtain ⟨g,G,P,irr,lin,con,pt,c,t,mapped,shift⟩ := step
   let I := Ideal.span {P}
   let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
   let R := Localization.AtPrime I
@@ -50,7 +50,7 @@ theorem mixed_point_base_map (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField 
       map_mul,map_pow,e1,eqv.apply_symm_apply]
   have mf : eqv M'=map ψ g := mapped.trans (MvPowerSeries.map_map _ _ _)
   have Gf : map (algebraMap R S) (map (algebraMap (Polynomial k) R) G)=map ψ G := MvPowerSeries.map_map _ _ _
-  refine ⟨f,h,t,fin,?_,?_,?_,?_,?_,?_,degree⟩
+  refine ⟨P,pt,f,h,t,fin,?_,?_,?_,?_,?_,?_,degree⟩
   · intro a
     apply eqv.injective
     change eqv (eqv.symm ((map ψ) (sub (C a))))=_
@@ -65,15 +65,35 @@ theorem mixed_point_base_map (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField 
     rw [onX,e1]
     change map ψ (monomial (planeIndex 0 1) 1)=X 1
     rw [map_monomial,map_one,hx1]; rfl
-  · refine ⟨eqv.symm (C (ψ Polynomial.X)),?_⟩
-    apply eqv.injective
-    rw [onX,map_mul,e1,eqv.apply_symm_apply]
-    change map ψ (monomial (planeIndex 0 1) Polynomial.X)=monomial (Finsupp.single 1 1) 1*monomial 0 _
-    rw [map_monomial,monomial_mul_monomial,one_mul,add_zero,hx1]
+  · refine ⟨eqv.symm (C (ψ Polynomial.X)),?_,?_⟩
+    · apply eqv.injective
+      rw [onX,map_mul,e1,eqv.apply_symm_apply]
+      change map ψ (monomial (planeIndex 0 1) Polynomial.X)=monomial (Finsupp.single 1 1) 1*monomial 0 _
+      rw [map_monomial,monomial_mul_monomial,one_mul,add_zero,hx1]
+    · intro off
+      have loc : IsUnit ((algebraMap (Polynomial k) R) Polynomial.X) := by
+        apply (IsLocalization.AtPrime.isUnit_to_map_iff R I _).mpr
+        change Polynomial.X ∉ Ideal.span {P}
+        rwa [Ideal.mem_span_singleton]
+      exact (((loc.map (algebraMap R S)).map C).map eqv.symm.toRingHom)
   · rw [lift _ _ _ lin,← mf,eqv.symm_apply_apply]
   · change F'=translate p M' (eqv.symm (map (algebraMap R S) (map (algebraMap (Polynomial k) R) G))) t at shift
     rw [Gf] at shift
     rw [lift _ _ _ con,shift,translate]; ring
+
+/-- At every closed point the map on the base fixes the exceptional
+parameter, takes the first parameter to its strict transform times that
+parameter, and places the third parameter in the exceptional ideal.
+The field extension on constants has the actual degree of the point. -/
+theorem mixed_point_base_map (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k] [CharP k' p] [PerfectField k']
+    (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (q : ℕ)
+    (step : IsMixedPointSuccessor p M F M' F' q) :
+    ∃ (f : k →+* k') (h : MvPowerSeries (Fin 3) k →+* MvPowerSeries (Fin 3) k') (t : MvPowerSeries (Fin 3) k'),
+      f.Finite ∧ (∀ a, h (C a)=C (f a)) ∧ h (X 0)=X 0*X 1 ∧ h (X 1)=X 1 ∧ X 1 ∣ h (X 2) ∧
+      h M=X 1^(p-1)*M' ∧ h F=X 1^p*(F'+t^p-M'*t) ∧ (letI := f.toAlgebra; Module.finrank k k'=q) := by
+  obtain ⟨P,deg,f,h,t,fin,sc,x0,x1,⟨u,x2,_⟩,lin,con,rank⟩ :=
+    mixed_point_base_map_over p M F M' F' _ step
+  exact ⟨f,h,t,fin,sc,x0,x1,⟨u,x2⟩,lin,con,rank.trans deg⟩
 
 /-- The parameter map of an arc over a finite extension of the coefficient field. -/
 def IsPointCoverArc {p : ℕ} (s : PointEquation p) (φ : AdjoinRoot (coverPolynomial p s.M s.F) →+* PowerSeries L) : Prop :=

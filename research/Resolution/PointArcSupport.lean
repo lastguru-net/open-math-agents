@@ -16,8 +16,12 @@ def PointEquation.center {p : ℕ} (s : PointEquation p) : Ideal (AdjoinRoot (co
 /-- The arc is centered at the indicated closed point with its original
 residue field. The generic point lies on the first boundary component
 and off the second, so it avoids their intersection. -/
-theorem IsPointCoverArc.support {p : ℕ} {s : PointEquation p} {L : Type*} [Field L] {φ}
-    (arc : IsPointCoverArc (L := L) s φ) :
+theorem PointEquation.support_of_centered_arc {p : ℕ} {s : PointEquation p} {L : Type*} [Field L] {φ : AdjoinRoot (coverPolynomial p s.M s.F) →+* PowerSeries L}
+    (x0 : φ (AdjoinRoot.of _ (X 0))=0)
+    (x1 : PowerSeries.X ∣ φ (AdjoinRoot.of _ (X 1)))
+    (x2 : PowerSeries.X ∣ φ (AdjoinRoot.of _ (X 2)))
+    (z : PowerSeries.X ∣ φ (AdjoinRoot.root _))
+    (nonzero : φ (AdjoinRoot.of _ (X 1))≠0) :
     let H := coverPolynomial p s.M s.F
     let j := AdjoinRoot.of H
     (RingHom.ker φ).IsPrime ∧ RingHom.ker φ < s.center ∧
@@ -25,7 +29,6 @@ theorem IsPointCoverArc.support {p : ℕ} {s : PointEquation p} {L : Type*} [Fie
       s.center=RingHom.ker (PowerSeries.constantCoeff.comp φ) ∧ s.center.IsMaximal ∧
       Function.Bijective ((Ideal.Quotient.mk s.center).comp (j.comp C)) := by
   intro H j
-  obtain ⟨f,fin,sc,x0,x1,x2,z⟩ := arc
   let ψ := PowerSeries.constantCoeff.comp φ
   have inside : s.center ≤ RingHom.ker ψ := by
     apply Ideal.span_le.mpr
@@ -33,7 +36,7 @@ theorem IsPointCoverArc.support {p : ℕ} {s : PointEquation p} {L : Type*} [Fie
     · change PowerSeries.constantCoeff (φ (j (X i)))=0
       fin_cases i
       · exact (congrArg (PowerSeries.constantCoeff (R := L)) x0).trans (map_zero _)
-      · exact (congrArg (PowerSeries.constantCoeff (R := L)) x1).trans PowerSeries.constantCoeff_X
+      · exact PowerSeries.X_dvd_iff.mp x1
       · exact PowerSeries.X_dvd_iff.mp x2
     · exact PowerSeries.X_dvd_iff.mp z
   let π := Ideal.Quotient.mk s.center
@@ -70,9 +73,23 @@ theorem IsPointCoverArc.support {p : ℕ} {s : PointEquation p} {L : Type*} [Fie
     rw [show φ v=0 from hv,map_zero]
   have outside : j (X 1) ∉ RingHom.ker φ := by
     intro mem
-    exact PowerSeries.X_ne_zero (R := L) (x1.symm.trans mem)
+    exact nonzero mem
   exact ⟨RingHom.ker_isPrime φ,lt_of_le_of_ne lower (fun h => outside (h.symm ▸ Ideal.Quotient.eq_zero_iff_mem.mp (vars 1))),
     x0,outside,eq,maximal,bij⟩
+
+/-- The arc is centered at the indicated closed point with its original
+residue field. The generic point lies on the first boundary component
+and off the second, so it avoids their intersection. -/
+theorem IsPointCoverArc.support {p : ℕ} {s : PointEquation p} {L : Type*} [Field L] {φ}
+    (arc : IsPointCoverArc (L := L) s φ) :
+    let H := coverPolynomial p s.M s.F
+    let j := AdjoinRoot.of H
+    (RingHom.ker φ).IsPrime ∧ RingHom.ker φ < s.center ∧
+      j (X 0) ∈ RingHom.ker φ ∧ j (X 1) ∉ RingHom.ker φ ∧
+      s.center=RingHom.ker (PowerSeries.constantCoeff.comp φ) ∧ s.center.IsMaximal ∧
+      Function.Bijective ((Ideal.Quotient.mk s.center).comp (j.comp C)) := by
+  obtain ⟨_,_,_,x0,x1,x2,z⟩ := arc
+  exact PointEquation.support_of_centered_arc x0 (x1 ▸ dvd_rfl) x2 z (x1 ▸ PowerSeries.X_ne_zero)
 
 /-- A chart maps the generic and closed points of the next arc to the
 corresponding points of the preceding arc. -/

@@ -13,8 +13,8 @@ open MvPowerSeries Resolution.Inseparable
 /-- An equation with its transverse projection offsets and boundary type.
 At a three-component point gamma is computed from width. At a two-component
 point the height selects the ordinary or signed projection. -/
-structure BoundaryPoint (p : ℕ) where
-  equation : PointEquation p
+structure BoundaryPoint.{u} (p : ℕ) where
+  equation : PointEquation.{u} p
   d : ℚ
   e : ℚ
   three : Bool
