@@ -26,8 +26,7 @@ inductive FinitePointImprovement (j : Fin 3) : TernarySeries k → Prop
 /-- The center is a smooth formal coordinate curve after a single base
 parameter change over k. It is equimultiple in the transformed equation,
 and every direction on its two base charts lowers the actual ambient order. -/
-def FormalCurveImprovement (f : TernarySeries k) : Prop :=
-  ∃ (j : Fin 3) (e : TernarySeries k ≃ₐ[k] TernarySeries k),
+def ImprovingCurveCoordinates (f : TernarySeries k) (j : Fin 3) (e : TernarySeries k ≃ₐ[k] TernarySeries k) : Prop :=
     let h := prepared p (e f)
     CenterOrderAtLeast (other j) p h ∧
       ∀ (K : Type v) [Field K] [CharP K p] [PerfectField K] (φ : k →+* K)
@@ -38,6 +37,11 @@ def FormalCurveImprovement (f : TernarySeries k) : Prop :=
             let Q := LocalPolynomialOrder.center (maximalIdeal A) b
             algebraMap (Polynomial A) (Localization.AtPrime Q) (ArtinSchreier.coverPolynomial p 0 g) ∉
               maximalIdeal (Localization.AtPrime Q)^p
+
+/-- A formal parameter change and a smooth curve that improve every
+geometric direction. -/
+def FormalCurveImprovement (f : TernarySeries k) : Prop :=
+  ∃ j e, ImprovingCurveCoordinates.{u,v} p f j e
 
 /-- No assumption about a pre-existing chart sequence is needed. Every
 such formal germ admits finite geometric point improvement or a single
