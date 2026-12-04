@@ -13,7 +13,7 @@ first exponent lies below the preparation orthant, construct the chart
 and control all its complete ordinate translations. A translation which
 preserves the first face has a point on the B−1 line with ordinate at most
 1+floor(C/deg P). The unshifted equation always preserves the first face. -/
-theorem prepared_mixed_point_projection (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+theorem prepared_mixed_point_projection_sharp (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
     (M F : MvPowerSeries (Fin 3) k) (boundary : Fin 3 →₀ ℕ) (prep : IsPrepared p boundary F)
     (om : ((p-1 : ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
     (w : Fin 2 → ℕ) (pw : 0 < w 1) (v : Fin 3 →₀ ℕ) (nz : coeff v F ≠ 0)
@@ -40,7 +40,9 @@ theorem prepared_mixed_point_projection (p : ℕ) [Fact p.Prime] [CharP k p] [Pe
         let prior := fun z => ∃ c, earlierFaceExponent w c b ∧ coeff c (T z) ≠ 0
         ¬ prior 0 ∧ ∀ z, prior z ∨ ∃ y : ℝ, (B-1,y) ∈
           projectedRegion (localEquationPolyhedron p (φ g) (T z)) D (D+d+e-1) 0 ∧
-          y ≤ 1+(⌊projectedWidth Q/P.natDegree⌋₊:ℝ) := by
+          y ≤ 1+(⌊projectedWidth Q/P.natDegree⌋₊:ℝ) ∧
+          y ≤ 1/((p:ℝ)*D-v 0)+projectedWidth Q/P.natDegree ∧
+          ((¬ p ∣ v 0 ∨ ¬ p ∣ v.degree-p) → y ≤ projectedWidth Q/P.natDegree) := by
   intro Q B b
   have fit : p ≤ v.degree := Nat.cast_le.mp (of'.trans (order_le nz))
   have pos := (Fact.out : p.Prime).pos
@@ -93,10 +95,55 @@ theorem prepared_mixed_point_projection (p : ℕ) [Fact p.Prime] [CharP k p] [Pe
   have point := local_order_projected_point p pos D (D+d+e-1) (T z) i m n front cn ord
   rw [show ((m:ℝ)-p*(D+d+e-1))/((p:ℝ)*D-i)=B-1 from fixed] at point
   obtain ⟨x,hx,small,h1,h2⟩ := point
-  refine ⟨(n:ℝ)/L,⟨x,subset_convexHull ℝ _ (Or.inr hx),small,h1,h2⟩,?_⟩
-  rw [← leq]
-  apply normalized_order_floor_bound n l lp
-  rw [leq]
-  exact limit n ord.1
+  refine ⟨(n:ℝ)/L,⟨x,subset_convexHull ℝ _ (Or.inr hx),small,h1,h2⟩,?_,limit n ord.1,?_⟩
+  · rw [← leq]
+    apply normalized_order_floor_bound n l lp
+    rw [leq]
+    exact limit n ord.1
+  · intro nondiv
+    have sharp := (cap n ord.1).2.1 (nondiv.imp_right Or.inl)
+    have cut : (n:ℝ) ≤ (G.natDegree/P.natDegree : ℕ) := by exact_mod_cast sharp
+    apply (div_le_iff₀ (show 0 < L from front)).mpr
+    calc (n:ℝ) ≤ L*projectedWidth Q/P.natDegree := cut.trans ratio
+         _ = projectedWidth Q/P.natDegree*L := by ring
+
+/-- The floored ordinate bound, in the form used by the integer gamma. -/
+theorem prepared_mixed_point_projection (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F : MvPowerSeries (Fin 3) k) (boundary : Fin 3 →₀ ℕ) (prep : IsPrepared p boundary F)
+    (om : ((p-1 : ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
+    (w : Fin 2 → ℕ) (pw : 0 < w 1) (v : Fin 3 →₀ ℕ) (nz : coeff v F ≠ 0)
+    (below : v 0 < p*boundary 0)
+    (linear : ∀ u, coeff u M ≠ 0 → (p-1)*sourcePointWeight w v ≤ p*sourcePointWeight w u ∧
+      ((p-1)*sourcePointWeight w v = p*sourcePointWeight w u → (p-1)*v 0 < p*u 0))
+    (constant : ∀ u, coeff u F ≠ 0 → sourcePointWeight w v ≤ sourcePointWeight w u ∧
+      (sourcePointWeight w v = sourcePointWeight w u → v 0 ≤ u 0))
+    (D d e : ℝ) (integral : ∃ N : ℕ, (p:ℝ)*D=N) (front : 0 < (p:ℝ)*D-v 0)
+    (bounds : ∀ x ∈ polyhedron p M F, d ≤ x 1 ∧ e ≤ x 2)
+    (balance : ((w 0:ℝ)+w 1)*D+w 1*(d+e) = (sourcePointWeight w v:ℝ)/p) :
+    let Q := projectedRegion (polyhedron p M F) D d e
+    let B := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' Q)
+    let b := planeIndex (v 0) (v.degree-p)
+    ∃ g h : MvPowerSeries (Fin 2) (Polynomial k),
+      subst exceptionalVariables M = X 1^(p-1)*g ∧ subst exceptionalVariables F = X 1^p*h ∧
+      ∀ (P : Polynomial k) (irr : Irreducible P), 0 < P.natDegree → ¬ P ∣ Polynomial.X →
+        let I := Ideal.span {P}
+        letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+        let R := Localization.AtPrime I
+        let S := AdicCompletion (maximalIdeal R) R
+        let φ := fun f : MvPowerSeries (Fin 2) (Polynomial k) => map (algebraMap R S) (map (algebraMap (Polynomial k) R) f)
+        let T := fun z : MvPowerSeries (Fin 2) S => φ h-z^p+φ g*z
+        let prior := fun z => ∃ c, earlierFaceExponent w c b ∧ coeff c (T z) ≠ 0
+        ¬ prior 0 ∧ ∀ z, prior z ∨ ∃ y : ℝ, (B-1,y) ∈
+          projectedRegion (localEquationPolyhedron p (φ g) (T z)) D (D+d+e-1) 0 ∧
+          y ≤ 1+(⌊projectedWidth Q/P.natDegree⌋₊:ℝ) := by
+  intro Q B b
+  obtain ⟨g,h,lin,con,all⟩ := prepared_mixed_point_projection_sharp p M F boundary prep om of' w pw v nz below
+    linear constant D d e integral front bounds balance
+  refine ⟨g,h,lin,con,fun P irr deg off => ?_⟩
+  obtain ⟨zero,each⟩ := all P irr deg off
+  refine ⟨zero,fun z => ?_⟩
+  rcases each z with early | ⟨y,hit,cap,_,_⟩
+  · exact Or.inl early
+  · exact Or.inr ⟨y,hit,cap⟩
 
 end Resolution.ArtinSchreier
