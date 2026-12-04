@@ -1,0 +1,57 @@
+import research.Resolution.TranslatedExceptionalOrder
+import Mathlib.RingTheory.AdicCompletion.LocalRing
+
+/-! Finite jets transfer the exceptional order estimate to arbitrary
+translations with coefficients in the completed local ring of the line. -/
+noncomputable section
+namespace Resolution.ArtinSchreier
+open MvPowerSeries IsLocalRing
+
+/-- Every series over a completed local coefficient ring can be replaced
+modulo a prescribed power by a series over the original ring. The same
+choice works for every coefficient of a translated equation. -/
+theorem approximate_completed_translation {A σ : Type*} [CommRing A] [IsNoetherianRing A] [IsLocalRing A]
+    (p n : ℕ) (g : MvPowerSeries σ A) (z : MvPowerSeries σ (AdicCompletion (maximalIdeal A) A)) :
+    ∃ w : MvPowerSeries σ A, ∀ b, coeff b (map (algebraMap A (AdicCompletion (maximalIdeal A) A)) g-z^p) ∈
+      maximalIdeal (AdicCompletion (maximalIdeal A) A)^n → coeff b (g-w^p) ∈ maximalIdeal A^n := by
+  let m := maximalIdeal A
+  let S := AdicCompletion m A
+  let i := algebraMap A S
+  let q := Ideal.Quotient.mk (m^n)
+  let ev := (AdicCompletion.evalₐ m n).toRingHom
+  have base : ev.comp i = q := RingHom.ext (fun x => AdicCompletion.evalₐ_of m n x)
+  have kill : maximalIdeal S^n ≤ RingHom.ker ev := by
+    rw [AdicCompletion.maximalIdeal_eq_map,← Ideal.map_pow]
+    apply Ideal.map_le_iff_le_comap.mpr
+    change m^n ≤ RingHom.ker (ev.comp i)
+    simp [base,q]
+  choose c hc using fun t : σ →₀ ℕ => Ideal.Quotient.mk_surjective (ev (coeff t z))
+  let w : MvPowerSeries σ A := c
+  have matchJets : map q w = map ev z := by ext t; exact hc t
+  refine ⟨w,fun b hb => ?_⟩
+  have van : ev (coeff b (map i g-z^p)) = 0 := kill hb
+  have h : map q (g-w^p) = map ev (map i g-z^p) := by
+    rw [map_sub,map_sub,map_pow,map_pow,matchJets,MvPowerSeries.map_map,base]
+  exact Ideal.Quotient.eq_zero_iff_mem.mp ((congrArg (coeff b) h).trans van)
+
+/-- The checked nonrational-point bound continues to hold against a
+translation with arbitrary coefficients in the completion at P. -/
+theorem completed_point_chart_order {k : Type*} [Field k] [PerfectField k]
+    (p : ℕ) [Fact p.Prime] [CharP k p] (f : MvPowerSeries (Fin 3) k) (clean : ∀ d, coeff (p • d) f = 0)
+    (g : MvPowerSeries (Fin 2) (Polynomial k)) (pull : subst exceptionalVariables f = X 1^p*g)
+    (i m a : ℕ) (G : Polynomial k) (fac : coeff (planeIndex i m) g = Polynomial.X^a*G) (nz : G ≠ 0)
+    (P : Polynomial k) (irr : Irreducible P) (degree : 0 < P.natDegree) (axis : a=0 ∨ ¬ P ∣ Polynomial.X) :
+    let I := Ideal.span {P}
+    letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+    let R := Localization.AtPrime I
+    let S := AdicCompletion (maximalIdeal R) R
+    ∀ (z : MvPowerSeries (Fin 2) S) (e : ℕ),
+      coeff (planeIndex i m) (map (algebraMap R S) (map (algebraMap (Polynomial k) R) g)-z^p) ∈ maximalIdeal S^e →
+      e ≤ 1+G.natDegree/P.natDegree ∧ ((¬ p ∣ i ∨ ¬ p ∣ m ∨ p ∣ e) → e ≤ G.natDegree/P.natDegree) ∧
+      (a=0 → 1 < P.natDegree → 1 < G.natDegree → e < G.natDegree) := by
+  intro I R S z e high
+  let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+  obtain ⟨w,h⟩ := approximate_completed_translation p e (map (algebraMap (Polynomial k) R) g) z
+  exact translated_point_chart_order p f clean g pull i m a G fac nz P irr degree axis w e (h _ high)
+
+end Resolution.ArtinSchreier
