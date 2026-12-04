@@ -6,19 +6,19 @@ rational point blowup induces an isomorphism on the two local rings. -/
 noncomputable section
 namespace Resolution.PointTransform
 
-private theorem local_equiv_of_inverse_on_base {A B : Type*} [CommRing A] [CommRing B]
-    (g : A →+* B) (P : Ideal B) [P.IsPrime]
-    (β : B →+* Localization.AtPrime (P.comap g))
-    (left : β.comp g = algebraMap A (Localization.AtPrime (P.comap g)))
-    (right : (Localization.localRingHom (P.comap g) P g rfl).comp β = algebraMap B (Localization.AtPrime P)) :
-    ∃ E : Localization.AtPrime (P.comap g) ≃+* Localization.AtPrime P,
+/-- A map and an inverse on the base rings induce inverse maps of the local rings. -/
+theorem local_equiv_of_inverse_on_base {A B : Type*} [CommRing A] [CommRing B]
+    (g : A →+* B) (P : Ideal B) [P.IsPrime] {Q : Ideal A} [Q.IsPrime] (under : Q=P.comap g)
+    (β : B →+* Localization.AtPrime Q)
+    (left : β.comp g = algebraMap A (Localization.AtPrime Q))
+    (right : (Localization.localRingHom Q P g under).comp β = algebraMap B (Localization.AtPrime P)) :
+    ∃ E : Localization.AtPrime Q ≃+* Localization.AtPrime P,
       ∀ a : A, E (algebraMap A _ a) = algebraMap B _ (g a) := by
-  let Q := P.comap g
   let L := Localization.AtPrime Q
   let T := Localization.AtPrime P
-  let f := Localization.localRingHom Q P g rfl
+  let f := Localization.localRingHom Q P g under
   have units (s : P.primeCompl) : IsUnit (β s) := by
-    apply (Localization.isLocalHom_localRingHom Q P g rfl).map_nonunit
+    apply (Localization.isLocalHom_localRingHom Q P g under).map_nonunit
     change IsUnit ((f.comp β) s)
     rw [right]
     exact IsLocalization.map_units T s
@@ -69,7 +69,7 @@ theorem pointChart_local_equiv (j : σ) (t : σ → k) (P : Ideal A) [P.IsPrime]
   have bc (a : k) : β (C a)=l (C a) := eval₂Hom_C ..
   have fb (x : A) : f (l x)=r (g x) := Localization.localRingHom_to_map _ _ _ _ _
   have vu : r (X j)*f v=1 := by rw [← gj,← fb,← map_mul,uv,map_one]
-  apply local_equiv_of_inverse_on_base g P β
+  apply local_equiv_of_inverse_on_base g P rfl β
   · apply MvPolynomial.ringHom_ext
     · intro a; change β (g (C a))=l (C a); rw [gc,bc]
     · intro i

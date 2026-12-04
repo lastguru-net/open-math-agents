@@ -1,5 +1,6 @@
 import research.Resolution.ExceptionalCurvePermissibility
 import research.Resolution.PolynomialCurveOrigin
+import research.Resolution.SmoothCoverCurveOrigin
 import research.Resolution.TranslatedCurveCenter
 import research.Resolution.MixedOrdinateAlgebraization
 import research.Resolution.AlgebraicCurveCoverChart
@@ -56,6 +57,7 @@ def HasPolynomialExceptionalCurve (p : ℕ) (j : Fin 3) (g F : A) (Q : Ideal (Po
       (∃ (q : Ideal (A ⧸ I)) (_ : q.IsMaximal), q.comap (Ideal.Quotient.mk I)=RingHom.ker MvPolynomial.constantCoeff ∧
         IsRegularLocalRing (Localization.AtPrime q) ∧ ringKrullDim (Localization.AtPrime q)=1) ∧
       d^(p-1)*g∈I^(p-1) ∧ d^p*F-z^p+d^(p-1)*g*z∈I^p ∧
+      HasSmoothCoverCurveOrigin p I d z (coverPolynomial p g F) ∧
       (∀ a ∈ I, IsMonicCurveChart p I a g F d z) ∧
       let f := coverPolynomial p g F
       let π := AdjoinRoot.mk f
@@ -118,8 +120,12 @@ theorem polynomial_exceptional_curve [PerfectField k] (p : ℕ) [Fact p.Prime] [
   have translated := translated_mixed_center p φ I P image (inferInstance : P.IsPrime).isRadical
     g F d z t u (Ideal.pow_le_self (by omega : p-1≠0) linear) (by change (F:S)+t^p-(g:S)*t∈P^p; convert constant using 1; ring) cert
   have geometric := Resolution.regular_polynomial_curve_origin I origin (image ▸ line)
-  exact ⟨H,d,z,unit,image,(untranslate_center φ _ P t translated.2).trans center.symm,geometric,lin,cert,
-    (fun a ha => monic_curve_chart_away p I a g F d z ha (fun h => unit (by simp [h])) lin cert),
-    mixed_curve_blowup A p g F (MvPolynomial.X j) H d z lin cert⟩
+  have blowup := mixed_curve_blowup A p g F (MvPolynomial.X j) H d z lin cert
+  obtain ⟨q,hq,under,reg,dim⟩ := geometric
+  have smooth := smooth_cover_curve_origin I d z (coverPolynomial p g F) p
+    (Fact.out : p.Prime).ne_zero blowup.1 unit q under reg dim
+  exact ⟨H,d,z,unit,image,(untranslate_center φ _ P t translated.2).trans center.symm,⟨q,hq,under,reg,dim⟩,
+    lin,cert,smooth,(fun a ha => monic_curve_chart_away p I a g F d z ha (fun h => unit (by simp [h])) lin cert),
+    blowup⟩
 
 end Resolution.ArtinSchreier
