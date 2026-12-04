@@ -34,12 +34,12 @@ theorem third_chart_support_iff (p : ℕ) (F F₁ : MvPowerSeries (Fin 3) k)
   · rintro ⟨u,active,sum⟩
     exact ⟨_,active,(eq _).mpr ⟨rfl,rfl,sum⟩⟩
 
-/-- A globally pth-power-free pure constant term remains so in the
-unshifted third chart. -/
-theorem third_chart_pure_clean (p : ℕ) (F F₁ : MvPowerSeries (Fin 3) k)
-    (first : subst (chartVariable {0,1} 2) F=X 2^p*F₁) (clean : ∀ v, coeff (p • v) F=0) :
-    ∀ v, coeff (p • v) F₁=0 := by
-  intro v
+/-- The first exponent stays fixed in the third chart, so preparation on
+one source row suffices on the same transformed row. -/
+theorem third_chart_clean_row (p : ℕ) (F F₁ : MvPowerSeries (Fin 3) k)
+    (first : subst (chartVariable {0,1} 2) F=X 2^p*F₁) (i : ℕ) (clean : ∀ v, p*v 0=i → coeff (p • v) F=0) :
+    ∀ v, p*v 0=i → coeff (p • v) F₁=0 := by
+  intro v vi
   by_contra active
   have idx : spaceIndex (p*v 0) (p*v 1) (p*v 2)=p • v := by ext a; fin_cases a <;> simp [spaceIndex]
   obtain ⟨u,hu,total⟩ := (third_chart_support_iff p F F₁ first _ _ _).mp (idx ▸ active)
@@ -49,7 +49,14 @@ theorem third_chart_pure_clean (p : ℕ) (F F₁ : MvPowerSeries (Fin 3) k)
     exact (Nat.dvd_add_right lhs).mp (total ▸ rhs)
   obtain ⟨b,rfl⟩ := div
   have old : spaceIndex (p*v 0) (p*v 1) (p*b)=p • spaceIndex (v 0) (v 1) b := by ext a; fin_cases a <;> simp [spaceIndex]
-  exact hu (old ▸ clean _)
+  exact hu (old ▸ clean _ vi)
+
+/-- A globally pth-power-free pure constant term remains so in the
+unshifted third chart. -/
+theorem third_chart_pure_clean (p : ℕ) (F F₁ : MvPowerSeries (Fin 3) k)
+    (first : subst (chartVariable {0,1} 2) F=X 2^p*F₁) (clean : ∀ v, coeff (p • v) F=0) :
+    ∀ v, coeff (p • v) F₁=0 := by
+  exact fun v => third_chart_clean_row p F F₁ first (p*v 0) (fun u _ => clean u) v rfl
 
 /-- An original term of third exponent two at the smallest second exponent
 in its row gives the highest polynomial coefficient on the next chart

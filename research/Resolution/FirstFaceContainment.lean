@@ -71,6 +71,28 @@ theorem local_equation_weight_bound (p : ℕ) (hp : 1 < p) (w : Fin 2 → ℕ) (
     rw [chartLinearForm_exponent]
     exact div_le_div_of_nonneg_right (Nat.cast_le.mpr (con _ active)) pp.le
 
+/-- Containment of the full Newton polyhedron preserves each supporting
+weight of the combined linear and constant coefficients. -/
+theorem coefficient_weight_of_polyhedron_subset [IsNoetherianRing S] (p : ℕ) (hp : 1 < p)
+    (w : Fin 2 → ℕ) (H : ℕ) (M F T : MvPowerSeries (Fin 2) S)
+    (lin : ∀ b, coeff b M ≠ 0 → (p-1)*H ≤ p*weight w b)
+    (con : ∀ b, coeff b F ≠ 0 → H ≤ weight w b)
+    (incl : localEquationPolyhedron p M T ⊆ localEquationPolyhedron p M F) :
+    ∀ b, coeff b T ≠ 0 → H ≤ weight w b := by
+  intro b active
+  obtain ⟨n,ord⟩ := finite_local_coefficient_order active
+  have idx : planeIndex (b 0) (b 1) = b := by ext j; fin_cases j <;> rfl
+  let x := exponentPoint p (spaceIndex (b 0) (b 1) n)
+  have inT : x ∈ localCoefficientPolyhedron p T := by
+    intro K _ _ inc
+    exact inc (b 0) (b 1) n (idx ▸ active) (idx ▸ ord)
+  have inside := incl (show x ∈ localEquationPolyhedron p M T from subset_convexHull ℝ _ (Or.inr inT))
+  have h := local_equation_weight_bound p hp w H M F lin con x inside
+  change _ ≤ chartLinearForm w _ at h
+  rw [chartLinearForm_exponent,idx] at h
+  have pp : (0:ℝ) < p := by exact_mod_cast (show 0 < p by omega)
+  exact_mod_cast (div_le_div_iff_of_pos_right pp).mp h
+
 /-- A smaller Newton polyhedron cannot introduce an earlier constant-term
 exponent. The proof uses both the supporting weight and its refinement. -/
 theorem first_face_of_polyhedron_subset [IsNoetherianRing S] (p : ℕ) (hp : 1 < p)
@@ -81,20 +103,9 @@ theorem first_face_of_polyhedron_subset [IsNoetherianRing S] (p : ℕ) (hp : 1 <
     (incl : localEquationPolyhedron p M T ⊆ localEquationPolyhedron p M F) :
     ∀ b, coeff b T ≠ 0 → weight w d ≤ weight w b ∧ (weight w d = weight w b → d 0 ≤ b 0) := by
   intro b active
-  obtain ⟨n,ord⟩ := finite_local_coefficient_order active
-  have idx : planeIndex (b 0) (b 1) = b := by ext j; fin_cases j <;> rfl
-  let x := exponentPoint p (spaceIndex (b 0) (b 1) n)
-  have inT : x ∈ localCoefficientPolyhedron p T := by
-    intro K _ _ inc
-    exact inc (b 0) (b 1) n (idx ▸ active) (idx ▸ ord)
-  have inside := incl (show x ∈ localEquationPolyhedron p M T from subset_convexHull ℝ _ (Or.inr inT))
-  have bound (W : Fin 2 → ℕ) (lin' : ∀ b, coeff b M ≠ 0 → (p-1)*weight W d ≤ p*weight W b)
-      (con' : ∀ b, coeff b F ≠ 0 → weight W d ≤ weight W b) : weight W d ≤ weight W b := by
-    have h := local_equation_weight_bound p hp W _ M F lin' con' x inside
-    change _ ≤ chartLinearForm W _ at h
-    rw [chartLinearForm_exponent,idx] at h
-    have pp : (0:ℝ) < p := by exact_mod_cast (show 0 < p by omega)
-    exact_mod_cast (div_le_div_iff_of_pos_right pp).mp h
+  have bound (W : Fin 2 → ℕ) (lin' : ∀ a, coeff a M ≠ 0 → (p-1)*weight W d ≤ p*weight W a)
+      (con' : ∀ a, coeff a F ≠ 0 → weight W d ≤ weight W a) :=
+    coefficient_weight_of_polyhedron_subset p hp W (weight W d) M F T lin' con' incl b active
   have base := bound w (fun b hz => (lin b hz).1) (fun b hz => (con b hz).1)
   refine ⟨base,fun eq => ?_⟩
   let K := (p-1)*d 0+d 0+1
