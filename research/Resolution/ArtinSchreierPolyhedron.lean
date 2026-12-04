@@ -73,9 +73,20 @@ private theorem point_multiple_eq (n : ℕ) (hn : 0 < n) (e : σ →₀ ℕ) :
   ext i
   simp [exponentPoint,latticePoint,hn.ne']
 
+/-- Every surviving p-divisible exponent is already in the polyhedron
+contributed by the linear coefficient. -/
+def IsPolyhedronPrepared (M F : MvPowerSeries σ k) : Prop :=
+  ∀ e, coeff (p • e) F ≠ 0 → latticePoint e ∈ polyhedron p M 0
+
+theorem preparingTranslation_prepared [Finite σ] (M F : MvPowerSeries σ k) :
+    IsPolyhedronPrepared p M (translate p M F (preparingTranslation p M F)) := by
+  intro e he C conv upper hM _
+  exact latticePoint_mem_of_not_acc p (Fact.out : p.Prime).one_lt M conv upper hM
+    (fun acc => he (coeff_translate_of_acc p M F e acc))
+
 omit [PerfectField k] in
 private theorem translation_mem [Finite σ] (M F t : MvPowerSeries σ k)
-    (prepared : ∀ e, Acc (Depends p M) e → coeff (p • e) F = 0)
+    (prepared : IsPolyhedronPrepared p M F)
     {C : Set (σ → ℝ)} (conv : Convex ℝ C) (upper : IsUpperSet C)
     (hM : ∀ a, coeff a M ≠ 0 → exponentPoint (p-1) a ∈ C)
     (hF : ∀ d, coeff d (translate p M F t) ≠ 0 → exponentPoint p d ∈ C)
@@ -87,10 +98,12 @@ private theorem translation_mem [Finite σ] (M F t : MvPowerSeries σ k)
     | intro e h ih =>
       by_cases new : coeff (p • e) (translate p M F t) ≠ 0
       · simpa only [point_multiple_eq p hp] using hF _ new
-      · have cor : coeff (p • e) (M*t) ≠ 0 := by
+      · by_cases old : coeff (p • e) F ≠ 0
+        · exact prepared e old C conv upper hM (by simp)
+        have cor : coeff (p • e) (M*t) ≠ 0 := by
           intro z
           apply new
-          rw [translate,map_add,map_sub,prepared e (.intro e h),z,
+          rw [translate,map_add,map_sub,not_ne_iff.mp old,z,
             Inseparable.coeff_pow_at_multiple,zero_sub,add_zero]
           exact neg_ne_zero.mpr (pow_ne_zero _ he)
         obtain ⟨a,v,ha,hv,eq⟩ := product_witness M t cor
@@ -114,18 +127,12 @@ private theorem point_sum_mem (p : ℕ) (hp : 1 < p) {C : Set (σ → ℝ)} (con
   rw [eq]
   exact conv ha hv (sub_nonneg.mpr hs) (div_nonneg zero_le_one pos.le) (by ring)
 
-/-- The minimum over all formal translations of Z^p − M Z + F is
-attained for every M and F in finitely many variables over a perfect field. -/
-theorem preparingTranslation_minimal [Finite σ] (M F s : MvPowerSeries σ k) :
-    polyhedron p M (translate p M F (preparingTranslation p M F)) ⊆
-      polyhedron p M (translate p M F s) := by
-  let t := preparingTranslation p M F
-  let G := translate p M F t
-  let u := s-t
-  have prep : ∀ e, Acc (Depends p M) e → coeff (p • e) G = 0 := coeff_translate_of_acc p M F
-  have orig : translate p M G u = translate p M F s := by
-    simp only [G,u,← translate_add,add_sub_cancel]
-  rw [← orig]
+omit [PerfectField k] in
+/-- A coordinate with no p-divisible exponent outside the polyhedron of
+the linear coefficient realizes the minimum over all translations. -/
+theorem polyhedron_subset_of_prepared [Finite σ] (M G u : MvPowerSeries σ k)
+    (prep : IsPolyhedronPrepared p M G) :
+    polyhedron p M G ⊆ polyhedron p M (translate p M G u) := by
   intro x hx C conv upper hM hF
   apply hx C conv upper hM
   intro d hd
@@ -137,12 +144,21 @@ theorem preparingTranslation_minimal [Finite σ] (M F s : MvPowerSeries σ k) :
   by_cases hit : d ∈ Set.range (fun e : σ →₀ ℕ => p • e)
   · obtain ⟨e,rfl⟩ := hit
     rw [point_multiple_eq p hp]
-    exact latticePoint_mem_of_not_acc p hpp M conv upper hM (fun acc => hd (prep e acc))
+    exact prep e hd C conv upper hM (by simp)
   · have cor : coeff d (M*u) ≠ 0 := by
       intro z
       apply new
       simpa only [translate,map_add,map_sub,Inseparable.coeff_pow_off_multiples p u d hit,z,sub_zero,add_zero] using hd
     obtain ⟨a,v,ha,hv,rfl⟩ := product_witness M u cor
     exact point_sum_mem p hpp conv a v (hM _ ha) (translation_mem p M G u prep conv upper hM hF v hv)
+
+/-- The minimum over all formal translations of Z^p − M Z + F is
+attained for every M and F in finitely many variables over a perfect field. -/
+theorem preparingTranslation_minimal [Finite σ] (M F s : MvPowerSeries σ k) :
+    polyhedron p M (translate p M F (preparingTranslation p M F)) ⊆
+      polyhedron p M (translate p M F s) := by
+  have h := polyhedron_subset_of_prepared p M _ (s-preparingTranslation p M F)
+    (preparingTranslation_prepared p M F)
+  simpa only [← translate_add,add_sub_cancel] using h
 
 end Resolution.ArtinSchreier
