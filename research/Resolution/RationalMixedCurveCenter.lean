@@ -1,4 +1,4 @@
-import research.Resolution.MixedPointCurvePersistence
+import research.Resolution.MixedCoordinatePersistence
 import research.Resolution.PointArcCoordinates
 import research.Resolution.CurveCenterCriterion
 
@@ -17,45 +17,11 @@ theorem mixed_origin_curve_order (p : ℕ) [Fact p.Prime] [CharP k p] (M F t : �
     (lin : ∀ i, subst (chartVariable (other 1) 1) (M i)=X 1^(p-1)*M (i+1))
     (con : ∀ i, subst (chartVariable (other 1) 1) (F i)=X 1^p*(F (i+1)+(t i)^p-M (i+1)*t i)) :
     ∃ b : ℕ → Series, ∀ i, X 1 ∣ b i ∧ HasCurveCenterOrder p 2 (M i) (F i+(b i)^p-M i*b i) := by
-  let T := other (1:Fin 3)
-  have out : (1:Fin 3) ∉ T := Finset.notMem_erase _ _
-  let I : Ideal (Series) := Ideal.span (X '' (insert (2:Fin 3) (({0} : Finset (Fin 3)) : Set (Fin 3))))
-  have mem (r : ℕ) (g : Series) : CenterOrderAtLeast T r g ↔ g ∈ I^r := by
-    have ids : T=insert 2 {0} := by decide
-    rw [ids]
-    exact centerOrder_iff_ideal_power {0} 2 (by decide) r g
-  let c := substAlgHom (R := k) (chart_hasSubst (k := k) T 1)
-  have cv (f : Series) : c f = subst (chartVariable T 1) f := substAlgHom_apply _ _
-  have cx : c (X 1)=X 1 := by rw [substAlgHom_X]; simp [chartVariable,out]
-  have cM (i) : c (M i)=X 1^(p-1)*M (i+1) := (cv _).trans (lin i)
-  have cF (i) : c (F i)=X 1^p*(F (i+1)+(t i)^p-M (i+1)*t i) := (cv _).trans (con i)
-  have mh (i) : M i ∈ I^(p-1) := (mem _ _).mp
-    (repeated_chart_center T 1 out (p-1) (fun n => M (i+n)) (fun n => lin _))
-  obtain ⟨b,tail⟩ := exceptional_translation_tail 1 t
-  let delta i := c (b (i+1)-t i)-(b (i+1)-t i)
-  have delta_mem (i) : delta i ∈ I := by
-    simpa only [pow_one,delta,cv] using (mem 1 _).mp (point_chart_difference T 1 out (b (i+1)-t i))
-  let H i := F i+(b i)^p-M i*b i
-  let E i := (delta i)^p-M (i+1)*delta i
-  have pp := (Fact.out : p.Prime).pos
-  let : CharP Series p := charP_of_injective_ringHom MvPowerSeries.C_injective p
-  have power (x : Series) : x^(p-1)*x=x^p := by
-    rw [← pow_succ,Nat.sub_one_add_one pp.ne']
-  have high (i) : CenterOrderAtLeast T p (E i) := by
-    have prod := Ideal.mul_mem_mul (mh (i+1)) (delta_mem i)
-    rw [← pow_succ,Nat.sub_one_add_one pp.ne'] at prod
-    exact (mem p _).mpr ((I^p).sub_mem (Ideal.pow_mem_pow (delta_mem i) p) prod)
-  have law (i) : c (H i)=X 1^p*(H (i+1)+E i) := by
-    have cb : c (b i)=X 1*(b (i+1)-t i+delta i) := by
-      conv_lhs => rw [tail i,map_mul,cx]
-      exact congrArg (X 1*·) (by dsimp only [delta]; abel)
-    change c (F i+(b i)^p-M i*b i)=_
-    rw [map_sub,map_add,map_pow,map_mul,cF,cM,cb,mul_pow,add_pow_char,sub_pow_char]
-    rw [show X (R := k) (1:Fin 3)^(p-1)*M (i+1)*(X 1*(b (i+1)-t i+delta i))=
-        (X 1^(p-1)*X 1)*(M (i+1)*(b (i+1)-t i+delta i)) by ring,power]
-    dsimp only [H,E]
-    ring
-  exact ⟨b,fun i => ⟨⟨_,tail i⟩,mh i,(mem _ _).mp (repeated_chart_center_with_errors T 1 out p H E high (fun n => (cv _).symm.trans (law n)) i)⟩⟩
+  have data := mixed_coordinate_persistence p (other (1:Fin 3)) (by decide)
+    1 (Finset.notMem_erase _ _) M F t lin con
+  have axes : ((other (1:Fin 3)) : Set (Fin 3))=insert 2 (({0}:Finset (Fin 3)):Set (Fin 3)) := by
+    rw [show other (1:Fin 3)=insert 2 {0} by decide,Finset.coe_insert]
+  simpa only [HasCurveCenterOrder,axes] using data
 
 /-- The parameter transverse to the selected rational line is fixed
 by the simultaneous straightening of the point sequence. -/
