@@ -26,28 +26,29 @@ private theorem coordinate_chart_coefficient (S : Set σ) (j : σ) (p : MvPolyno
     · rw [coordinateSubspaceEquiv_algebraMap_X_of_mem _ _ _ h.1 h.2,chartSubst_X_of_mem _ _ _ h.1 h.2]
     · rw [coordinateSubspaceEquiv_algebraMap_X_of_not _ _ _ h,chartSubst_X_of_not _ _ _ h]
 
-/-- Divide the substituted equation by its full power of the exceptional
-coordinate. The resulting polynomial cuts out the actual chart of the
-hypersurface blowup, with the indicated map from the original coefficients. -/
-theorem coordinate_hypersurface_chart (S : Set σ) (j : σ) (hj : j ∈ S)
-    (F G : MvPolynomial σ k) (n : ℕ) (transform : chartSubst k S j F = (X j)^n * G)
+/-- A polynomial presentation of the ambient blowup chart gives the
+hypersurface chart, with the indicated map on coefficients. -/
+theorem polynomial_hypersurface_chart (J : Ideal (MvPolynomial σ k)) (j : σ) (hj : X j∈J)
+    (φ : MvPolynomial σ k →ₐ[k] MvPolynomial σ k) (axis : φ (X j)=X j)
+    (E : affineBlowUpAlgebra J (X j) ≃ₐ[k] MvPolynomial σ k)
+    (base : ∀ P : MvPolynomial σ k, E (algebraMap (MvPolynomial σ k) _ P)=φ P)
+    (F G : MvPolynomial σ k) (n : ℕ) (transform : φ F=(X j)^n*G)
     (primitive : ¬ (X j : MvPolynomial σ k) ∣ G) :
     let q := Ideal.Quotient.mk (Ideal.span {F})
-    let D := affineBlowUpAlgebra ((coordinateIdeal k S).map q) (q (X j))
-    ∃ e : D ≃+* (MvPolynomial σ k ⧸ Ideal.span {G}), ∀ p : MvPolynomial σ k,
-      e (algebraMap _ D (q p)) = Ideal.Quotient.mk _ (chartSubst k S j p) := by
+    let D := affineBlowUpAlgebra (J.map q) (q (X j))
+    ∃ e : D ≃+* (MvPolynomial σ k ⧸ Ideal.span {G}), ∀ P : MvPolynomial σ k,
+      e (algebraMap _ D (q P))=Ideal.Quotient.mk _ (φ P) := by
   let P := MvPolynomial σ k
-  let I := coordinateIdeal k S
-  let B := affineBlowUpAlgebra I (X j)
-  let e := (coordinateSubspaceEquiv k S j).toRingEquiv
+  let B := affineBlowUpAlgebra J (X j)
+  let e := E.toRingEquiv
   let a := algebraMap P B (X j)
   let H := e.symm G
-  have ea : e a = X j := (coordinate_chart_coefficient S j (X j : P)).trans (chartSubst_X_self k S j)
+  have ea : e a = X j := (base _).trans axis
   have eh : e H = G := e.apply_symm_apply _
   have div : algebraMap P B F = a^n * H := by
     apply e.injective
     rw [map_mul,map_pow,ea,eh,← transform]
-    exact coordinate_chart_coefficient S j F
+    exact base F
   have prime : Prime a := by
     apply (MulEquiv.prime_iff e).mp
     rw [ea]
@@ -58,13 +59,27 @@ theorem coordinate_hypersurface_chart (S : Set σ) (j : σ) (hj : j ∈ S)
     intro hz
     obtain ⟨z,hz⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hz)
     exact primitive ⟨e z,by rw [← eh,hz,map_mul,ea]⟩
-  obtain ⟨d,hd⟩ := hypersurface_blowup_chart_equiv (X_mem_coordinateIdeal k S hj) F n H div reg
+  obtain ⟨d,hd⟩ := hypersurface_blowup_chart_equiv hj F n H div reg
   have eqIdeal : Ideal.span {G} = (Ideal.span {H}).map e.toRingHom := by
     rw [Ideal.map_span,Set.image_singleton]
     exact congrArg (fun z => Ideal.span {z}) eh.symm
-  let E := Ideal.quotientEquiv _ _ e eqIdeal
-  refine ⟨d.symm.trans E,fun p => ?_⟩
+  let quotient := Ideal.quotientEquiv _ _ e eqIdeal
+  refine ⟨d.symm.trans quotient,fun p => ?_⟩
   rw [RingEquiv.trans_apply,← hd,RingEquiv.symm_apply_apply]
-  exact congrArg (Ideal.Quotient.mk _) (coordinate_chart_coefficient S j p)
+  exact congrArg (Ideal.Quotient.mk _) (base p)
+
+/-- Divide the substituted equation by its full power of the exceptional
+coordinate. The resulting polynomial cuts out the actual chart of the
+hypersurface blowup, with the indicated map from the original coefficients. -/
+theorem coordinate_hypersurface_chart (S : Set σ) (j : σ) (hj : j ∈ S)
+    (F G : MvPolynomial σ k) (n : ℕ) (transform : chartSubst k S j F = (X j)^n * G)
+    (primitive : ¬ (X j : MvPolynomial σ k) ∣ G) :
+    let q := Ideal.Quotient.mk (Ideal.span {F})
+    let D := affineBlowUpAlgebra ((coordinateIdeal k S).map q) (q (X j))
+    ∃ e : D ≃+* (MvPolynomial σ k ⧸ Ideal.span {G}), ∀ p : MvPolynomial σ k,
+      e (algebraMap _ D (q p)) = Ideal.Quotient.mk _ (chartSubst k S j p) :=
+  polynomial_hypersurface_chart (coordinateIdeal k S) j (X_mem_coordinateIdeal k S hj)
+    (chartSubst k S j) (chartSubst_X_self k S j) (coordinateSubspaceEquiv k S j)
+    (coordinate_chart_coefficient S j) F G n transform primitive
 
 end Resolution.Lipman
