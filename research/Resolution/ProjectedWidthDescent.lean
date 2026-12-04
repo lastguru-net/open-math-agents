@@ -12,23 +12,22 @@ coordinate infima, as in Cossart–Piltant (6.6), case 2. -/
 def projectedWidth (P : Set (ℝ × ℝ)) : ℝ :=
   sInf ((fun x : ℝ × ℝ => x.1+x.2) '' P) - sInf (Prod.fst '' P) - sInf (Prod.snd '' P)
 
-theorem width_after_point_image {P Q : Set (ℝ × ℝ)}
+theorem width_after_point_image_signed {P Q : Set (ℝ × ℝ)}
     (image : ∀ w, w ∈ Q ↔ ∃ u ∈ P, u.1 ≤ w.1 ∧ u.1+u.2-1 ≤ w.2)
-    (nonneg : ∀ u ∈ P, 0 ≤ u.1 ∧ 0 ≤ u.2) (v : ℝ × ℝ) (mem : v ∈ P)
+    (nonneg : ∀ u ∈ P, 0 ≤ u.1) (v : ℝ × ℝ) (mem : v ∈ P)
     (minSum : ∀ u ∈ P, v.1+v.2 ≤ u.1+u.2) :
     sInf (Prod.fst '' Q) = sInf (Prod.fst '' P) ∧
       sInf (Prod.snd '' Q) = v.1+v.2-1 ∧ 0 ≤ projectedWidth Q ∧
-      ∀ u ∈ P, projectedWidth Q + (v.2-u.2) ≤ projectedWidth P := by
+      projectedWidth Q ≤ v.1-sInf (Prod.fst '' P) := by
   let B := v.1+v.2
   let T (u : ℝ × ℝ) := (u.1,u.1+u.2-1)
   have tmem (u) (hu : u ∈ P) : T u ∈ Q := (image _).mpr ⟨u,hu,le_rfl,le_rfl⟩
   have pn : P.Nonempty := ⟨v,mem⟩
   have qn : Q.Nonempty := ⟨T v,tmem v mem⟩
-  have bp : BddBelow (Prod.fst '' P) := ⟨0,by rintro _ ⟨u,hu,rfl⟩; exact (nonneg u hu).1⟩
-  have cp : BddBelow (Prod.snd '' P) := ⟨0,by rintro _ ⟨u,hu,rfl⟩; exact (nonneg u hu).2⟩
+  have bp : BddBelow (Prod.fst '' P) := ⟨0,by rintro _ ⟨u,hu,rfl⟩; exact (nonneg u hu)⟩
   have low (w) (hw : w ∈ Q) : 0 ≤ w.1 ∧ B-1 ≤ w.2 := by
     obtain ⟨u,hu,h1,h2⟩ := (image w).mp hw
-    exact ⟨(nonneg u hu).1.trans h1,(sub_le_sub_right (minSum u hu) 1).trans h2⟩
+    exact ⟨(nonneg u hu).trans h1,(sub_le_sub_right (minSum u hu) 1).trans h2⟩
   have bq : BddBelow (Prod.fst '' Q) := ⟨0,by rintro _ ⟨w,hw,rfl⟩; exact (low w hw).1⟩
   have eq1 : sInf (Prod.fst '' Q) = sInf (Prod.fst '' P) := by
     apply le_antisymm
@@ -54,13 +53,30 @@ theorem width_after_point_image {P Q : Set (ℝ × ℝ)}
     change 0 ≤ sInf (sum '' Q) - sInf (Prod.fst '' Q) - sInf (Prod.snd '' Q)
     rw [eq2.csInf_eq]
     linarith
-  refine ⟨eq1,eq2.csInf_eq,widthQ,fun u hu => ?_⟩
-  have smallest := csInf_le cp (show u.2 ∈ Prod.snd '' P from ⟨u,hu,rfl⟩)
-  change sInf (sum '' Q) - _ - _ + _ ≤ sInf (sum '' P) - _ - _
-  rw [eq1,eq2.csInf_eq,eqB.csInf_eq]
+  refine ⟨eq1,eq2.csInf_eq,widthQ,?_⟩
+  change sInf (sum '' Q) - _ - _ ≤ _
+  rw [eq1,eq2.csInf_eq]
   change sInf (sum '' Q) ≤ v.1+(v.1+v.2-1) at bound
   dsimp only [B]
   linarith
+
+theorem width_after_point_image {P Q : Set (ℝ × ℝ)}
+    (image : ∀ w, w ∈ Q ↔ ∃ u ∈ P, u.1 ≤ w.1 ∧ u.1+u.2-1 ≤ w.2)
+    (nonneg : ∀ u ∈ P, 0 ≤ u.1 ∧ 0 ≤ u.2) (v : ℝ × ℝ) (mem : v ∈ P)
+    (minSum : ∀ u ∈ P, v.1+v.2 ≤ u.1+u.2) :
+    sInf (Prod.fst '' Q) = sInf (Prod.fst '' P) ∧
+      sInf (Prod.snd '' Q) = v.1+v.2-1 ∧ 0 ≤ projectedWidth Q ∧
+      ∀ u ∈ P, projectedWidth Q + (v.2-u.2) ≤ projectedWidth P := by
+  obtain ⟨a,b,n,cap⟩ := width_after_point_image_signed image (fun u hu => (nonneg u hu).1) v mem minSum
+  have least : IsLeast ((fun u : ℝ × ℝ => u.1+u.2) '' P) (v.1+v.2) :=
+    ⟨⟨_,mem,rfl⟩,by rintro _ ⟨u,hu,rfl⟩; exact minSum u hu⟩
+  refine ⟨a,b,n,fun u hu => ?_⟩
+  have bounded : BddBelow (Prod.snd '' P) := ⟨0,by rintro _ ⟨z,hz,rfl⟩; exact (nonneg z hz).2⟩
+  have lower := csInf_le bounded (Set.mem_image_of_mem Prod.snd hu)
+  unfold projectedWidth
+  rw [least.csInf_eq]
+  change projectedWidth Q + (v.2-u.2) ≤ _
+  linarith only [cap,lower]
 
 theorem projectedRegion_nonnegative {P : Set (Fin 3 → ℝ)} {D d e : ℝ}
     (bounds : ∀ x ∈ P, d ≤ x 1 ∧ e ≤ x 2) {u : ℝ × ℝ}

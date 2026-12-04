@@ -67,8 +67,8 @@ def weightedProjectedSlope (D b k₂ : ℝ) (x : Fin 3 → ℝ) : ℝ := (x 1+k�
 /-- The infimum of a nonnegative transverse functional is attained at an
 actual coefficient. The weights zero and one yield the abscissa and the
 minimum coordinate sum, respectively. -/
-theorem weighted_projected_slope_attained (p : ℕ) (M F : MvPowerSeries (Fin 3) k) (D b k₂ : ℝ) (hk₂ : 0 ≤ k₂)
-    (lower : ∀ x ∈ polyhedron p M F, b ≤ x 1+k₂*x 2)
+theorem weighted_projected_slope_attained_above (p : ℕ) (M F : MvPowerSeries (Fin 3) k) (D b k₂ : ℝ) (hk₂ : 0 ≤ k₂)
+    (r : ℝ) (hr : 0 ≤ r) (lower : ∀ x ∈ polyhedron p M F, r*(D-x 0)+b ≤ x 1+k₂*x 2)
     (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
     ∃ x ∈ polyhedron p M F, x 0 < D ∧
       ((∃ a, coeff a M ≠ 0 ∧ x = exponentPoint (p-1) a) ∨ (∃ a, coeff a F ≠ 0 ∧ x = exponentPoint p a)) ∧
@@ -95,7 +95,8 @@ theorem weighted_projected_slope_attained (p : ℕ) (M F : MvPowerSeries (Fin 3)
   obtain ⟨x,hx,min⟩ := L.exists_min_image (weightedProjectedSlope D b k₂) ne
   obtain ⟨gx,small⟩ := Finset.mem_filter.mp hx
   let B := weightedProjectedSlope D b k₂ x
-  have pos : 0 ≤ B := div_nonneg (sub_nonneg.mpr (lower x (inside gx))) (sub_nonneg.mpr small.le)
+  have start : r ≤ B := (le_div_iff₀ (sub_pos.mpr small)).mpr (by linarith only [lower x (inside gx)])
+  have pos : 0 ≤ B := hr.trans start
   let H := {z : Fin 3 → ℝ | B*D+b ≤ B*z 0+z 1+k₂*z 2}
   have convex : Convex ℝ H := by
     intro z hz w hw a c ha hc sum
@@ -111,8 +112,8 @@ theorem weighted_projected_slope_attained (p : ℕ) (M F : MvPowerSeries (Fin 3)
     · have h := (le_div_iff₀ (sub_pos.mpr lt)).mp (min z (Finset.mem_filter.mpr ⟨gz,lt⟩))
       change B * (D - z 0) ≤ z 1 + k₂*z 2 - b at h
       linarith only [h]
-    · have h := mul_le_mul_of_nonneg_left (le_of_not_gt lt) pos
-      linarith [lower z (inside gz)]
+    · have h := mul_nonneg (sub_nonneg.mpr start) (sub_nonneg.mpr (le_of_not_gt lt))
+      linarith only [h,lower z (inside gz)]
   refine ⟨x,inside gx,small,actual x gx,⟨⟨x,inside gx,small,rfl⟩,?_⟩,⟨⟨pos,fun z hz => support hz⟩,?_⟩⟩
   · rintro _ ⟨z,hz,lt,rfl⟩
     apply (le_div_iff₀ (sub_pos.mpr lt)).mpr
@@ -122,6 +123,16 @@ theorem weighted_projected_slope_attained (p : ℕ) (M F : MvPowerSeries (Fin 3)
   · rintro t ⟨_,h⟩
     apply (le_div_iff₀ (sub_pos.mpr small)).mpr
     linarith only [h x (inside gx)]
+
+/-- Nonnegative transverse order is the zero starting-slope case. -/
+theorem weighted_projected_slope_attained (p : ℕ) (M F : MvPowerSeries (Fin 3) k) (D b k₂ : ℝ) (hk₂ : 0 ≤ k₂)
+    (lower : ∀ x ∈ polyhedron p M F, b ≤ x 1+k₂*x 2)
+    (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
+    ∃ x ∈ polyhedron p M F, x 0 < D ∧
+      ((∃ a, coeff a M ≠ 0 ∧ x = exponentPoint (p-1) a) ∨ (∃ a, coeff a F ≠ 0 ∧ x = exponentPoint p a)) ∧
+      IsLeast {v | ∃ z ∈ polyhedron p M F, z 0 < D ∧ v = weightedProjectedSlope D b k₂ z} (weightedProjectedSlope D b k₂ x) ∧
+      IsGreatest {t : ℝ | 0 ≤ t ∧ ∀ z ∈ polyhedron p M F, t*D+b ≤ t*z 0+z 1+k₂*z 2} (weightedProjectedSlope D b k₂ x) := by
+  exact weighted_projected_slope_attained_above p M F D b k₂ hk₂ 0 le_rfl (by simpa using lower) slice
 
 /-- B is attained at an actual coefficient and is also the greatest
 nonnegative supporting weight ratio of the characteristic polyhedron.

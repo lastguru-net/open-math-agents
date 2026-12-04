@@ -28,6 +28,63 @@ private theorem third_chart_gamma_arithmetic (C β W : ℝ) (nonnegative : 0 ≤
     rw [ge,Nat.cast_ofNat] at upper
     exact ⟨ge,by linarith,by linarith⟩
 
+/-- The shear formula and both endpoint bounds remain valid when old
+ordinates can be negative. Only the first coordinate needs a lower bound. -/
+theorem signed_third_chart_image {P Q : Set (ℝ × ℝ)}
+    (image : ∀ w, w ∈ Q ↔ ∃ u ∈ P, u.1 ≤ w.1 ∧ u.1+u.2-1 ≤ w.2)
+    (nonneg : ∀ u ∈ P, 0 ≤ u.1) (v : ℝ × ℝ) (mem : v ∈ P)
+    (minSum : ∀ u ∈ P, v.1+v.2 ≤ u.1+u.2)
+    (section_ne : (faceOrdinates P (sInf (Prod.fst '' P))).Nonempty) :
+    let A := sInf (Prod.fst '' P)
+    let C := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' P)-A
+    let β := sInf (faceOrdinates P A)
+    sInf (Prod.fst '' Q)=A ∧ sInf (Prod.snd '' Q)=v.1+v.2-1 ∧
+      sInf (faceOrdinates Q A)=A+β-1 ∧ 0 ≤ projectedWidth Q ∧
+      projectedWidth Q ≤ min (C-v.2) (β-C) := by
+  intro A C β
+  let B := v.1+v.2
+  have face : IsLeast ((fun u : ℝ × ℝ => u.1+u.2) '' P) B := ⟨⟨v,mem,rfl⟩,by
+    rintro _ ⟨u,hu,rfl⟩; exact minSum u hu⟩
+  have cval : C = B-A := by dsimp only [C]; rw [face.csInf_eq]
+  have first (u) (hu : u ∈ P) : A ≤ u.1 := by
+    exact csInf_le ⟨0,by rintro _ ⟨z,hz,rfl⟩; exact (nonneg z hz)⟩ ⟨u,hu,rfl⟩
+  obtain ⟨a1,a2,nq,shrink⟩ := width_after_point_image_signed image nonneg v mem minSum
+  have lw : projectedWidth Q ≤ C-v.2 := by rw [cval]; dsimp [B]; linarith only [shrink]
+  let Y := faceOrdinates P A
+  let Z := faceOrdinates Q A
+  have lift (y) (hy : y ∈ Y) : A+y-1 ∈ Z := (image _).mpr ⟨(A,y),hy,le_rfl,le_rfl⟩
+  have lower : A+β-1 ∈ lowerBounds Z := by
+    rintro y hz
+    obtain ⟨u,hu,small,ord⟩ := (image (A,y)).mp hz
+    have coord : u.1 = A := le_antisymm small (first u hu)
+    have um : u.2 ∈ Y := by change (A,u.2) ∈ P; rw [← coord]; exact hu
+    have bet := csInf_le (show BddBelow Y from ⟨B-A,fun y hy => by have le := minSum (A,y) hy; change B ≤ A+y at le; linarith⟩) um
+    change u.1+u.2-1 ≤ y at ord
+    linarith
+  have neY : Y.Nonempty := section_ne
+  obtain ⟨y0,hy0⟩ := neY
+  have newβ : sInf Z = A+β-1 := by
+    refine le_antisymm ?_ (le_csInf ⟨_,lift y0 hy0⟩ lower)
+    suffices h : sInf Z-A+1 ≤ β by linarith
+    apply le_csInf section_ne
+    intro y hy
+    linarith only [csInf_le ⟨_,lower⟩ (lift y hy)]
+  have lowSum : B-1 ∈ lowerBounds ((fun u : ℝ × ℝ => u.1+u.2) '' Q) := by
+    rintro _ ⟨z,hz,rfl⟩
+    obtain ⟨u,hu,h1,h2⟩ := (image z).mp hz
+    linarith only [minSum u hu,h1,h2,(nonneg u hu),show B=v.1+v.2 from rfl]
+  have rwid : projectedWidth Q ≤ β-C := by
+    suffices h : projectedWidth Q+C ≤ β by linarith
+    apply le_csInf section_ne
+    intro y hy
+    have z := csInf_le ⟨_,lowSum⟩ (show A+(A+y-1) ∈ (fun u : ℝ × ℝ => u.1+u.2) '' Q from
+      ⟨(A,A+y-1),lift y hy,rfl⟩)
+    unfold projectedWidth
+    rw [a1,a2,cval]
+    change _-A-(B-1)+(B-A) ≤ y
+    linarith only [z]
+  exact ⟨a1,a2,newβ,nq,le_min lw rwid⟩
+
 private theorem case_one_image {P Q : Set (ℝ × ℝ)}
     (image : ∀ w, w ∈ Q ↔ ∃ u ∈ P, u.1 ≤ w.1 ∧ u.1+u.2-1 ≤ w.2)
     (nonneg : ∀ u ∈ P, 0 ≤ u.1 ∧ 0 ≤ u.2) (v : ℝ × ℝ) (mem : v ∈ P)
@@ -42,53 +99,13 @@ private theorem case_one_image {P Q : Set (ℝ × ℝ)}
       (2 ≤ max 1 ⌈β⌉₊ → max 1 ⌈β⌉₊ ≤ 1+⌊projectedWidth Q⌋₊ →
         max 1 ⌈β⌉₊ = 2 ∧ β = 2 ∧ C = 1) := by
   intro A A₃ C β
-  let B := v.1+v.2
-  have face : IsLeast ((fun u : ℝ × ℝ => u.1+u.2) '' P) B := ⟨⟨v,mem,rfl⟩,by
-    rintro _ ⟨u,hu,rfl⟩; exact minSum u hu⟩
-  have cval : C = B-A := by dsimp only [C]; rw [face.csInf_eq]
-  have first (u) (hu : u ∈ P) : A ≤ u.1 := by
-    exact csInf_le ⟨0,by rintro _ ⟨z,hz,rfl⟩; exact (nonneg z hz).1⟩ ⟨u,hu,rfl⟩
-  have a3pos : 0 ≤ A₃ := by
-    apply le_csInf ((show P.Nonempty from ⟨v,mem⟩).image _)
-    rintro _ ⟨u,hu,rfl⟩; exact (nonneg u hu).2
-  obtain ⟨a1,a2,nq,shrink⟩ := width_after_point_image image nonneg v mem minSum
-  have lw : projectedWidth Q ≤ C-A₃ := by
-    change projectedWidth Q ≤ projectedWidth P
-    simpa using shrink v mem
-  let Y := faceOrdinates P A
-  let Z := faceOrdinates Q A
-  have lift (y) (hy : y ∈ Y) : A+y-1 ∈ Z := (image _).mpr ⟨(A,y),hy,le_rfl,le_rfl⟩
-  have lower : A+β-1 ∈ lowerBounds Z := by
-    rintro y hz
-    obtain ⟨u,hu,small,ord⟩ := (image (A,y)).mp hz
-    have coord : u.1 = A := le_antisymm small (first u hu)
-    have um : u.2 ∈ Y := by change (A,u.2) ∈ P; rw [← coord]; exact hu
-    have bet := csInf_le (show BddBelow Y from ⟨0,fun _ hy => (nonneg _ hy).2⟩) um
-    change u.1+u.2-1 ≤ y at ord
-    linarith
-  have neY : Y.Nonempty := section_ne
-  obtain ⟨y0,hy0⟩ := neY
-  have newβ : sInf Z = A+β-1 := by
-    refine le_antisymm ?_ (le_csInf ⟨_,lift y0 hy0⟩ lower)
-    suffices h : sInf Z-A+1 ≤ β by linarith
-    apply le_csInf section_ne
-    intro y hy
-    linarith only [csInf_le ⟨_,lower⟩ (lift y hy)]
-  have lowSum : B-1 ∈ lowerBounds ((fun u : ℝ × ℝ => u.1+u.2) '' Q) := by
-    rintro _ ⟨z,hz,rfl⟩
-    obtain ⟨u,hu,h1,h2⟩ := (image z).mp hz
-    linarith only [minSum u hu,h1,h2,(nonneg u hu).1,show B=v.1+v.2 from rfl]
-  have rwid : projectedWidth Q ≤ β-C := by
-    suffices h : projectedWidth Q+C ≤ β by linarith
-    apply le_csInf section_ne
-    intro y hy
-    have z := csInf_le ⟨_,lowSum⟩ (show A+(A+y-1) ∈ (fun u : ℝ × ℝ => u.1+u.2) '' Q from
-      ⟨(A,A+y-1),lift y hy,rfl⟩)
-    unfold projectedWidth
-    rw [a1,a2,cval]
-    change _-A-(B-1)+(B-A) ≤ y
-    linarith only [z]
-  exact ⟨newβ,le_min lw rwid,third_chart_gamma_arithmetic C β _ nq (by linarith) rwid⟩
+  obtain ⟨_,_,vert,nn,cap⟩ := signed_third_chart_image image (fun u hu => (nonneg u hu).1) v mem minSum section_ne
+  have cut : 0 ≤ v.2 := (nonneg v mem).2
+  have lower : BddBelow (Prod.snd '' P) := ⟨0,by rintro _ ⟨u,hu,rfl⟩; exact (nonneg u hu).2⟩
+  have ord : A₃ ≤ v.2 := csInf_le lower (Set.mem_image_of_mem Prod.snd mem)
+  have lhs : projectedWidth Q ≤ C-v.2 := cap.trans (min_le_left _ _)
+  have rhs : projectedWidth Q ≤ β-C := cap.trans (min_le_right _ _)
+  exact ⟨vert,le_min (by linarith only [lhs,ord]) rhs,third_chart_gamma_arithmetic C β _ nn (by linarith only [lhs,cut]) rhs⟩
 
 /-- The first projected coordinate on a nonempty slice is attained. -/
 theorem first_ordinate_section_nonempty {k : Type*} [Field k] (p : ℕ)
