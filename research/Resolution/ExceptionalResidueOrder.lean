@@ -149,14 +149,14 @@ theorem derivative_dvd_of_local_square (P H : k[X]) (irr : Irreducible P) :
   rw [Ideal.mem_span_singleton] at out
   exact ((irr.coprime_iff_not_dvd.mpr out).pow_right).dvd_of_dvd_mul_left diff
 
-/-- Without removing a boundary power, comparison with any local pth
-power has order at most the polynomial's degree. -/
-theorem local_order_le_full_degree [Fact p.Prime] [PerfectField k]
+/-- The irreducible point divides the derivative to order at least e−1.
+Its degree times e−1 is strictly below the degree of the prepared polynomial. -/
+theorem local_order_degree_product_lt [Fact p.Prime] [PerfectField k]
     (P H : k[X]) (irr : Irreducible P) (degree : 0<P.natDegree) (clean : ¬ ∃ G : k[X], G^p=H) :
     let I := Ideal.span {P}
     letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
     let R := Localization.AtPrime I
-    ∀ (g : R) (e : ℕ), algebraMap k[X] R H-g^p ∈ IsLocalRing.maximalIdeal R^e → e ≤ H.natDegree := by
+    ∀ (g : R) (e : ℕ), algebraMap k[X] R H-g^p ∈ IsLocalRing.maximalIdeal R^e → P.natDegree*(e-1)<H.natDegree := by
   intro I R g e van
   let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
   obtain ⟨U,V,hv,cleared⟩ := clear_local_pth_power p I H g e van
@@ -166,7 +166,21 @@ theorem local_order_le_full_degree [Fact p.Prime] [PerfectField k]
   have nz : H.natDegree ≠ 0 := fun zero => deriv (derivative_of_natDegree_zero zero)
   have bound := (exceptional_residue_order_no_boundary p P H U V e irr degree
     (fun h => hv (Ideal.mem_span_singleton.mpr h)) deriv cleared).1
-  have cut := Nat.div_le_self (H.natDegree-1) P.natDegree
+  have le : e-1 ≤ (H.natDegree-1)/P.natDegree := Nat.sub_le_iff_le_add.mpr (by simpa only [Nat.add_comm] using bound)
+  have size := (Nat.le_div_iff_mul_le degree).mp le
+  rw [Nat.mul_comm] at size
+  exact size.trans_lt (Nat.sub_lt (Nat.pos_of_ne_zero nz) (by decide))
+
+theorem local_order_le_full_degree [Fact p.Prime] [PerfectField k]
+    (P H : k[X]) (irr : Irreducible P) (degree : 0<P.natDegree) (clean : ¬ ∃ G : k[X], G^p=H) :
+    let I := Ideal.span {P}
+    letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+    let R := Localization.AtPrime I
+    ∀ (g : R) (e : ℕ), algebraMap k[X] R H-g^p ∈ IsLocalRing.maximalIdeal R^e → e ≤ H.natDegree := by
+  intro I R g e van
+  have bound := local_order_degree_product_lt p P H irr degree clean g e van
+  have le : 1*(e-1) ≤ P.natDegree*(e-1) := Nat.mul_le_mul_right _ degree
+  rw [Nat.one_mul] at le
   omega
 
 /-- At an actual closed point of the exceptional affine line, every local

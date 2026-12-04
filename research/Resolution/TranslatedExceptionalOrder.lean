@@ -63,6 +63,37 @@ theorem localized_slice_order_bound (p : ℕ) [Fact p.Prime] [CharP k p] [Perfec
     refine ⟨by omega,fun _ => sharp,fun _ deg big => ?_⟩
     exact lt_of_le_of_lt sharp (Nat.div_lt_self (by omega) deg)
 
+/-- The full degree counts all conjugate roots of a closed point. For a
+positive order the derivative saves one degree in the translated row. -/
+theorem localized_degree_product_lt (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (g : MvPowerSeries (Fin 2) (Polynomial k)) (i m : ℕ)
+    (nz : coeff (planeIndex i m) g ≠ 0)
+    (prepared : p ∣ i → p ∣ m → ¬ ∃ U : Polynomial k, U^p=coeff (planeIndex i m) g)
+    (P : Polynomial k) (irr : Irreducible P) (degree : 0<P.natDegree) :
+    let I := Ideal.span {P}
+    letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+    let R := Localization.AtPrime I
+    ∀ (z : MvPowerSeries (Fin 2) R) (n : ℕ), 0<n →
+      coeff (planeIndex i m) (map (algebraMap (Polynomial k) R) g-z^p) ∈ IsLocalRing.maximalIdeal R^n →
+      P.natDegree*(n-1)<(coeff (planeIndex i m) g).natDegree := by
+  intro I R z n pos vanish
+  let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+  let : CharP R p := charP_of_injective_algebraMap (algebraMap k R).injective p
+  let H := coeff (planeIndex i m) g
+  have hp := (Fact.out : p.Prime).ne_zero
+  rw [map_sub,coeff_map,← MvPowerSeries.map_frobenius_expand p hp,coeff_map,frobenius_def] at vanish
+  by_cases both : p ∣ i ∧ p ∣ m
+  · exact local_order_degree_product_lt p P H irr degree (prepared both.1 both.2) _ n vanish
+  · have off : coeff (planeIndex i m) (expand p hp z)=0 := by
+      by_cases di : p ∣ i
+      · exact coeff_expand_of_not_dvd p hp z (i := 1) (fun dm => both ⟨di,dm⟩)
+      · exact coeff_expand_of_not_dvd p hp z (i := 0) di
+    rw [off,zero_pow hp,sub_zero] at vanish
+    have le := local_unchanged_bound P H 0 n irr degree (Or.inl rfl) nz (by simpa only [pow_zero,one_mul] using vanish)
+    have prod := (Nat.le_div_iff_mul_le degree).mp le
+    rw [Nat.mul_comm] at prod
+    exact (Nat.mul_lt_mul_of_pos_left (Nat.sub_lt pos (by decide)) degree).trans_le prod
+
 /-- An entire exceptional polynomial, with no monomial factor removed,
 bounds the order even at rational points. -/
 theorem localized_full_degree (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]

@@ -10,7 +10,7 @@ variable {k : Type*} [Field k]
 
 /-- The two divided coefficients admit a comparison at every closed point
 of the exceptional affine line, after any translation shrinking the polyhedron. -/
-def PointChartBetaComparison (p : ℕ) (M F : MvPowerSeries (Fin 3) k) (D d e : ℝ) : Prop :=
+def PointChartComparedTo (p : ℕ) (M F : MvPowerSeries (Fin 3) k) (D d e e' : ℝ) (rel : ℕ → ℝ → ℝ → Prop) : Prop :=
     let Q := projectedRegion (polyhedron p M F) D d e
     let B := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' Q)
     let β := sInf (faceOrdinates Q (sInf (Prod.fst '' Q)))
@@ -24,16 +24,32 @@ def PointChartBetaComparison (p : ℕ) (M F : MvPowerSeries (Fin 3) k) (D d e : 
         let φ := fun f : MvPowerSeries (Fin 2) (Polynomial k) => map (algebraMap R S) (map (algebraMap (Polynomial k) R) f)
         let T := fun z : MvPowerSeries (Fin 2) S => φ h-z^p+φ g*z
         let K := fun z => localEquationPolyhedron p (φ g) (T z)
-        let polygon := fun z => projectedRegion (K z) D (D+d+e-1) e
+        let polygon := fun z => projectedRegion (K z) D (D+d+e-1) e'
         ∀ z, K z ⊆ K 0 → BddBelow (faceOrdinates (polygon z) (B-1)) →
           let β' := sInf (faceOrdinates (polygon z) (sInf (Prod.fst '' polygon z)))
-          IsLeast (Prod.fst '' polygon z) (B-1) ∧ β' ≤ β ∧
-            (1<P.natDegree → 0 ≤ β → 1<p*e+β → β'<β)
+          IsLeast (Prod.fst '' polygon z) (B-1) ∧ rel P.natDegree β β'
+
+/-- Comparison with the same projection convention at both points. -/
+def PointChartBetaComparison (p : ℕ) (M F : MvPowerSeries (Fin 3) k) (D d e : ℝ) : Prop :=
+  PointChartComparedTo p M F D d e e (fun q β β' => β' ≤ β ∧ (1<q → 0 ≤ β → 1<p*e+β → β'<β))
+
+/-- The order on the surviving row and its integral denominator control
+both projection conventions at the target. -/
+def ChartRowBound (p : ℕ) (e e' : ℝ) (q : ℕ) (β β' : ℝ) : Prop :=
+  ∃ l n : ℕ, 0<l ∧ β' ≤ ((n:ℝ)-p*e')/l ∧ (n:ℝ) ≤ p*e+l*β ∧ (0<n → ((q*(n-1)+1:ℕ):ℝ) ≤ p*e+l*β) ∧
+    (1<q → 0 ≤ β → 1<p*e+β → (n:ℝ) < p*e+l*β)
+
+theorem ChartRowBound.sameProjection {p q : ℕ} {e β β' : ℝ} (h : ChartRowBound p e e q β β') :
+    β' ≤ β ∧ (1<q → 0 ≤ β → 1<p*e+β → β'<β) := by
+  obtain ⟨l,n,lp,cap,weak,_,strict⟩ := h
+  have pos : (0:ℝ)<l := by exact_mod_cast lp
+  exact ⟨cap.trans ((div_le_iff₀ pos).mpr (by rw [mul_comm]; linarith only [weak])),
+    fun ext nn large => cap.trans_lt ((div_lt_iff₀ pos).mpr (by rw [mul_comm]; linarith only [strict ext nn large]))⟩
 
 /-- If the first supporting exponent comes from the prepared constant term,
 the mixed transform does not increase beta. Every nontrivial residue
 extension strictly lowers it above the pure-case threshold. -/
-theorem contained_mixed_point_beta (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+theorem contained_mixed_point_rows (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
     (M F : MvPowerSeries (Fin 3) k) (boundary : Fin 3 →₀ ℕ) (prep : IsPrepared p boundary F)
     (om : ((p-1 : ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
     (w : Fin 2 → ℕ) (pw : 0 < w 1) (v : Fin 3 →₀ ℕ) (nz : coeff v F ≠ 0)
@@ -46,8 +62,9 @@ theorem contained_mixed_point_beta (p : ℕ) [Fact p.Prime] [CharP k p] [Perfect
     (axis : ∀ x ∈ polyhedron p M F, d ≤ x 1)
     (total : ∀ x ∈ polyhedron p M F, D+d+e ≤ x 0+x 1+x 2)
     (balance : ((w 0:ℝ)+w 1)*D+w 1*(d+e) = (sourcePointWeight w v:ℝ)/p) :
-    PointChartBetaComparison p M F D d e := by
-  unfold PointChartBetaComparison
+    ∀ e', PointChartComparedTo p M F D d e e' (ChartRowBound p e e') := by
+  intro e'
+  unfold PointChartComparedTo
   intro Q B β
   let b := planeIndex (v 0) (v.degree-p)
   let E := D+d+e-1
@@ -122,10 +139,10 @@ theorem contained_mixed_point_beta (p : ℕ) [Fact p.Prime] [CharP k p] [Perfect
   have bound := cap n (eq ▸ on.1)
   have degree : (n:ℝ) ≤ H.natDegree := by exact_mod_cast bound.1
   have upper : (H.natDegree:ℝ) ≤ p*e+L*β := full
-  have hit := local_order_projected_point_shift p (by omega) D E e (T z) i m n front cn on
+  have hit := local_order_projected_point_shift p (by omega) D E e' (T z) i m n front cn on
   rw [show ((m:ℝ)-p*E)/((p:ℝ)*D-i)=B-1 from fixed] at hit
   obtain ⟨x,hx,small,h1,h2⟩ := hit
-  have point : (B-1,((n:ℝ)-p*e)/L) ∈ polygon z := ⟨x,subset_convexHull ℝ _ (Or.inr hx),small,h1,h2⟩
+  have point : (B-1,((n:ℝ)-p*e')/L) ∈ polygon z := ⟨x,subset_convexHull ℝ _ (Or.inr hx),small,h1,h2⟩
   have low : B-1 ∈ lowerBounds (Prod.fst '' polygon z) := by
     rintro _ ⟨u,⟨x,hx,small,h1,_⟩,rfl⟩
     have bound := local_equation_weight_bound p hp w _ (φ g) (φ h) (fun a ha => (lin' a ha).1)
@@ -136,9 +153,14 @@ theorem contained_mixed_point_beta (p : ℕ) [Fact p.Prime] [CharP k p] [Perfect
     calc (B-1)*(D-x 0)*w 1 = (w 0:ℝ)*(D-x 0) := by rw [mul_right_comm,slope]
          _ ≤ _ := by change _ ≤ (x 1-E)*w 1; linarith only [bound]
   have left : IsLeast (Prod.fst '' polygon z) (B-1) := ⟨⟨_,point,rfl⟩,low⟩
-  have beta : β' ≤ ((n:ℝ)-p*e)/L := by
+  have beta : β' ≤ ((n:ℝ)-p*e')/L := by
     dsimp only [β']; rw [left.csInf_eq]; exact csInf_le bounded point
-  refine ⟨left,beta.trans ((div_le_iff₀ (show 0<L from front)).mpr (by linarith only [degree,upper])),?_⟩
+  have leq : ((N-i:ℕ):ℝ)=L := by dsimp [L]; rw [Nat.cast_sub si.le,hn]
+  have decay (pos : 0<n) : ((P.natDegree*(n-1)+1:ℕ):ℝ) ≤ p*e+L*β := by
+    have sharp := completed_degree_product_lt p h i m active clean P irr irr.natDegree_pos z n pos (eq ▸ on.1)
+    exact (show ((P.natDegree*(n-1)+1:ℕ):ℝ) ≤ H.natDegree by exact_mod_cast sharp).trans upper
+  refine ⟨left,N-i,n,Nat.sub_pos_of_lt si,leq.symm ▸ beta,leq.symm ▸ degree.trans upper,leq.symm ▸ decay,?_⟩
+  rw [leq]
   intro ext nn large
   have large' : 1 < p*e+L*β := large.trans_le (by linarith only [le_mul_of_one_le_left nn one])
   have strict : (n:ℝ) < p*e+L*β := by
@@ -146,6 +168,27 @@ theorem contained_mixed_point_beta (p : ℕ) [Fact p.Prime] [CharP k p] [Perfect
     · exact lt_of_lt_of_le (by exact_mod_cast bound.2 ext big) upper
     · have small : (H.natDegree:ℝ) ≤ 1 := by exact_mod_cast le_of_not_gt big
       exact (degree.trans small).trans_lt large'
-  exact beta.trans_lt ((div_lt_iff₀ (show 0<L from front)).mpr (by linarith only [strict]))
+  exact strict
+
+/-- In a fixed projection the row bounds give a weak drop, strict after a
+nontrivial residue extension above the ordinary or signed threshold. -/
+theorem contained_mixed_point_beta (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F : MvPowerSeries (Fin 3) k) (boundary : Fin 3 →₀ ℕ) (prep : IsPrepared p boundary F)
+    (om : ((p-1 : ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
+    (w : Fin 2 → ℕ) (pw : 0 < w 1) (v : Fin 3 →₀ ℕ) (nz : coeff v F ≠ 0)
+    (below : v 0 < p*boundary 0)
+    (linear : ∀ u, coeff u M ≠ 0 → (p-1)*sourcePointWeight w v ≤ p*sourcePointWeight w u ∧
+      ((p-1)*sourcePointWeight w v = p*sourcePointWeight w u → (p-1)*v 0 < p*u 0))
+    (constant : ∀ u, coeff u F ≠ 0 → sourcePointWeight w v ≤ sourcePointWeight w u ∧
+      (sourcePointWeight w v = sourcePointWeight w u → v 0 ≤ u 0))
+    (D d e : ℝ) (integral : ∃ N : ℕ, (p:ℝ)*D=N) (front : 0 < (p:ℝ)*D-v 0)
+    (axis : ∀ x ∈ polyhedron p M F, d ≤ x 1)
+    (total : ∀ x ∈ polyhedron p M F, D+d+e ≤ x 0+x 1+x 2)
+    (balance : ((w 0:ℝ)+w 1)*D+w 1*(d+e) = (sourcePointWeight w v:ℝ)/p) :
+    PointChartBetaComparison p M F D d e := by
+  obtain ⟨g,h,lin,con,all⟩ := contained_mixed_point_rows p M F boundary prep om of' w pw v nz below linear constant D d e integral front axis total balance e
+  refine ⟨g,h,lin,con,fun P irr z smaller bounded => ?_⟩
+  obtain ⟨left,row⟩ := all P irr z smaller bounded
+  exact ⟨left,row.sameProjection⟩
 
 end Resolution.ArtinSchreier

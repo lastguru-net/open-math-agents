@@ -69,18 +69,18 @@ theorem IsMixedPointOver.mono {p : ℕ} {M F : MvPowerSeries (Fin 3) k} {M' F' :
 
 /-- A comparison in the exceptional chart transfers to the next equation
 whenever the coordinate there realizes the minimum over translations. -/
-theorem successor_beta_of_chart_comparison (p : ℕ) [Fact p.Prime] [CharP k' p]
+theorem successor_of_chart_comparison (p : ℕ) [Fact p.Prime] [CharP k' p]
     (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (q : ℕ)
-    (step : IsMixedPointSuccessor p M F M' F' q) (D d e : ℝ)
-    (comparison : PointChartBetaComparison p M F D d e)
+    (step : IsMixedPointSuccessor p M F M' F' q) (D d e e' : ℝ) (rel : ℕ → ℝ → ℝ → Prop)
+    (comparison : PointChartComparedTo p M F D d e e' rel)
     (minimal : ∀ t, polyhedron p M' F' ⊆ polyhedron p M' (translate p M' F' t))
-    (next : ∀ x ∈ polyhedron p M' F', D+(D+d+e-1)+e ≤ x 0+x 1+x 2) :
+    (next : ∀ x ∈ polyhedron p M' F', D+(D+d+e-1)+e' ≤ x 0+x 1+x 2) :
     let Q := projectedRegion (polyhedron p M F) D d e
-    let Q' := projectedRegion (polyhedron p M' F') D (D+d+e-1) e
+    let Q' := projectedRegion (polyhedron p M' F') D (D+d+e-1) e'
     let B := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' Q)
     let β := sInf (faceOrdinates Q (sInf (Prod.fst '' Q)))
     let β' := sInf (faceOrdinates Q' (sInf (Prod.fst '' Q')))
-    IsLeast (Prod.fst '' Q') (B-1) ∧ β' ≤ β ∧ (1<q → 0 ≤ β → 1<p*e+β → β'<β) := by
+    IsLeast (Prod.fst '' Q') (B-1) ∧ rel q β β' := by
   intro Q Q' B β β'
   obtain ⟨g,h,P,irr,lin,con,rfl,c,t,mapped,shift⟩ := step
   let I := Ideal.span {P}
@@ -117,14 +117,27 @@ theorem successor_beta_of_chart_comparison (p : ℕ) [Fact p.Prime] [CharP k' p]
   have geq : g₀=g := mul_left_cancel₀ (pow_ne_zero _ xn) (lin₀.symm.trans lin)
   have heq : h₀=h := mul_left_cancel₀ (pow_ne_zero _ xn) (con₀.symm.trans con)
   subst g₀; subst h₀
-  let region := projectedRegion (K (eqv t)) D (D+d+e-1) e
+  let region := projectedRegion (K (eqv t)) D (D+d+e-1) e'
   have reg : region=Q' := by dsimp only [region,Q']; rw [actual]
-  have low : BddBelow (faceOrdinates region (B-1)) := reg ▸ section_bddBelow_of_total D (D+d+e-1) e (B-1) next
+  have low : BddBelow (faceOrdinates region (B-1)) := reg ▸ section_bddBelow_of_total D (D+d+e-1) e' (B-1) next
   have result := all P irr (eqv t) smaller low
-  change IsLeast (Prod.fst '' region) (B-1) ∧
-    sInf (faceOrdinates region (sInf (Prod.fst '' region))) ≤ β ∧
-    (1<P.natDegree → 0 ≤ β → 1<p*e+β → sInf (faceOrdinates region (sInf (Prod.fst '' region)))<β) at result
+  change IsLeast (Prod.fst '' region) (B-1) ∧ rel P.natDegree β (sInf (faceOrdinates region (sInf (Prod.fst '' region)))) at result
   rwa [reg] at result
+
+/-- The actual successor in a fixed projection satisfies the same comparison. -/
+theorem successor_beta_of_chart_comparison (p : ℕ) [Fact p.Prime] [CharP k' p]
+    (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (q : ℕ)
+    (step : IsMixedPointSuccessor p M F M' F' q) (D d e : ℝ)
+    (comparison : PointChartBetaComparison p M F D d e)
+    (minimal : ∀ t, polyhedron p M' F' ⊆ polyhedron p M' (translate p M' F' t))
+    (next : ∀ x ∈ polyhedron p M' F', D+(D+d+e-1)+e ≤ x 0+x 1+x 2) :
+    let Q := projectedRegion (polyhedron p M F) D d e
+    let Q' := projectedRegion (polyhedron p M' F') D (D+d+e-1) e
+    let B := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' Q)
+    let β := sInf (faceOrdinates Q (sInf (Prod.fst '' Q)))
+    let β' := sInf (faceOrdinates Q' (sInf (Prod.fst '' Q')))
+    IsLeast (Prod.fst '' Q') (B-1) ∧ β' ≤ β ∧ (1<q → 0 ≤ β → 1<p*e+β → β'<β) :=
+  successor_of_chart_comparison p M F M' F' q step D d e e _ comparison minimal next
 
 /-- Under the usual monomial preparation of the two equations the exact
 chart identities suffice to compare beta. Containment and supporting
