@@ -12,7 +12,7 @@ open MvPowerSeries PointTransform IsLocalRing
 universe u v
 variable {k : Type u} {σ : Type} [Field k] [Fintype σ] [DecidableEq σ]
 
-private theorem axis_term (H : MvPolynomial σ k) {m : ℕ} (hom : H.IsHomogeneous m) (j : σ)
+theorem homogeneous_axis_coeff_ne_zero (H : MvPolynomial σ k) {m : ℕ} (hom : H.IsHomogeneous m) (j : σ)
     (active : MvPolynomial.eval (Pi.single j 1) H ≠ 0) :
     MvPolynomial.coeff (Finsupp.single j m) H ≠ 0 := by
   classical
@@ -36,7 +36,7 @@ private theorem axis_term (H : MvPolynomial σ k) {m : ℕ} (hom : H.IsHomogeneo
   exact same ▸ MvPolynomial.mem_support_iff.mp hd
 
 omit [Fintype σ] in
-private theorem shear_eval_axis (H : MvPolynomial σ k) (j : σ) (a : σ → k) :
+theorem shear_eval_axis (H : MvPolynomial σ k) (j : σ) (a : σ → k) :
     MvPolynomial.eval (Pi.single j 1) (shearPoly j a H) = MvPolynomial.eval (direction j a) H := by
   have eq : (MvPolynomial.eval (Pi.single j 1)).comp (shearPoly j a).toRingHom =
       MvPolynomial.eval (direction j a) := by
@@ -122,7 +122,7 @@ theorem weighted_point_off_tangent {m q r : ℕ} (split : m=q*p+r) (pos : 0 < r)
   have bound : ((q*p : ℕ) : ℕ∞) ≤ h.order := by rw [ord]; exact_mod_cast (show q*p ≤ m by omega)
   obtain ⟨g,div⟩ := exists_point_transform j a h (q*p) bound
   have hom := homogeneous_shear j a _ (initialPolynomial_homogeneous h ord)
-  have nz := axis_term _ hom j ((shear_eval_axis _ j a).symm ▸ off)
+  have nz := homogeneous_axis_coeff_ne_zero _ hom j ((shear_eval_axis _ j a).symm ▸ off)
   have eq : subst (pointVariable j a) h = X j^(q*p)*(g+0^p) := by simpa [(Fact.out : p.Prime).ne_zero] using div
   have low := nondivisible_point_tangent_bound p split (Nat.not_dvd_of_pos_of_lt pos rem) j a h g 0 ord eq
     (Finsupp.single j m) (Finsupp.degree_single ..) nz
@@ -140,7 +140,7 @@ private theorem smooth_projective_term {m : ℕ} (j : σ) (a : σ → k) (h : Mv
   have active : MvPolynomial.eval (Pi.single j 1) (MvPolynomial.pderiv i G) ≠ 0 := by
     rw [show G = _ from rfl,transverse_derivative_shear H i j ij a,shear_eval_axis]
     exact smooth
-  have nz := axis_term _ hom.pderiv j active
+  have nz := homogeneous_axis_coeff_ne_zero _ hom.pderiv j active
   rw [MvPolynomial.coeff_pderiv] at nz
   exact left_ne_zero_of_mul nz
 
