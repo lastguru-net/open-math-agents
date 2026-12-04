@@ -36,16 +36,17 @@ variable [PerfectField k] (p : ℕ) [Fact p.Prime] [CharP k p]
 /-- Through the original point there is an algebraic plane curve with the
 equimultiple orders on the open set d ≠ 0. Membership is in the ordinary
 ideal powers of the polynomial ring before any localization. -/
-theorem persistent_borderline_algebraic_plane_curve (M F : Poly) (ord : (M:Series).order=(p-1:ℕ))
+theorem persistent_borderline_plane_curve_on_graph (M F : Poly) (ord : (M:Series).order=(p-1:ℕ))
     [IsDomain (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
     [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
     (a : ℕ → k) (m f : ℕ → Series) (hm : m 0=(M:Series)) (hf : f 0=(F:Series))
     (steps : ∀ i, IsRationalLineSuccessor p (a i) (m i) (f i) (m (i+1)) (f (i+1))) :
-    ∃ (P : Ideal Poly) (_ : P.IsPrime), P.height=2 ∧ MvPolynomial.X (0:Fin 3)∈P ∧
+    ∃ (P : Ideal Poly) (_ : P.IsPrime), P ≤ RingHom.ker ((branchGraphMap a).comp (algebraMap Poly Series)) ∧
+      P.height=2 ∧ MvPolynomial.X (0:Fin 3)∈P ∧
       P ≤ RingHom.ker MvPolynomial.constantCoeff ∧ ∃ d z : Poly, MvPolynomial.constantCoeff d≠0 ∧
         M∈P^(p-1) ∧ d^p*F-z^p+d^(p-1)*M*z∈P^p := by
   classical
-  obtain ⟨I,ip,xmem,wider,gen,lin,t,con⟩ := persistent_rational_formal_curve p a m f steps
+  obtain ⟨I,ip,graph,xmem,wider,gen,lin,t,con⟩ := persistent_rational_formal_curve_on_graph p a m f steps
   rw [hm] at lin con
   rw [hf] at con
   let j := algebraMap Poly Series
@@ -92,7 +93,19 @@ theorem persistent_borderline_algebraic_plane_curve (M F : Poly) (ord : (M:Serie
     obtain ⟨s,outside,multiple⟩ := localOrder
     exact cancel_plane_curve P upper xP r s g outside multiple
   obtain ⟨d,z,unit,along⟩ := polynomial_hasse_ordinate p M F ord
-  exact ⟨P,inferInstance,upper.antisymm lower,xP,origin,d,z,unit,ordinary _ _ lin,
+  exact ⟨P,inferInstance,(fun _ hx => graph hx),upper.antisymm lower,xP,origin,d,z,unit,ordinary _ _ lin,
     ordinary _ p ((along I lin).2.mp ⟨t,con⟩)⟩
+
+/-- Ordinary polynomial powers certify the orders along the algebraic plane center. -/
+theorem persistent_borderline_algebraic_plane_curve (M F : Poly) (ord : (M:Series).order=(p-1:ℕ))
+    [IsDomain (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:Series) (F:Series)))]
+    (a : ℕ → k) (m f : ℕ → Series) (hm : m 0=(M:Series)) (hf : f 0=(F:Series))
+    (steps : ∀ i, IsRationalLineSuccessor p (a i) (m i) (f i) (m (i+1)) (f (i+1))) :
+    ∃ (P : Ideal Poly) (_ : P.IsPrime), P.height=2 ∧ MvPolynomial.X (0:Fin 3)∈P ∧
+      P ≤ RingHom.ker MvPolynomial.constantCoeff ∧ ∃ d z : Poly, MvPolynomial.constantCoeff d≠0 ∧
+        M∈P^(p-1) ∧ d^p*F-z^p+d^(p-1)*M*z∈P^p := by
+  obtain ⟨P,pr,_,rest⟩ := persistent_borderline_plane_curve_on_graph p M F ord a m f hm hf steps
+  exact ⟨P,pr,rest⟩
 
 end Resolution.ArtinSchreier

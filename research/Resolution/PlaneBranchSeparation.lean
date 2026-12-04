@@ -64,7 +64,9 @@ def Step (u v : B × S) : Prop :=
   ∃ (a : k) (m : ℕ), 2 ≤ m ∧ u.2=PowerSeries.X*(v.2+PowerSeries.C a) ∧
     chart a u.1 = C (X:A)^m*v.1 ∧ ¬ C (X:A)∣v.1
 
-private theorem next (g : B) (b : S) (atOrigin : PowerSeries.constantCoeff b=0)
+/-- At a singular point the selected chart gives a strict transform with a
+strictly smaller transverse derivative order on the graph. -/
+theorem singular_successor (g : B) (b : S) (atOrigin : PowerSeries.constantCoeff b=0)
     (root : onGraph b g=0) (nz : onGraph b (derivative g)≠0) (singular : g∈(origin k)^2) :
     ∃ (h : B) (c : S), Step (g,b) (h,c) ∧ PowerSeries.constantCoeff c=0 ∧
       onGraph c h=0 ∧ onGraph c (derivative h)≠0 ∧
@@ -107,7 +109,7 @@ theorem finite_separation (g : B) (b : S) (atOrigin : PowerSeries.constantCoeff 
   induction n using Nat.strong_induction_on generalizing g b with
   | h n ih =>
     by_cases singular : g∈(origin k)^2
-    · obtain ⟨q,d,step,z,r,nz',lt⟩ := next g b atOrigin root nz singular
+    · obtain ⟨q,d,step,z,r,nz',lt⟩ := singular_successor g b atOrigin root nz singular
       obtain ⟨h,c,path,result⟩ := ih _ (lt.trans_eq eq) q d z r nz' rfl
       exact ⟨h,c,path.head step,result⟩
     · exact ⟨g,b,.refl,atOrigin,root,singular⟩

@@ -1,5 +1,5 @@
 import research.Resolution.GenericMixedCurveCenter
-import research.Resolution.RationalMixedCurveCenter
+import research.Resolution.RationalBranchGraph
 import research.Resolution.CoordinateCurvePrime
 
 /-! A persistent rational line sequence yields a formal plane branch
@@ -14,9 +14,9 @@ local notation "Poly" => MvPolynomial (Fin 3) k
 omit [PerfectField k] in
 /-- Undoing the formal parameter and ordinate changes gives a single
 prime in the original coordinates containing the fixed plane equation. -/
-theorem persistent_rational_formal_curve (a : ℕ → k) (m f : ℕ → Series)
+theorem persistent_rational_formal_curve_on_graph (a : ℕ → k) (m f : ℕ → Series)
     (steps : ∀ i, IsRationalLineSuccessor p (a i) (m i) (f i) (m (i+1)) (f (i+1))) :
-    ∃ (I : Ideal Series) (_ : I.IsPrime), X (0:Fin 3)∈I ∧ ¬ I ≤ Ideal.span {X 0} ∧ (∃ x y : Series, I=Ideal.span {x,y}) ∧
+    ∃ (I : Ideal Series) (_ : I.IsPrime), I ≤ RingHom.ker (branchGraphMap a) ∧ X (0:Fin 3)∈I ∧ ¬ I ≤ Ideal.span {X 0} ∧ (∃ x y : Series, I=Ideal.span {x,y}) ∧
       m 0∈I^(p-1) ∧ ∃ t : Series, f 0-t^p+m 0*t∈I^p := by
   let T := other (1:Fin 3)
   let e := branchEquiv T 1 (Finset.notMem_erase _ _) (tails (fun n => lineDirection (a n)) 0)
@@ -57,8 +57,17 @@ theorem persistent_rational_formal_curve (a : ℕ → k) (m f : ℕ → Series)
   let t := -(e.symm (b 0))
   have tp : t^p = -(e.symm (b 0))^p := by
     simpa only [zero_sub,zero_pow (Fact.out : p.Prime).ne_zero] using sub_pow_char (p := p) (0:Series) (e.symm (b 0))
-  refine ⟨I,ip,xmem,proper,⟨_,_,gen⟩,ml,t,?_⟩
+  refine ⟨I,ip,rectified_curve_vanishes a,xmem,proper,⟨_,_,gen⟩,ml,t,?_⟩
   rw [tp,sub_neg_eq_add]; simpa only [t,mul_neg,← sub_eq_add_neg] using fc
+
+omit [PerfectField k] in
+/-- In the original parameters the curve prime contains the fixed plane equation. -/
+theorem persistent_rational_formal_curve (a : ℕ → k) (m f : ℕ → Series)
+    (steps : ∀ i, IsRationalLineSuccessor p (a i) (m i) (f i) (m (i+1)) (f (i+1))) :
+    ∃ (I : Ideal Series) (_ : I.IsPrime), X (0:Fin 3)∈I ∧ ¬ I ≤ Ideal.span {X 0} ∧ (∃ x y : Series, I=Ideal.span {x,y}) ∧
+      m 0∈I^(p-1) ∧ ∃ t : Series, f 0-t^p+m 0*t∈I^p := by
+  obtain ⟨I,ip,_,rest⟩ := persistent_rational_formal_curve_on_graph p a m f steps
+  exact ⟨I,ip,rest⟩
 
 omit [PerfectField k] in
 /-- The order conditions in the original formal coordinates. -/
