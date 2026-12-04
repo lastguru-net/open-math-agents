@@ -10,6 +10,15 @@ variable {k k' : Type*} [Field k] [Field k']
 /-- The two rounding conventions for the projected ordinate. -/
 def pointChartGamma (e β : ℝ) : ℕ := if e=0 then max 1 ⌈β⌉₊ else 1+⌊β⌋₊
 
+/-- Strict decrease of the real ordinate compares the two integer rounding conventions. -/
+theorem signed_gamma_le_ordinary_of_lt {β β' : ℝ} (drop : β' < β) :
+    1+⌊β'⌋₊ ≤ max 1 ⌈β⌉₊ := by
+  by_cases pos' : 0 ≤ β'
+  · have bound : (⌊β'⌋₊:ℝ) < (⌈β⌉₊:ℝ) := (Nat.floor_le pos').trans_lt (drop.trans_le (Nat.le_ceil _))
+    have less : ⌊β'⌋₊ < ⌈β⌉₊ := by exact_mod_cast bound
+    omega
+  · rw [Nat.floor_of_nonpos (le_of_not_ge pos'),add_zero]; exact le_max_left _ _
+
 theorem ChartRowBound.ordinaryToSigned {p q : ℕ} (hp : 0<p) {β β' : ℝ}
     (h : ChartRowBound p 0 (1/(p:ℝ)) q β β') :
     β'<β ∧ 1+⌊β'⌋₊ ≤ max 1 ⌈β⌉₊ := by
@@ -19,12 +28,7 @@ theorem ChartRowBound.ordinaryToSigned {p q : ℕ} (hp : 0<p) {β β' : ℝ}
   simp only [mul_zero,zero_add] at weak
   rw [mul_one_div_cancel pp.ne'] at cap
   have drop : β' < β := cap.trans_lt ((div_lt_iff₀ pos).mpr (by rw [mul_comm]; linarith only [weak]))
-  refine ⟨drop,?_⟩
-  by_cases pos' : 0 ≤ β'
-  · have bound : (⌊β'⌋₊:ℝ) < (⌈β⌉₊:ℝ) := (Nat.floor_le pos').trans_lt (drop.trans_le (Nat.le_ceil _))
-    have less : ⌊β'⌋₊ < ⌈β⌉₊ := by exact_mod_cast bound
-    omega
-  · rw [Nat.floor_of_nonpos (le_of_not_ge pos'),add_zero]; exact le_max_left _ _
+  exact ⟨drop,signed_gamma_le_ordinary_of_lt drop⟩
 
 /-- Integrality of the numerator and denominator prevents the rounded
 invariant from increasing when the height returns to zero. At an integral

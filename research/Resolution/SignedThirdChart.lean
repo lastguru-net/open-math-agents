@@ -10,9 +10,9 @@ variable {k : Type*} [Field k]
 /-- At the minimum projected sum a coefficient can be chosen with old
 ordinate at least -1. The integrality test on minimal linear exponents
 includes a pure equation and a unit times a (p-1)st monomial power. -/
-theorem signed_sum_coefficient (p : ℕ) (hp : 1 < p) (M F : MvPowerSeries (Fin 3) k) (D d : ℝ)
+theorem signed_sum_coefficient_of_front (p : ℕ) (hp : 1 < p) (M F : MvPowerSeries (Fin 3) k) (D d : ℝ)
     (integral : ∃ N : ℕ, (p:ℝ)*D=N)
-    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → p-1 ∣ a 0)
+    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → exponentPoint (p-1) a 0<D → p-1 ∣ a 0)
     (total : ∀ x ∈ polyhedron p M F, D+d+1/p ≤ x 0+x 1+x 2)
     (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
     let P := projectedRegion (polyhedron p M F) D d (1/p)
@@ -43,7 +43,7 @@ theorem signed_sum_coefficient (p : ℕ) (hp : 1 < p) (M F : MvPowerSeries (Fin 
       have ly := support.1.2 y ym
       change B*D+(d+1/p) ≤ B*y 0+y 1+1*y 2 at ly
       have same : x 0=y 0 := le_antisymm (le_of_mul_le_mul_left (show B*x 0 ≤ B*y 0 by linarith only [eq,ly,low 1,low 2]) pos) (low 0)
-      obtain ⟨j,div⟩ := linear b minimal
+      obtain ⟨j,div⟩ := linear b minimal ((low 0).trans_lt small)
       have val : y 0=j := by change (b 0:ℝ)/(p-1:ℕ)=j; rw [div,Nat.cast_mul,mul_div_cancel_left₀ _ pq.ne']
       refine ⟨⟨p*j,by rw [same,val,Nat.cast_mul]⟩,?_⟩
       rw [eqx]; exact div_nonneg (Nat.cast_nonneg _) pq.le
@@ -61,6 +61,31 @@ theorem signed_sum_coefficient (p : ℕ) (hp : 1 < p) (M F : MvPowerSeries (Fin 
   rw [eval,eval] at min
   exact min.trans (add_le_add h₁ h₂)
 
+theorem signed_sum_coefficient (p : ℕ) (hp : 1 < p) (M F : MvPowerSeries (Fin 3) k) (D d : ℝ)
+    (integral : ∃ N : ℕ, (p:ℝ)*D=N)
+    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → p-1 ∣ a 0)
+    (total : ∀ x ∈ polyhedron p M F, D+d+1/p ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
+    let P := projectedRegion (polyhedron p M F) D d (1/p)
+    ∃ x ∈ polyhedron p M F, x 0 < D ∧
+      ((∃ a, coeff a M ≠ 0 ∧ x=exponentPoint (p-1) a) ∨ (∃ a, coeff a F ≠ 0 ∧ x=exponentPoint p a)) ∧
+      1/p ≤ D-x 0 ∧ 0 ≤ x 2 ∧
+      let v := ((x 1-d)/(D-x 0),(x 2-1/p)/(D-x 0))
+      v ∈ P ∧ (∀ u ∈ P, v.1+v.2 ≤ u.1+u.2) ∧ -1 ≤ v.2 :=
+  signed_sum_coefficient_of_front p hp M F D d integral (fun a h _ => linear a h) total slice
+
+/-- The projected supporting coefficient yields a polygon point. -/
+theorem signed_sum_witness_of_front (p : ℕ) (hp : 1 < p) (M F : MvPowerSeries (Fin 3) k) (D d : ℝ)
+    (integral : ∃ N : ℕ, (p:ℝ)*D=N)
+    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → exponentPoint (p-1) a 0<D → p-1 ∣ a 0)
+    (total : ∀ x ∈ polyhedron p M F, D+d+1/p ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
+    let P := projectedRegion (polyhedron p M F) D d (1/p)
+    ∃ v ∈ P, (∀ u ∈ P, v.1+v.2 ≤ u.1+u.2) ∧ -1 ≤ v.2 := by
+  intro P
+  obtain ⟨x,_,_,_,_,_,hit,min,ord⟩  := signed_sum_coefficient_of_front p hp M F D d integral linear total slice
+  exact ⟨_,hit,min,ord⟩
+
 /-- The projected supporting coefficient yields a polygon point. -/
 theorem signed_sum_witness (p : ℕ) (hp : 1 < p) (M F : MvPowerSeries (Fin 3) k) (D d : ℝ)
     (integral : ∃ N : ℕ, (p:ℝ)*D=N)
@@ -68,10 +93,8 @@ theorem signed_sum_witness (p : ℕ) (hp : 1 < p) (M F : MvPowerSeries (Fin 3) k
     (total : ∀ x ∈ polyhedron p M F, D+d+1/p ≤ x 0+x 1+x 2)
     (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
     let P := projectedRegion (polyhedron p M F) D d (1/p)
-    ∃ v ∈ P, (∀ u ∈ P, v.1+v.2 ≤ u.1+u.2) ∧ -1 ≤ v.2 := by
-  intro P
-  obtain ⟨x,_,_,_,_,_,hit,min,ord⟩ := signed_sum_coefficient p hp M F D d integral linear total slice
-  exact ⟨_,hit,min,ord⟩
+    ∃ v ∈ P, (∀ u ∈ P, v.1+v.2 ≤ u.1+u.2) ∧ -1 ≤ v.2 :=
+  signed_sum_witness_of_front p hp M F D d integral (fun a h _ => linear a h) total slice
 
 private theorem signed_gamma_bound (C β W : ℝ) (nn : 0 ≤ W) (left : W ≤ C+1) (right : W ≤ β-C) :
     1+⌊W⌋₊ ≤ 1+⌊β⌋₊ ∧
@@ -94,10 +117,10 @@ private theorem signed_gamma_bound (C β W : ℝ) (nn : 0 ≤ W) (left : W ≤ C
 /-- For the signed projection the third-chart gamma falls strictly when
 the old gamma exceeds two. Equality at gamma two and beta one forces
 signed C=0 and transformed width one, as in Lemma 6.15(2). -/
-theorem signed_two_boundary_third_chart (p : ℕ) (hp : 1 < p) (M F M' F' : MvPowerSeries (Fin 3) k) (D d : ℝ)
+theorem signed_two_boundary_third_chart_of_front (p : ℕ) (hp : 1 < p) (M F M' F' : MvPowerSeries (Fin 3) k) (D d : ℝ)
     (lin : subst (chartVariable {0,1} 2) M=X 2^(p-1)*M') (con : subst (chartVariable {0,1} 2) F=X 2^p*F')
     (integral : ∃ N : ℕ, (p:ℝ)*D=N)
-    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → p-1 ∣ a 0)
+    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → exponentPoint (p-1) a 0<D → p-1 ∣ a 0)
     (bounds : ∀ x ∈ polyhedron p M F, d ≤ x 1 ∧ D+d+1/p ≤ x 0+x 1+x 2)
     (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
     let P := projectedRegion (polyhedron p M F) D d (1/p)
@@ -112,7 +135,7 @@ theorem signed_two_boundary_third_chart (p : ℕ) (hp : 1 < p) (M F M' F' : MvPo
   intro P Q A C β
   have axis (x) (hx : x ∈ polyhedron p M F) := (bounds x hx).1
   have total (x) (hx : x ∈ polyhedron p M F) := (bounds x hx).2
-  obtain ⟨v,hv,min,ord⟩ := signed_sum_witness p hp M F D d integral linear total slice
+  obtain ⟨v,hv,min,ord⟩ := signed_sum_witness_of_front p hp M F D d integral linear total slice
   have action := projected_region_point_transform p hp M F M' F' D d (1/p) lin con axis total
   have sect := first_ordinate_section_nonempty p M F D d (1/p) axis slice
   have low (u : ℝ × ℝ) (hu : u ∈ P) : 0 ≤ u.1 := by
@@ -125,6 +148,26 @@ theorem signed_two_boundary_third_chart (p : ℕ) (hp : 1 < p) (M F M' F' : MvPo
   have left : projectedWidth Q ≤ C+1 := (cap.trans (min_le_left _ _)).trans (by linarith only [ord])
   have right : projectedWidth Q ≤ β-C := cap.trans (min_le_right _ _)
   exact ⟨a,result,vert,nn,le_min left right,signed_gamma_bound C β _ nn left right⟩
+
+/-- For the signed projection the third-chart gamma falls strictly when
+the old gamma exceeds two. Equality at gamma two and beta one forces
+signed C=0 and transformed width one, as in Lemma 6.15(2). -/
+theorem signed_two_boundary_third_chart (p : ℕ) (hp : 1 < p) (M F M' F' : MvPowerSeries (Fin 3) k) (D d : ℝ)
+    (lin : subst (chartVariable {0,1} 2) M=X 2^(p-1)*M') (con : subst (chartVariable {0,1} 2) F=X 2^p*F')
+    (integral : ∃ N : ℕ, (p:ℝ)*D=N)
+    (linear : ∀ a, Minimal (fun u => coeff u M ≠ 0) a → p-1 ∣ a 0)
+    (bounds : ∀ x ∈ polyhedron p M F, d ≤ x 1 ∧ D+d+1/p ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
+    let P := projectedRegion (polyhedron p M F) D d (1/p)
+    let Q := projectedRegion (polyhedron p M' F') D d (D+d+1/p-1)
+    let A := sInf (Prod.fst '' P)
+    let C := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' P)-A
+    let β := sInf (faceOrdinates P A)
+    sInf (Prod.fst '' Q)=A ∧ sInf (Prod.snd '' Q)=A+C-1 ∧ sInf (faceOrdinates Q A)=A+β-1 ∧
+      0 ≤ projectedWidth Q ∧ projectedWidth Q ≤ min (C+1) (β-C) ∧ 1+⌊projectedWidth Q⌋₊ ≤ 1+⌊β⌋₊ ∧
+      (2 ≤ 1+⌊β⌋₊ → 1+⌊β⌋₊ ≤ 1+⌊projectedWidth Q⌋₊ → 1+⌊β⌋₊=2 ∧ 1 ≤ β ∧ β < 2 ∧ 1 ≤ β-C ∧
+        (β=1 → C=0 ∧ projectedWidth Q=1)) :=
+  signed_two_boundary_third_chart_of_front p hp M F M' F' D d lin con integral (fun a h _ => linear a h) bounds slice
 
 /-- In the signed equality case with beta one, an actual coefficient
 attaining the minimum must have third exponent zero and lie precisely a

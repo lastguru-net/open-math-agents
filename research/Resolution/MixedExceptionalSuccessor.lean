@@ -67,22 +67,29 @@ theorem IsMixedPointOver.mono {p : ℕ} {M F : MvPowerSeries (Fin 3) k} {M' F' :
   obtain ⟨g,f,P,irr,lin,con,point,rest⟩ := h
   exact ⟨g,f,P,irr,lin,con,imp P point,rest⟩
 
-/-- A comparison in the exceptional chart transfers to the next equation
-whenever the coordinate there realizes the minimum over translations. -/
-theorem successor_of_chart_comparison (p : ℕ) [Fact p.Prime] [CharP k' p]
-    (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (q : ℕ)
-    (step : IsMixedPointSuccessor p M F M' F' q) (D d e e' : ℝ) (rel : ℕ → ℝ → ℝ → Prop)
-    (comparison : PointChartComparedTo p M F D d e e' rel)
-    (minimal : ∀ t, polyhedron p M' F' ⊆ polyhedron p M' (translate p M' F' t))
-    (next : ∀ x ∈ polyhedron p M' F', D+(D+d+e-1)+e' ≤ x 0+x 1+x 2) :
-    let Q := projectedRegion (polyhedron p M F) D d e
-    let Q' := projectedRegion (polyhedron p M' F') D (D+d+e-1) e'
-    let B := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' Q)
-    let β := sInf (faceOrdinates Q (sInf (Prod.fst '' Q)))
-    let β' := sInf (faceOrdinates Q' (sInf (Prod.fst '' Q')))
-    IsLeast (Prod.fst '' Q') (B-1) ∧ rel q β β' := by
-  intro Q Q' B β β'
-  obtain ⟨g,h,P,irr,lin,con,rfl,c,t,mapped,shift⟩ := step
+/-- The actual prepared successor realizes a translated chart polyhedron contained
+in the untranslated one, at the same closed point and for the prescribed divided coefficients. -/
+theorem IsMixedPointOver.realizes_coefficients {p : ℕ} [Fact p.Prime] [CharP k' p]
+    {M F : MvPowerSeries (Fin 3) k} {M' F' : MvPowerSeries (Fin 3) k'} {point : Polynomial k → Prop}
+    (step : IsMixedPointOver p M F M' F' point) (g₀ h₀ : MvPowerSeries (Fin 2) (Polynomial k))
+    (lin₀ : subst exceptionalVariables M=X 1^(p-1)*g₀) (con₀ : subst exceptionalVariables F=X 1^p*h₀)
+    (minimal : ∀ t, polyhedron p M' F' ⊆ polyhedron p M' (translate p M' F' t)) :
+    ∃ (P : Polynomial k) (irr : Irreducible P), point P ∧
+      let I := Ideal.span {P}
+      letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+      let R := Localization.AtPrime I
+      let S := AdicCompletion (maximalIdeal R) R
+      let φ := fun f : MvPowerSeries (Fin 2) (Polynomial k) => map (algebraMap R S) (map (algebraMap (Polynomial k) R) f)
+      let K := fun z : MvPowerSeries (Fin 2) S => localEquationPolyhedron p (φ g₀) (φ h₀-z^p+φ g₀*z)
+      ∃ z, K z ⊆ K 0 ∧ K z=polyhedron p M' F' := by
+  obtain ⟨g,h,P,irr,lin,con,atPoint,c,t,mapped,shift⟩ := step
+  have xn : (X (1:Fin 2) : MvPowerSeries (Fin 2) (Polynomial k)) ≠ 0 := by
+    intro zero
+    have bad := congrArg (coeff (Finsupp.single (1:Fin 2) 1)) zero
+    simp [coeff_X] at bad
+  have geq : g₀=g := mul_left_cancel₀ (pow_ne_zero _ xn) (lin₀.symm.trans lin)
+  have heq : h₀=h := mul_left_cancel₀ (pow_ne_zero _ xn) (con₀.symm.trans con)
+  subst g₀; subst h₀
   let I := Ideal.span {P}
   let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
   let R := Localization.AtPrime I
@@ -109,20 +116,28 @@ theorem successor_of_chart_comparison (p : ℕ) [Fact p.Prime] [CharP k' p]
     rw [trans]
     have zero : translate p M' f 0=f := by simp [translate,zero_pow (Fact.out : p.Prime).ne_zero]
     rwa [zero] at incl
-  obtain ⟨g₀,h₀,lin₀,con₀,all⟩ := comparison
-  have xn : (X (1:Fin 2) : MvPowerSeries (Fin 2) (Polynomial k)) ≠ 0 := by
-    intro zero
-    have bad := congrArg (coeff (Finsupp.single (1:Fin 2) 1)) zero
-    simp [coeff_X] at bad
-  have geq : g₀=g := mul_left_cancel₀ (pow_ne_zero _ xn) (lin₀.symm.trans lin)
-  have heq : h₀=h := mul_left_cancel₀ (pow_ne_zero _ xn) (con₀.symm.trans con)
-  subst g₀; subst h₀
-  let region := projectedRegion (K (eqv t)) D (D+d+e-1) e'
-  have reg : region=Q' := by dsimp only [region,Q']; rw [actual]
-  have low : BddBelow (faceOrdinates region (B-1)) := reg ▸ section_bddBelow_of_total D (D+d+e-1) e' (B-1) next
-  have result := all P irr (eqv t) smaller low
-  change IsLeast (Prod.fst '' region) (B-1) ∧ rel P.natDegree β (sInf (faceOrdinates region (sInf (Prod.fst '' region)))) at result
-  rwa [reg] at result
+  exact ⟨P,irr,atPoint,eqv t,smaller,actual⟩
+
+/-- A comparison in the exceptional chart transfers to the next equation
+whenever the coordinate there realizes the minimum over translations. -/
+theorem successor_of_chart_comparison (p : ℕ) [Fact p.Prime] [CharP k' p]
+    (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (q : ℕ)
+    (step : IsMixedPointSuccessor p M F M' F' q) (D d e e' : ℝ) (rel : ℕ → ℝ → ℝ → Prop)
+    (comparison : PointChartComparedTo p M F D d e e' rel)
+    (minimal : ∀ t, polyhedron p M' F' ⊆ polyhedron p M' (translate p M' F' t))
+    (next : ∀ x ∈ polyhedron p M' F', D+(D+d+e-1)+e' ≤ x 0+x 1+x 2) :
+    let Q := projectedRegion (polyhedron p M F) D d e
+    let Q' := projectedRegion (polyhedron p M' F') D (D+d+e-1) e'
+    let B := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' Q)
+    let β := sInf (faceOrdinates Q (sInf (Prod.fst '' Q)))
+    let β' := sInf (faceOrdinates Q' (sInf (Prod.fst '' Q')))
+    IsLeast (Prod.fst '' Q') (B-1) ∧ rel q β β' := by
+  intro Q Q' B β β'
+  obtain ⟨g,h,lin,con,all⟩ := comparison
+  obtain ⟨P,irr,rfl,z,smaller,actual⟩ := step.realizes_coefficients g h lin con minimal
+  have low : BddBelow (faceOrdinates Q' (B-1)) := section_bddBelow_of_total D (D+d+e-1) e' (B-1) next
+  have result := all P irr z smaller (by simpa only [actual] using low)
+  simpa only [actual] using result
 
 /-- The actual successor in a fixed projection satisfies the same comparison. -/
 theorem successor_beta_of_chart_comparison (p : ℕ) [Fact p.Prime] [CharP k' p]
