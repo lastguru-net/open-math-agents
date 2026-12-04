@@ -57,6 +57,25 @@ theorem mixed_origin_curve_order (p : ℕ) [Fact p.Prime] [CharP k p] (M F t : �
     ring
   exact ⟨b,fun i => ⟨⟨_,tail i⟩,mh i,(mem _ _).mp (repeated_chart_center_with_errors T 1 out p H E high (fun n => (cv _).symm.trans (law n)) i)⟩⟩
 
+/-- The parameter transverse to the selected rational line is fixed
+by the simultaneous straightening of the point sequence. -/
+theorem rational_line_fixes_zero (a : ℕ → k) (n : ℕ) :
+    let T := other (1:Fin 3)
+    let e := branchEquiv T 1 (Finset.notMem_erase _ _) (tails (fun r => lineDirection (a r)) n)
+    e (X 0)=X 0 := by
+  let T := other (1:Fin 3)
+  let u := tails (fun r => lineDirection (a r)) n
+  let e := branchEquiv T 1 (Finset.notMem_erase _ _) u
+  have zero : u 0=0 := by
+    apply PowerSeries.ext
+    intro n
+    simp [u,tails,directionTail,lineDirection]
+  have fixed : e (X 0)=X 0 := by
+    rw [branchEquiv_apply,subst_X (branch_hasSubst _ _ _),branchVariable,if_pos (by decide),zero]
+    have hv : HasSubst (fun _ : Unit => X (R := k) (1:Fin 3)) := hasSubst_of_constantCoeff_zero (by simp)
+    rw [axisSeries,← substAlgHom_apply (R := k) hv,map_zero,mul_zero,add_zero]
+  exact fixed
+
 /-- Over a fixed residue field, every infinite rational line sequence
 admits a rectification of the base and a translated cover coordinate
 for which the formal curve has the required two coefficient orders. -/

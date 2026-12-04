@@ -91,14 +91,7 @@ theorem rational_mixed_algebraic_curve (M F : Poly) (ord : (prepared p (F : Seri
   obtain ⟨b,curves⟩ := rational_mixed_curve_center p a m f steps
   have center : HasCurveCenterOrder p 2 (e (m 0)) (e (f 0)+(b 0)^p-e (m 0)*b 0) := (curves 0).2
   rw [initialM,initialF] at center
-  have zero : u 0=0 := by
-    apply PowerSeries.ext
-    intro n
-    simp [u,tails,directionTail,lineDirection]
-  have fixed : e (X 0)=X 0 := by
-    rw [branchEquiv_apply,subst_X (branch_hasSubst _ _ _),branchVariable,if_pos (by decide),zero]
-    have hv : HasSubst (fun _ : Unit => X (R := k) (1:Fin 3)) := hasSubst_of_constantCoeff_zero (by simp)
-    rw [axisSeries,← substAlgHom_apply (R := k) hv,map_zero,mul_zero,add_zero]
+  have fixed : e (X 0)=X 0 := rational_line_fixes_zero a 0
   obtain ⟨P,Q,d,z,ind,gen,unit,lin,con⟩ := algebraize_mixed_curve_center p M F ord divides e fixed (b 0) center
   have inside : (Ideal.span {X (0:Fin 3),X 2} : Ideal Series) ≤ RingHom.ker (constantCoeff : Series →+* k) := by
     apply Ideal.span_le.mpr
