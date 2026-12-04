@@ -11,7 +11,7 @@ noncomputable section
 namespace Resolution.ArtinSchreier
 open MvPowerSeries Resolution.Inseparable
 
-private theorem variable_span_prime {σ k : Type*} [Field k] (j : σ) :
+theorem formal_variable_span_isPrime {σ k : Type*} [Field k] (j : σ) :
     (Ideal.span {X j} : Ideal (MvPowerSeries σ k)).IsPrime := by
   classical
   let e := Function.Embedding.subtype (fun i : σ => i≠j)
@@ -93,7 +93,7 @@ theorem finite_borderline_curve_centers (M F : Poly) (ord : (M:Series).order=(p-
   obtain ⟨e,_,h,_⟩ := replace_parameter i (H:Series) c0 c1
   have ideal : (Ideal.span {(X i:Series)}).map e.toRingHom=Ideal.span {(H:Series)} := by
     rw [Ideal.map_span,Set.image_singleton]; exact congrArg (fun y : Series => Ideal.span {y}) h
-  let : (Ideal.span {(X i:Series)}).IsPrime := variable_span_prime i
+  let : (Ideal.span {(X i:Series)}).IsPrime := formal_variable_span_isPrime i
   have prime : (Ideal.span {(H:Series)}).IsPrime := ideal ▸ Ideal.map_isPrime_of_equiv e
   have hn : (H:Series)≠0 := by intro z; exact c1 (by rw [z,map_zero])
   let J := Ideal.span {H,Q}

@@ -14,9 +14,9 @@ local notation "Poly" => MvPolynomial (Fin 3) k
 omit [PerfectField k] in
 /-- Undoing the formal parameter and ordinate changes gives a single
 prime in the original coordinates containing the fixed plane equation. -/
-theorem persistent_rational_formal_prime (a : ℕ → k) (m f : ℕ → Series)
+theorem persistent_rational_formal_curve (a : ℕ → k) (m f : ℕ → Series)
     (steps : ∀ i, IsRationalLineSuccessor p (a i) (m i) (f i) (m (i+1)) (f (i+1))) :
-    ∃ (I : Ideal Series) (_ : I.IsPrime), X (0:Fin 3)∈I ∧ (∃ x y : Series, I=Ideal.span {x,y}) ∧
+    ∃ (I : Ideal Series) (_ : I.IsPrime), X (0:Fin 3)∈I ∧ ¬ I ≤ Ideal.span {X 0} ∧ (∃ x y : Series, I=Ideal.span {x,y}) ∧
       m 0∈I^(p-1) ∧ ∃ t : Series, f 0-t^p+m 0*t∈I^p := by
   let T := other (1:Fin 3)
   let e := branchEquiv T 1 (Finset.notMem_erase _ _) (tails (fun n => lineDirection (a n)) 0)
@@ -32,6 +32,14 @@ theorem persistent_rational_formal_prime (a : ℕ → k) (m f : ℕ → Series)
   have fixed : e.symm (X 0)=X 0 := e.symm_apply_eq.mpr (rational_line_fixes_zero a 0).symm
   have xmem : X (0:Fin 3)∈I := fixed ▸ Ideal.mem_map_of_mem e.symm.toRingHom
     (Ideal.subset_span (by simp) : X (0:Fin 3)∈J)
+  have proper : ¬ I ≤ Ideal.span {X 0} := by
+    intro le
+    have mem := le (Ideal.mem_map_of_mem e.symm.toRingHom (Ideal.subset_span (by simp) : X (2:Fin 3)∈J))
+    have div := map_dvd e (Ideal.mem_span_singleton.mp mem)
+    change e (X 0) ∣ e (e.symm (X 2)) at div
+    rw [e.apply_symm_apply,rational_line_fixes_zero a 0] at div
+    have z := X_dvd_iff.mp div (Finsupp.single (2:Fin 3) 1) (by simp)
+    simp at z
   have gen : I=Ideal.span {e.symm (X 0),e.symm (X 2)} := by
     dsimp only [I,J]; rw [Ideal.map_span,Set.image_insert_eq,Set.image_singleton]; rfl
   obtain ⟨b,curves⟩ := rational_mixed_curve_center p a m f steps
@@ -49,8 +57,17 @@ theorem persistent_rational_formal_prime (a : ℕ → k) (m f : ℕ → Series)
   let t := -(e.symm (b 0))
   have tp : t^p = -(e.symm (b 0))^p := by
     simpa only [zero_sub,zero_pow (Fact.out : p.Prime).ne_zero] using sub_pow_char (p := p) (0:Series) (e.symm (b 0))
-  refine ⟨I,ip,xmem,⟨_,_,gen⟩,ml,t,?_⟩
+  refine ⟨I,ip,xmem,proper,⟨_,_,gen⟩,ml,t,?_⟩
   rw [tp,sub_neg_eq_add]; simpa only [t,mul_neg,← sub_eq_add_neg] using fc
+
+omit [PerfectField k] in
+/-- The order conditions in the original formal coordinates. -/
+theorem persistent_rational_formal_prime (a : ℕ → k) (m f : ℕ → Series)
+    (steps : ∀ i, IsRationalLineSuccessor p (a i) (m i) (f i) (m (i+1)) (f (i+1))) :
+    ∃ (I : Ideal Series) (_ : I.IsPrime), X (0:Fin 3)∈I ∧ (∃ x y : Series, I=Ideal.span {x,y}) ∧
+      m 0∈I^(p-1) ∧ ∃ t : Series, f 0-t^p+m 0*t∈I^p := by
+  obtain ⟨I,ip,xmem,_,gen,along⟩ := persistent_rational_formal_curve p a m f steps
+  exact ⟨I,ip,xmem,gen,along⟩
 
 /-- An infinite rational line sequence for a normal polynomial borderline
 cover determines a plane prime of the polynomial base. At its generic
