@@ -30,8 +30,9 @@ theorem exists_rational_line_successor (p : ℕ) [Fact p.Prime] [CharP k p] [Per
 
 /-- The fixed-field specialization is the completed closed-point chart of
 residue degree one used in the ordinate descent. -/
-theorem rational_line_successor_is_mixed (p : ℕ) [PerfectField k] (a : k) (M F M' F' : MvPowerSeries (Fin 3) k)
-    (step : IsRationalLineSuccessor p a M F M' F') : IsMixedPointSuccessor p M F M' F' 1 := by
+theorem rational_line_successor_over (p : ℕ) [PerfectField k] (a : k) (M F M' F' : MvPowerSeries (Fin 3) k)
+    (step : IsRationalLineSuccessor p a M F M' F') :
+    IsMixedPointOver p M F M' F' (fun P => P=Polynomial.X-Polynomial.C a) := by
   obtain ⟨g,h,t,lin,con,first,second⟩ := step
   let P := Polynomial.X-Polynomial.C a
   let I := Ideal.span {P}
@@ -48,10 +49,14 @@ theorem rational_line_successor_is_mixed (p : ℕ) [PerfectField k] (a : k) (M F
     apply MvPowerSeries.ext
     intro v
     exact compat (coeff v f)
-  refine ⟨g,h,P,irr,lin,con,Polynomial.natDegree_X_sub_C _,c,t,first ▸ mapped g,?_⟩
+  refine ⟨g,h,P,irr,lin,con,rfl,c,t,first ▸ mapped g,?_⟩
   have lift := congrArg eqv.symm (mapped h)
   rw [eqv.symm_apply_apply] at lift
   exact second.trans (congrArg (fun z => translate p M' z t) lift)
+
+theorem rational_line_successor_is_mixed (p : ℕ) [PerfectField k] (a : k) (M F M' F' : MvPowerSeries (Fin 3) k)
+    (step : IsRationalLineSuccessor p a M F M' F') : IsMixedPointSuccessor p M F M' F' 1 :=
+  (rational_line_successor_over p a M F M' F' step).mono (fun _ eq => eq ▸ Polynomial.natDegree_X_sub_C a)
 
 /-- The specialized equations satisfy the strict-transform identities on
 the rational point chart with exactly the chosen cover translation. -/

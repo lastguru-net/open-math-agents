@@ -45,10 +45,10 @@ theorem pointSeries_equation_polyhedron {S : Type*} [CommRing S] [IsLocalRing S]
 /-- The exceptional chart divides the two coefficients by their respective
 powers of the exceptional variable. The second coefficient may then be
 translated in the new coordinates. -/
-def IsMixedPointSuccessor (p : ℕ) (M F : MvPowerSeries (Fin 3) k)
-    (M' F' : MvPowerSeries (Fin 3) k') (degree : ℕ) : Prop :=
+def IsMixedPointOver (p : ℕ) (M F : MvPowerSeries (Fin 3) k)
+    (M' F' : MvPowerSeries (Fin 3) k') (point : Polynomial k → Prop) : Prop :=
   ∃ (g h : MvPowerSeries (Fin 2) (Polynomial k)) (P : Polynomial k) (irr : Irreducible P),
-    subst exceptionalVariables M=X 1^(p-1)*g ∧ subst exceptionalVariables F=X 1^p*h ∧ P.natDegree=degree ∧
+    subst exceptionalVariables M=X 1^(p-1)*g ∧ subst exceptionalVariables F=X 1^p*h ∧ point P ∧
     let I := Ideal.span {P}
     letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
     let R := Localization.AtPrime I
@@ -57,19 +57,23 @@ def IsMixedPointSuccessor (p : ℕ) (M F : MvPowerSeries (Fin 3) k)
     ∃ (c : PowerSeries k' ≃+* S) (t : MvPowerSeries (Fin 3) k'),
       pointSeriesEquiv c M'=φ g ∧ F'=translate p M' ((pointSeriesEquiv c).symm (φ h)) t
 
-/-- Under the usual monomial preparation of the two equations the exact
-chart identities suffice to compare beta. Containment and supporting
-faces are consequences of preparation and the projection bounds. -/
-theorem mixed_successor_beta (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k] [CharP k' p]
+/-- The residue degree of the closed point driving the mixed transform. -/
+def IsMixedPointSuccessor (p : ℕ) (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (degree : ℕ) : Prop :=
+  IsMixedPointOver p M F M' F' (fun P => P.natDegree=degree)
+
+theorem IsMixedPointOver.mono {p : ℕ} {M F : MvPowerSeries (Fin 3) k} {M' F' : MvPowerSeries (Fin 3) k'}
+    {A B : Polynomial k → Prop} (h : IsMixedPointOver p M F M' F' A) (imp : ∀ P, A P → B P) :
+    IsMixedPointOver p M F M' F' B := by
+  obtain ⟨g,f,P,irr,lin,con,point,rest⟩ := h
+  exact ⟨g,f,P,irr,lin,con,imp P point,rest⟩
+
+/-- A comparison in the exceptional chart transfers to the next equation
+whenever the coordinate there realizes the minimum over translations. -/
+theorem successor_beta_of_chart_comparison (p : ℕ) [Fact p.Prime] [CharP k' p]
     (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (q : ℕ)
-    (step : IsMixedPointSuccessor p M F M' F' q) (b b' : Fin 3 →₀ ℕ)
-    (bound : ∀ a, coeff a M ≠ 0 → (p-1) • b ≤ a) (prep : IsPrepared p b F)
-    (bound' : ∀ a, coeff a M' ≠ 0 → (p-1) • b' ≤ a) (vertex' : coeff ((p-1) • b') M' ≠ 0)
-    (prep' : IsPrepared p b' F') (om : ((p-1:ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
-    (D d e : ℝ) (rear : D ≤ b 0) (integral : ∃ N : ℕ, (p:ℝ)*D=N)
-    (offset : ∃ h : ℤ, (p:ℝ)*(d+e)=h) (axis : ∀ x ∈ polyhedron p M F, d ≤ x 1)
-    (total : ∀ x ∈ polyhedron p M F, D+d+e ≤ x 0+x 1+x 2)
-    (slice : ∃ x ∈ polyhedron p M F, x 0<D)
+    (step : IsMixedPointSuccessor p M F M' F' q) (D d e : ℝ)
+    (comparison : PointChartBetaComparison p M F D d e)
+    (minimal : ∀ t, polyhedron p M' F' ⊆ polyhedron p M' (translate p M' F' t))
     (next : ∀ x ∈ polyhedron p M' F', D+(D+d+e-1)+e ≤ x 0+x 1+x 2) :
     let Q := projectedRegion (polyhedron p M F) D d e
     let Q' := projectedRegion (polyhedron p M' F') D (D+d+e-1) e
@@ -100,12 +104,12 @@ theorem mixed_successor_beta (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField 
     exact pointSeries_equation_polyhedron c p M' f
   have smaller : K (eqv t) ⊆ K 0 := by
     rw [actual,original]
-    have incl := prepared_polyhedron_subset p M' F' (-t) b' bound' vertex' prep'
+    have incl := minimal (-t)
     rw [trans,← translate_add,add_neg_cancel] at incl
     rw [trans]
     have zero : translate p M' f 0=f := by simp [translate,zero_pow (Fact.out : p.Prime).ne_zero]
     rwa [zero] at incl
-  obtain ⟨g₀,h₀,lin₀,con₀,all⟩ := prepared_mixed_point_beta p M F b bound prep om of' D d e rear integral offset axis total slice
+  obtain ⟨g₀,h₀,lin₀,con₀,all⟩ := comparison
   have xn : (X (1:Fin 2) : MvPowerSeries (Fin 2) (Polynomial k)) ≠ 0 := by
     intro zero
     have bad := congrArg (coeff (Finsupp.single (1:Fin 2) 1)) zero
@@ -121,5 +125,29 @@ theorem mixed_successor_beta (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField 
     sInf (faceOrdinates region (sInf (Prod.fst '' region))) ≤ β ∧
     (1<P.natDegree → 0 ≤ β → 1<p*e+β → sInf (faceOrdinates region (sInf (Prod.fst '' region)))<β) at result
   rwa [reg] at result
+
+/-- Under the usual monomial preparation of the two equations the exact
+chart identities suffice to compare beta. Containment and supporting
+faces are consequences of preparation and the projection bounds. -/
+theorem mixed_successor_beta (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k] [CharP k' p]
+    (M F : MvPowerSeries (Fin 3) k) (M' F' : MvPowerSeries (Fin 3) k') (q : ℕ)
+    (step : IsMixedPointSuccessor p M F M' F' q) (b b' : Fin 3 →₀ ℕ)
+    (bound : ∀ a, coeff a M ≠ 0 → (p-1) • b ≤ a) (prep : IsPrepared p b F)
+    (bound' : ∀ a, coeff a M' ≠ 0 → (p-1) • b' ≤ a) (vertex' : coeff ((p-1) • b') M' ≠ 0)
+    (prep' : IsPrepared p b' F') (om : ((p-1:ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
+    (D d e : ℝ) (rear : D ≤ b 0) (integral : ∃ N : ℕ, (p:ℝ)*D=N)
+    (offset : ∃ h : ℤ, (p:ℝ)*(d+e)=h) (axis : ∀ x ∈ polyhedron p M F, d ≤ x 1)
+    (total : ∀ x ∈ polyhedron p M F, D+d+e ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p M F, x 0<D)
+    (next : ∀ x ∈ polyhedron p M' F', D+(D+d+e-1)+e ≤ x 0+x 1+x 2) :
+    let Q := projectedRegion (polyhedron p M F) D d e
+    let Q' := projectedRegion (polyhedron p M' F') D (D+d+e-1) e
+    let B := sInf ((fun u : ℝ × ℝ => u.1+u.2) '' Q)
+    let β := sInf (faceOrdinates Q (sInf (Prod.fst '' Q)))
+    let β' := sInf (faceOrdinates Q' (sInf (Prod.fst '' Q')))
+    IsLeast (Prod.fst '' Q') (B-1) ∧ β' ≤ β ∧ (1<q → 0 ≤ β → 1<p*e+β → β'<β) := by
+  exact successor_beta_of_chart_comparison p M F M' F' q step D d e
+    (prepared_mixed_point_beta p M F b bound prep om of' D d e rear integral offset axis total slice)
+    (fun t => prepared_polyhedron_subset p M' F' t b' bound' vertex' prep') next
 
 end Resolution.ArtinSchreier
