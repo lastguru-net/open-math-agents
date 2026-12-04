@@ -94,4 +94,39 @@ theorem successive_slice_top (p : ℕ) (F F₁ : MvPowerSeries (Fin 3) k)
   exact ⟨fun h => atTop (by rw [h,Polynomial.coeff_zero]),le_antisymm bound (Polynomial.le_natDegree_of_ne_zero atTop),
     by dsimp [t,m]; dsimp [t] at fit₁; omega,by dsimp [t]; omega,total⟩
 
+/-- A source coefficient of third exponent zero determines the trailing
+coefficient after two charts. Each possible old third exponent is 2s-m,
+where s is the polynomial exponent in the second chart. -/
+theorem successive_slice_bottom (p : ℕ) (F F₁ : MvPowerSeries (Fin 3) k)
+    (g : MvPowerSeries (Fin 2) (Polynomial k))
+    (first : subst (chartVariable {0,1} 2) F=X 2^p*F₁) (second : subst exceptionalVariables F₁=X 1^p*g)
+    (i j : ℕ) (active : coeff (spaceIndex i j 0) F ≠ 0)
+    (ord : (p:ℕ∞) ≤ F.order) (ord₁ : (p:ℕ∞) ≤ F₁.order) :
+    let t := i+j-p
+    let m := i+j+t-p
+    let H := coeff (planeIndex i m) g
+    H ≠ 0 ∧ H.natTrailingDegree=t ∧ m=2*t ∧ p+t=i+j ∧ p+m=i+j+t := by
+  intro t m H
+  have degree (b c s : ℕ) : (spaceIndex b c s).degree=b+c+s := by
+    rw [Finsupp.degree_eq_sum,Fin.sum_univ_three]; rfl
+  have fit₀ : p ≤ i+j+0 := Nat.cast_le.mp ((ord.trans (order_le active)).trans_eq (congrArg Nat.cast (degree _ _ _)))
+  have old : coeff (spaceIndex i j t) F₁ ≠ 0 := (third_chart_support_iff p F F₁ first _ _ _).mpr ⟨0,active,by dsimp [t]; omega⟩
+  have fit₁ : p ≤ i+j+t := Nat.cast_le.mp ((ord₁.trans (order_le old)).trans_eq (congrArg Nat.cast (degree _ _ _)))
+  have total : p+m=i+j+t := by dsimp [m]; omega
+  have val := (strict_exceptional_slice p F₁ g second i m).1
+  have hit : H.coeff t ≠ 0 := by
+    rw [show H.coeff t = _ from val t,if_pos (by omega),show p+m-i-t=j by omega]
+    exact old
+  have nz : H ≠ 0 := fun h => hit (by rw [h,Polynomial.coeff_zero])
+  have twice : m=2*t := by dsimp [m,t]; dsimp [t] at fit₁; omega
+  have bound : t ≤ H.natTrailingDegree := by
+    by_contra! small
+    have lead : H.coeff H.natTrailingDegree ≠ 0 := Polynomial.trailingCoeff_nonzero_iff_nonzero.mpr nz
+    rw [show H.coeff H.natTrailingDegree=_ from val _] at lead
+    split_ifs at lead with fits
+    · obtain ⟨u,_,sum⟩ := (third_chart_support_iff p F F₁ first _ _ _).mp lead
+      omega
+    · contradiction
+  exact ⟨nz,le_antisymm (Polynomial.natTrailingDegree_le_of_ne_zero hit) bound,twice,by dsimp [t]; omega,total⟩
+
 end Resolution.ArtinSchreier

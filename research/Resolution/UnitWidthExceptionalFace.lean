@@ -48,13 +48,12 @@ private theorem derivative_unit_on_linear_slice (p : ℕ) [CharP k p] (G P : Pol
   exact small.not_ge (Polynomial.natDegree_le_of_dvd (cop.dvd_of_dvd_mul_left divides) gn)
 
 /-- Suppose a prepared exceptional slice has residual degree at most one,
-and its highest power t satisfies 2t=m+2. The latter is the exponent rule
-for a term with third exponent two before the preceding third-chart blowup.
+and in degree one its trailing exponent a satisfies 2a=m.
 No closed point off T=0 permits order two, even over its complete local ring. -/
-theorem completed_unit_width_face (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+theorem completed_unit_linear_face (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
     (g : MvPowerSeries (Fin 2) (Polynomial k)) (i m a : ℕ) (G : Polynomial k)
     (fac : coeff (planeIndex i m) g=Polynomial.X^a*G) (nz : G ≠ 0)
-    (width : G.natDegree ≤ 1) (row : m+2=2*(a+G.natDegree))
+    (width : G.natDegree ≤ 1) (row : G.natDegree=1 → m=2*a)
     (clean : p ∣ i → p ∣ m → ¬ ∃ U : Polynomial k, U^p=coeff (planeIndex i m) g)
     (P : Polynomial k) (irr : Irreducible P) (deg : 0 < P.natDegree) (off : ¬ P ∣ Polynomial.X) :
     let I := Ideal.span {P}
@@ -71,11 +70,27 @@ theorem completed_unit_width_face (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectF
   have obstruction : ¬ (¬ p ∣ i ∨ ¬ p ∣ m ∨ p ∣ 2) := by intro test; have le := sharp test; omega
   have dm : p ∣ m := by by_contra bad; exact obstruction (Or.inr (Or.inl bad))
   have no : ¬ p ∣ 2 := fun hit => obstruction (Or.inr (Or.inr hit))
-  have even : m=2*a := by omega
+  have even := row linear
   rw [even] at dm
   have da := ((Fact.out : p.Prime).dvd_mul.mp dm).resolve_left no
   have der := completed_slice_derivative p g (planeIndex i m) P irr z high
   rw [fac] at der
   exact derivative_unit_on_linear_slice p G P a linear da irr deg off der
+
+/-- The top coefficient from the original third exponent two satisfies the
+linear-slice relation after the next blowup. -/
+theorem completed_unit_width_face (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (g : MvPowerSeries (Fin 2) (Polynomial k)) (i m a : ℕ) (G : Polynomial k)
+    (fac : coeff (planeIndex i m) g=Polynomial.X^a*G) (nz : G ≠ 0)
+    (width : G.natDegree ≤ 1) (row : m+2=2*(a+G.natDegree))
+    (clean : p ∣ i → p ∣ m → ¬ ∃ U : Polynomial k, U^p=coeff (planeIndex i m) g)
+    (P : Polynomial k) (irr : Irreducible P) (deg : 0 < P.natDegree) (off : ¬ P ∣ Polynomial.X) :
+    let I := Ideal.span {P}
+    letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+    let R := Localization.AtPrime I
+    let S := AdicCompletion (maximalIdeal R) R
+    let h := map (algebraMap R S) (map (algebraMap (Polynomial k) R) g)
+    ∀ z : MvPowerSeries (Fin 2) S, coeff (planeIndex i m) (h-z^p) ∉ maximalIdeal S^2 := by
+  exact completed_unit_linear_face p g i m a G fac nz width (fun h => by omega) clean P irr deg off
 
 end Resolution.ArtinSchreier
