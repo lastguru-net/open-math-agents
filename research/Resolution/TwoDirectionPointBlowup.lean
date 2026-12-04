@@ -13,7 +13,7 @@ local notation "S" => TernarySeries k
 
 /-- The algebra of the actual cover chart with base and ordinate compatibility
 in rational polynomial coordinates. -/
-def IsPolynomialPointChart (p : ℕ) (g F : A) (r : k) (j : Fin 3) (g' F' : A) : Prop :=
+def IsTranslatedPolynomialPointChart (p : ℕ) (g F : A) (r : k) (j : Fin 3) (t : Fin 3 → k) (g' F' : A) : Prop :=
   let f := coverPolynomial p g F
   let f' := coverPolynomial p g' F'
   let π := AdjoinRoot.mk f
@@ -21,26 +21,26 @@ def IsPolynomialPointChart (p : ℕ) (g F : A) (r : k) (j : Fin 3) (g' F' : A) :
   let B := affineBlowUpAlgebra (J.map π) (π (Polynomial.C (X j)))
   let φ := algebraMap (AdjoinRoot f) B
   ∃ E : B ≃+* AdjoinRoot f',
-    (∀ x : A, E (φ (π (Polynomial.C x)))=AdjoinRoot.of f' (Singularity.pointChart j 0 x)) ∧
+    (∀ x : A, E (φ (π (Polynomial.C x)))=AdjoinRoot.of f' (Singularity.pointChart j t x)) ∧
     E (φ (π (Polynomial.X-Polynomial.C (C r))))=AdjoinRoot.of f' (X j)*AdjoinRoot.root f'
 
-theorem polynomial_point_chart_model (p : ℕ) [Fact p.Prime] [CharP k p] (g F : A) (r : k) (j : Fin 3)
+theorem translated_polynomial_point_chart_model (p : ℕ) [Fact p.Prime] [CharP k p] (g F : A) (r : k) (j : Fin 3) (t : Fin 3 → k)
     (power : coverPolynomial p (g:S) (F:S)∈(LocalPolynomialOrder.center (maximalIdeal S) (MvPowerSeries.C r))^p) :
-    ∃ g' F' : A, Singularity.pointChart j 0 g=X j^(p-1)*g' ∧
-      Singularity.pointChart j 0 (F-(-C r)^p+g*(-C r))=X j^p*F' ∧ IsPolynomialPointChart p g F r j g' F' := by
+    ∃ g' F' : A, Singularity.pointChart j t g=X j^(p-1)*g' ∧
+      Singularity.pointChart j t (F-(-C r)^p+g*(-C r))=X j^p*F' ∧ IsTranslatedPolynomialPointChart p g F r j t g' F' := by
   let I := idealOfVars (Fin 3) k
   let D := affineBlowUpAlgebra I (X j)
   let φ := algebraMap A D
   obtain ⟨lin,con⟩ := point_order_coefficients p g F r power
   obtain ⟨u,v,lu,cv,B,coeff,ord⟩ := relative_mixed_blowup_chart p I (X j)
     (Ideal.subset_span (Set.mem_range_self j)) g F (-C r) 1 isUnit_one lin con
-  have pres : ∃ e : D ≃ₐ[k] A, ∀ x : A, e (φ x)=Singularity.pointChart j 0 x := by
+  have pres : ∃ e : D ≃ₐ[k] A, ∀ x : A, e (φ x)=Singularity.pointChart j t x := by
     have eq : coordinateIdeal (σ := Fin 3) k Set.univ=I := by simp [I,coordinateIdeal,idealOfVars]
-    have chart := point_chart_presentation j (0 : Fin 3 → k)
+    have chart := point_chart_presentation j t
     rw [eq] at chart
     exact chart
   obtain ⟨e,act⟩ := pres
-  have pivot : e (φ (X j))=X j := (act _).trans (Singularity.pointChart_X_self j 0)
+  have pivot : e (φ (X j))=X j := (act _).trans (Singularity.pointChart_X_self j t)
   change φ ((1:A)^(p-1)*g)=(φ (X j))^(p-1)*u at lu
   change φ ((1:A)^p*F-(-C r)^p+1^(p-1)*g*(-C r))=(φ (X j))^p*v at cv
   simp only [one_pow,one_mul] at lu cv
@@ -62,6 +62,16 @@ theorem polynomial_point_chart_model (p : ℕ) [Fact p.Prime] [CharP k p] (g F :
   · change T (B _)=_
     simp only [Polynomial.C_1,one_mul,map_neg,← sub_eq_add_neg] at ord
     rw [ord,map_mul,onBase,onRoot,pivot]
+
+/-- The polynomial presentation with zero transverse translation. -/
+abbrev IsPolynomialPointChart (p : ℕ) (g F : A) (r : k) (j : Fin 3) (g' F' : A) : Prop :=
+  IsTranslatedPolynomialPointChart p g F r j 0 g' F'
+
+theorem polynomial_point_chart_model (p : ℕ) [Fact p.Prime] [CharP k p] (g F : A) (r : k) (j : Fin 3)
+    (power : coverPolynomial p (g:S) (F:S)∈(LocalPolynomialOrder.center (maximalIdeal S) (MvPowerSeries.C r))^p) :
+    ∃ g' F' : A, Singularity.pointChart j 0 g=X j^(p-1)*g' ∧
+      Singularity.pointChart j 0 (F-(-C r)^p+g*(-C r))=X j^p*F' ∧ IsPolynomialPointChart p g F r j g' F' :=
+  translated_polynomial_point_chart_model p g F r j 0 power
 
 /-- Every point of the exceptional fiber is covered by the three monic
 charts below. A full-order prime occurs only on the singled-out chart,

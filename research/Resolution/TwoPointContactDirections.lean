@@ -51,7 +51,8 @@ theorem point_contact_direction (p : ℕ) [Fact p.Prime] [CharP k p] (l j : Fin 
   · simp [v,eq,P.one_notMem] at vanish
   · exact ⟨Ne.symm eq,show X l∈P by simpa [v,eq] using vanish⟩
 
-private theorem prime_at_rational_origin [PerfectField k] (p : ℕ) [Fact p.Prime] [CharP k p]
+/-- A full-order prime over the base origin is the rational point with this explicit ordinate. -/
+theorem prime_at_rational_origin [PerfectField k] (p : ℕ) [Fact p.Prime] [CharP k p]
     (g F : A) (Q : Ideal (Polynomial A)) [Q.IsPrime]
     (base : idealOfVars (Fin 3) k≤Q.comap Polynomial.C)
     (high : algebraMap _ (Localization.AtPrime Q) (coverPolynomial p g F)∈(maximalIdeal (Localization.AtPrime Q))^p) :

@@ -12,7 +12,9 @@ variable {k : Type*} [Field k]
 local notation "A" => MvPolynomial (Fin 3) k
 local notation "S" => MvPowerSeries (Fin 3) k
 
-private theorem contact_with_coordinate_jet (J : Ideal A) (i : Fin 3)
+/-- A coordinate in the linear part of an ideal is represented by an element
+with precisely that linear part. -/
+theorem contact_with_coordinate_jet (J : Ideal A) (i : Fin 3)
     (direction : MvPolynomial.X i∈J ⊔ (MvPolynomial.idealOfVars (Fin 3) k)^2) :
     ∃ H∈J, ∀ j, linearRow (H:S) j=if i=j then 1 else 0 := by
   let m := MvPolynomial.idealOfVars (Fin 3) k
