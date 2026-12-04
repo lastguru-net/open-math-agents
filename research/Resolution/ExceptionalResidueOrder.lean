@@ -131,6 +131,24 @@ private theorem clear_local_pth_power {A : Type*} [CommRing A] (I : Ideal A) [I.
   rw [id]
   exact (IsLocalRing.maximalIdeal R^e).mul_mem_left _ van
 
+/-- An order-two coincidence with any local pth power forces the closed
+point to divide the ordinary derivative of the exceptional polynomial. -/
+theorem derivative_dvd_of_local_square (P H : k[X]) (irr : Irreducible P) :
+    let I := Ideal.span {P}
+    letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+    let R := Localization.AtPrime I
+    ∀ g : R, algebraMap k[X] R H-g^p ∈ IsLocalRing.maximalIdeal R^2 → P ∣ H.derivative := by
+  intro I R g hit
+  let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+  obtain ⟨U,V,out,cleared⟩ := clear_local_pth_power p I H g 2 hit
+  change V^p*H-U^p ∈ Ideal.span {P}^2 at cleared
+  rw [Ideal.span_singleton_pow,Ideal.mem_span_singleton] at cleared
+  have diff := pow_sub_one_dvd_derivative_of_pow_dvd cleared
+  simp only [Nat.reduceSub,pow_one,derivative_cleared] at diff
+  change V ∉ Ideal.span {P} at out
+  rw [Ideal.mem_span_singleton] at out
+  exact ((irr.coprime_iff_not_dvd.mpr out).pow_right).dvd_of_dvd_mul_left diff
+
 /-- At an actual closed point of the exceptional affine line, every local
 correction satisfies the degree bound. In the absence of a boundary factor,
 a nonrational closed point gives a strict improvement for deg F>1. -/

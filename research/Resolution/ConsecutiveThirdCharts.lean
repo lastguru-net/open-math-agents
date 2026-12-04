@@ -6,25 +6,25 @@ noncomputable section
 namespace Resolution.ArtinSchreier
 open MvPowerSeries Resolution.Inseparable
 
-/-- If the two-boundary gamma and the first transformed gamma are both two,
-the next third chart has width zero and gamma one. Only the initial
-polyhedron is required to satisfy the transverse and total lower bounds. -/
-theorem consecutive_third_charts_gamma_two {k : Type*} [Field k] (p : ℕ) (hp : 1 < p)
-    (M F M₁ F₁ M₂ F₂ : MvPowerSeries (Fin 3) k) (D d e : ℝ)
+/-- At equality in the two-boundary to three-boundary transition, the first
+transformed polygon has width one and fixed coordinate and sum minima.
+The total lower bound persists throughout the intermediate polyhedron. -/
+theorem third_chart_gamma_two_geometry {k : Type*} [Field k] (p : ℕ) (hp : 1 < p)
+    (M F M₁ F₁ : MvPowerSeries (Fin 3) k) (D d e : ℝ)
     (lin₁ : subst (chartVariable {0,1} 2) M = X 2^(p-1)*M₁)
     (con₁ : subst (chartVariable {0,1} 2) F = X 2^p*F₁)
-    (lin₂ : subst (chartVariable {0,1} 2) M₁ = X 2^(p-1)*M₂)
-    (con₂ : subst (chartVariable {0,1} 2) F₁ = X 2^p*F₂)
     (bounds : ∀ x ∈ polyhedron p M F, d ≤ x 1 ∧ e ≤ x 2 ∧ D+d+e ≤ x 0+x 1+x 2)
     (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
     let E := D+d+e-1
     let P := projectedRegion (polyhedron p M F) D d e
     let Q := projectedRegion (polyhedron p M₁ F₁) D d E
-    let R := projectedRegion (polyhedron p M₂ F₂) D d (D+d+E-1)
     let A := sInf (Prod.fst '' P)
     max 1 ⌈sInf (faceOrdinates P A)⌉₊ = 2 → 1+⌊projectedWidth Q⌋₊ = 2 →
-      projectedWidth R = 0 ∧ 1+⌊projectedWidth R⌋₊ = 1 := by
-  intro E P Q R A g₀ g₁
+      sInf (Prod.fst '' Q)=A ∧ sInf (Prod.snd '' Q)=A ∧ projectedWidth Q=1 ∧
+      sInf ((fun u : ℝ × ℝ => u.1+u.2) '' Q)=2*A+1 ∧ sInf (faceOrdinates Q A)=A+1 ∧
+      (∀ x ∈ polyhedron p M₁ F₁, d ≤ x 1 ∧ E ≤ x 2 ∧ D+d+E ≤ x 0+x 1+x 2) ∧
+      (∃ x ∈ polyhedron p M₁ F₁, x 0 < D) := by
+  intro E P Q A g₀ g₁
   let S := fun u : ℝ × ℝ => u.1+u.2
   let β := sInf (faceOrdinates P A)
   have b₀ (x) (hx : x ∈ polyhedron p M F) := And.intro (bounds x hx).1 (bounds x hx).2.1
@@ -81,15 +81,38 @@ theorem consecutive_third_charts_gamma_two {k : Type*} [Field k] (p : ℕ) (hp :
     have hit : (v.1, S v-1) ∈ Q := (φ _).mpr ⟨v,hv,le_rfl,le_rfl⟩
     obtain ⟨x,hx,lt,_,_⟩ := hit
     exact ⟨x,hx,lt⟩
+  change sInf (faceOrdinates Q A) = A+β-1 at vert
+  exact ⟨A₁,A₂,W₁,B₁,by rw [vert,eqβ]; ring,next,sl₁⟩
+
+/-- If the two-boundary gamma and the first transformed gamma are both two,
+the next third chart has width zero and gamma one. Only the initial
+polyhedron is required to satisfy the transverse and total lower bounds. -/
+theorem consecutive_third_charts_gamma_two {k : Type*} [Field k] (p : ℕ) (hp : 1 < p)
+    (M F M₁ F₁ M₂ F₂ : MvPowerSeries (Fin 3) k) (D d e : ℝ)
+    (lin₁ : subst (chartVariable {0,1} 2) M = X 2^(p-1)*M₁)
+    (con₁ : subst (chartVariable {0,1} 2) F = X 2^p*F₁)
+    (lin₂ : subst (chartVariable {0,1} 2) M₁ = X 2^(p-1)*M₂)
+    (con₂ : subst (chartVariable {0,1} 2) F₁ = X 2^p*F₂)
+    (bounds : ∀ x ∈ polyhedron p M F, d ≤ x 1 ∧ e ≤ x 2 ∧ D+d+e ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
+    let E := D+d+e-1
+    let P := projectedRegion (polyhedron p M F) D d e
+    let Q := projectedRegion (polyhedron p M₁ F₁) D d E
+    let R := projectedRegion (polyhedron p M₂ F₂) D d (D+d+E-1)
+    let A := sInf (Prod.fst '' P)
+    max 1 ⌈sInf (faceOrdinates P A)⌉₊ = 2 → 1+⌊projectedWidth Q⌋₊ = 2 →
+      projectedWidth R = 0 ∧ 1+⌊projectedWidth R⌋₊ = 1 := by
+  intro E P Q R A g₀ g₁
+  let S := fun u : ℝ × ℝ => u.1+u.2
+  obtain ⟨A₁,_,_,B₁,vert,next,sl₁⟩ := third_chart_gamma_two_geometry p hp M F M₁ F₁ D d e lin₁ con₁ bounds slice g₀ g₁
   have second := two_boundary_third_chart p hp M₁ F₁ M₂ F₂ D d E lin₂ con₂ next sl₁
   have upper := second.2.1.trans (min_le_right _ _)
   change projectedWidth R ≤ sInf (faceOrdinates Q (sInf (Prod.fst '' Q))) - (sInf (S '' Q)-sInf (Prod.fst '' Q)) at upper
-  change sInf (faceOrdinates Q A) = A+β-1 at vert
-  rw [A₁,B₁,vert,eqβ] at upper
+  rw [A₁,B₁,vert] at upper
   have law₂ := projected_region_point_transform p hp M₁ F₁ M₂ F₂ D d E lin₂ con₂
     (fun x hx => (next x hx).1) (fun x hx => (next x hx).2.2)
-  obtain ⟨t,ht,lowest⟩ := projected_sum_witness p M₁ F₁ D d E coords sl₁
-  have nonnegR := (width_after_point_image law₂ (fun u hu => projectedRegion_nonnegative coords hu) t ht lowest).2.2.1
+  obtain ⟨t,ht,lowest⟩ := projected_sum_witness p M₁ F₁ D d E (fun x hx => ⟨(next x hx).1,(next x hx).2.1⟩) sl₁
+  have nonnegR := (width_after_point_image law₂ (fun u hu => projectedRegion_nonnegative (fun x hx => ⟨(next x hx).1,(next x hx).2.1⟩) hu) t ht lowest).2.2.1
   change 0 ≤ projectedWidth R at nonnegR
   have result : projectedWidth R = 0 := by linarith
   exact ⟨result,by simp [result]⟩
