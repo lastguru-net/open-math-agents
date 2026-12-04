@@ -43,19 +43,21 @@ theorem Step.two_abscissa [Fact p.Prime] {s t : BoundaryPoint p} {D : ℝ} {q : 
     D s.d s.e t.e (src.kind ss) (dst.kind tt) src.rear integral src.offset src.axis src.total src.slice next
   simpa only [abscissa,polygon,offset,sumMinimum] using left.csInf_eq
 
+theorem Prepared.first_offset_integral [Fact p.Prime] {s : BoundaryPoint p} {D : ℝ} (prep : s.Prepared D)
+    (ss : s.three=false) : ∃ z : ℤ, (p:ℝ)*s.d=z := by
+  have pp : (p:ℝ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
+  obtain ⟨h,hh⟩ := prep.offset
+  rcases prep.kind ss with he|he
+  · exact ⟨h,by simpa only [he,add_zero] using hh⟩
+  · refine ⟨h-1,?_⟩
+    rw [mul_add,he,mul_one_div_cancel pp] at hh
+    push_cast
+    linarith
+
 private theorem Prepared.two_grid [Fact p.Prime] {s : BoundaryPoint p} {D : ℝ} (prep : s.Prepared D)
     (ss : s.three=false) {N : ℕ} (int : (p:ℝ)*D=N) :
     ∃ z : ℤ, (((p*N).factorial:ℕ):ℝ)*s.abscissa D=z := by
-  have pp : (p:ℝ) ≠ 0 := by exact_mod_cast (Fact.out : p.Prime).ne_zero
-  have offset : ∃ z : ℤ, (p:ℝ)*s.d=z := by
-    obtain ⟨h,hh⟩ := prep.offset
-    rcases prep.kind ss with he|he
-    · exact ⟨h,by simpa only [he,add_zero] using hh⟩
-    · refine ⟨h-1,?_⟩
-      rw [mul_add,he,mul_one_div_cancel pp] at hh
-      push_cast
-      linarith
-  exact projected_abscissa_lattice p (Fact.out : p.Prime).one_lt N _ _ D s.d s.e ⟨N,le_rfl,int⟩ offset prep.axis prep.total prep.slice
+  exact projected_abscissa_lattice p (Fact.out : p.Prime).one_lt N _ _ D s.d s.e ⟨N,le_rfl,int⟩ (prep.first_offset_integral ss) prep.axis prep.total prep.slice
 
 theorem gamma_one_ordinate {s : BoundaryPoint p} {D : ℝ} (ss : s.three=false) (gammaOne : s.gamma D=1) :
     s.leftOrdinate D ≤ 1 ∧ (s.leftOrdinate D=1 → (s.e:ℝ)=0) := by

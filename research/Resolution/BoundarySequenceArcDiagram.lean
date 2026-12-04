@@ -34,21 +34,26 @@ private theorem prepend [Fact p.Prime] (s : ℕ → BoundaryPoint p) {D : ℝ} {
     | zero => omega
     | succ i => exact onto i (by omega)
 
+/-- A boundary arc diagram on a suffix pulls back through every preceding
+point chart, including coordinate corners. -/
+theorem boundary_arc_diagram_of_suffix [Fact p.Prime] (s : ℕ → BoundaryPoint p) (D : ℝ) (q : ℕ → ℕ)
+    (step : ∀ i, (s i).Step (s (i+1)) D (q i)) (n : ℕ) {L : Type*} [Field L] :
+    HasBoundaryArcDiagram (fun i => s (n+i)) L → HasBoundaryArcDiagram s L := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    intro d
+    apply ih
+    apply prepend (fun i => s (n+i)) (step n)
+    simpa only [Nat.succ_add,Nat.add_succ] using d
+
 /-- Pull the rational-tail arc back through the finite prefix, allowing visits
 to either coordinate corner and arbitrary finite residue extensions. -/
 theorem boundary_arc_diagram_of_tail [Fact p.Prime] (s : ℕ → BoundaryPoint p) (D : ℝ) (q : ℕ → ℕ)
     (step : ∀ i, (s i).Step (s (i+1)) D (q i)) (j : ℕ) {L : Type*} [Field L]
     (two : ∀ n ≥ j, (s n).three=false)
     (tail : HasPointArcDiagram (fun i => (s (j+i)).equation) L) : HasBoundaryArcDiagram s L := by
-  have back (n) : HasBoundaryArcDiagram (fun i => s (n+i)) L → HasBoundaryArcDiagram s L := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      intro d
-      apply ih
-      apply prepend (fun i => s (n+i)) (step n)
-      simpa only [Nat.succ_add,Nat.add_succ] using d
-  apply back j
+  apply boundary_arc_diagram_of_suffix s D q step j
   obtain ⟨φ,g,data,k,onto⟩ := tail
   exact ⟨φ,g,fun i => ⟨isBoundaryArc_of_point (two (j+i) (by omega)) (data i).1,
       isBoundaryChart_of_point (two (j+i) (by omega)) (data i).2.1,(data i).2.2⟩,k,onto⟩
