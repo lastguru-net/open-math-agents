@@ -1,4 +1,5 @@
 import research.Resolution.PersistentPointCurveTermination
+import research.Resolution.RelativeCurveTermination
 
 /-! Termination for the scaled polynomial coefficients used on the two
 algebraic charts of the regular curve selected on a borderline path. -/
@@ -50,13 +51,18 @@ def TerminatesScaledCurve (p : ℕ) (a : ℕ → k) (n : ℕ) (V W d z : A) : Pr
   Acc (fun next old : S × S => IsMixedCurveTransform p 0 2 old next)
     (e ((d^(p-1)*V:A):S),e ((d^p*W-z^p+d^(p-1)*V*z:A):S))
 
-theorem point_path_scaled_curve_termination (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+/-- The scaled model carries the same obstruction for every subsequent
+chart whose two transverse parameters lie in the chosen prime. -/
+theorem point_path_scaled_curve_obstruction (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
     (M F V W d z : A) (a : ℕ → k) (n : ℕ)
     (path : Relation.ReflTransGen (AlgebraicPointStep p a) (0,M,F) (n,V,W))
     [IsDomain (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
     [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
     (ord : (V:S).order=(p-1:ℕ)) (non : MvPolynomial.constantCoeff d≠0) :
-    TerminatesScaledCurve p a n V W d z := by
+    let e := branchEquiv (other (1:Fin 3)) 1 (Finset.notMem_erase _ _) (tails (fun r => lineDirection (a r)) n)
+    let m := e ((d^(p-1)*V:A):S)
+    let f := e ((d^p*W-z^p+d^(p-1)*V*z:A):S)
+    ∃ J : Ideal S, X (0:Fin 3) ∈ J ∧ X 2 ∈ J ∧ m.order=(p-1:ℕ) ∧ NoMixedScalingOn p J m f := by
   let : CharP S p := charP_of_injective_ringHom MvPowerSeries.C_injective p
   let e := branchEquiv (other (1:Fin 3)) 1 (Finset.notMem_erase _ _) (tails (fun r => lineDirection (a r)) n)
   obtain ⟨J,pr,x0,x2,off⟩ := exists_transverse_axis_prime (k := k)
@@ -86,7 +92,33 @@ theorem point_path_scaled_curve_termination (p : ℕ) [Fact p.Prime] [CharP k p]
     exact (isUnit_iff_ne_zero.mp (isUnit_iff_constantCoeff.mp unit)) (order_ne_zero_iff_constCoeff_eq_zero.mp hn)
   have ordV : (e (V':S)).order=(p-1:ℕ) := by
     rw [branchEquiv_apply,branch_order (other (1:Fin 3)) 1 (Finset.notMem_erase _ _),eqV,order_mul,small,zero_add,ord]
-  exact borderline_curve_accessible_of_no_scaling p 0 2 (by decide) _ _ ordV.le J x0 x2 adapted
+  exact ⟨J,x0,x2,ordV,adapted⟩
+
+theorem point_path_scaled_curve_termination (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F V W d z : A) (a : ℕ → k) (n : ℕ)
+    (path : Relation.ReflTransGen (AlgebraicPointStep p a) (0,M,F) (n,V,W))
+    [IsDomain (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
+    (ord : (V:S).order=(p-1:ℕ)) (non : MvPolynomial.constantCoeff d≠0) :
+    TerminatesScaledCurve p a n V W d z := by
+  obtain ⟨J,x0,x2,order,obstruction⟩ := point_path_scaled_curve_obstruction p M F V W d z a n path ord non
+  exact borderline_curve_accessible_of_no_scaling p 0 2 (by decide) _ _ order.le J x0 x2 obstruction
+
+/-- For either fixed chart of the scaled algebraic equation, the centers
+may move by arbitrary formal functions of the remaining coordinates. -/
+theorem point_path_scaled_section_termination (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F V W d z : A) (a : ℕ → k) (n : ℕ)
+    (path : Relation.ReflTransGen (AlgebraicPointStep p a) (0,M,F) (n,V,W))
+    [IsDomain (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (M:S) (F:S)))]
+    (ord : (V:S).order=(p-1:ℕ)) (non : MvPolynomial.constantCoeff d≠0) :
+    let e := branchEquiv (other (1:Fin 3)) 1 (Finset.notMem_erase _ _) (tails (fun r => lineDirection (a r)) n)
+    let model : S × S := (e ((d^(p-1)*V:A):S),e ((d^p*W-z^p+d^(p-1)*V*z:A):S))
+    Acc (fun next old => IsSectionCurveTransform p (0:Fin 3) 2 old next) model ∧
+      Acc (fun next old => IsSectionCurveTransform p (2:Fin 3) 0 old next) model := by
+  obtain ⟨J,x0,x2,_,obstruction⟩ := point_path_scaled_curve_obstruction p M F V W d z a n path ord non
+  exact ⟨section_curve_accessible p 0 2 (by decide) _ _ J x0 x2 obstruction,
+    section_curve_accessible p 2 0 (by decide) _ _ J x2 x0 obstruction⟩
 
 /-- The selected regular curve has two algebraic monic charts, with at
 most one full-order prime over the point on each. The corresponding
