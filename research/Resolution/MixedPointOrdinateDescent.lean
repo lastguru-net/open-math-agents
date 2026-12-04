@@ -54,6 +54,25 @@ def HasOrdinateCoefficient {S : Type*} [CommRing S] [IsLocalRing S] (p q : ℕ)
     (l:ℝ)=(p:ℝ)*D-i ∧ ((m:ℝ)-p*E)/l=A ∧ ChartRowEstimate p e e' q β β' l n ∧
       (off → (n:ℝ) ≤ 1+l*W/q) ∧ (n:ℝ) ≤ p*e+l*C ∧ C ≤ β
 
+/-- A nonrational closed point with ordinary ordinate one at both ends
+can occur only when pD and the transverse numerator have these residues. -/
+def UnitOrdinateCongruences (p q : ℕ) (D E e e' A β β' : ℝ) : Prop :=
+  1<q → e=0 → e'=0 → β=1 → β'=1 →
+    ∃ a b : ℕ, (p:ℝ)*D=p*a+1 ∧ A+p*E=p*b
+
+private theorem unit_ordinate_indices {p q l n : ℕ} (ext : 1<q) (row : ChartRowEstimate p 0 0 q 1 1 l n) :
+    l=1 ∧ n=1 := by
+  obtain ⟨lp,top,weak,decay,_⟩ := row
+  have pos : (0:ℝ)<l := by exact_mod_cast lp
+  simp only [mul_zero,sub_zero,zero_add,mul_one] at top weak decay
+  have ge : l ≤ n := by exact_mod_cast (show (l:ℝ) ≤ n by simpa using (le_div_iff₀ pos).mp top)
+  have le : n ≤ l := by exact_mod_cast weak
+  have eq : n=l := le_antisymm le ge
+  subst n
+  have cap : q*(l-1)+1 ≤ l := by exact_mod_cast decay lp
+  have lower := Nat.mul_le_mul_right (l-1) (show 2 ≤ q by omega)
+  constructor <;> omega
+
 theorem ChartRowBound.sameProjection {p q : ℕ} {e β β' : ℝ} (h : ChartRowBound p e e q β β') :
     β' ≤ β ∧ (1<q → 0 ≤ β → 1<p*e+β → β'<β) := by
   obtain ⟨l,n,lp,cap,weak,_,strict⟩ := h
@@ -64,7 +83,7 @@ theorem ChartRowBound.sameProjection {p q : ℕ} {e β β' : ℝ} (h : ChartRowB
 /-- If the first supporting exponent comes from the prepared constant term,
 the mixed transform does not increase beta. Every nontrivial residue
 extension strictly lowers it above the pure-case threshold. -/
-theorem contained_mixed_point_coefficients (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+theorem contained_mixed_point_coefficients_and_congruences (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
     (M F : MvPowerSeries (Fin 3) k) (boundary : Fin 3 →₀ ℕ) (prep : IsPrepared p boundary F)
     (om : ((p-1 : ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
     (w : Fin 2 → ℕ) (pw : 0 < w 1) (v : Fin 3 →₀ ℕ) (nz : coeff v F ≠ 0)
@@ -81,7 +100,8 @@ theorem contained_mixed_point_coefficients (p : ℕ) [Fact p.Prime] [CharP k p] 
       (fun {_} _ _ P B β β' Y => HasOrdinateCoefficient p P.natDegree D (D+d+e-1) e e' (B-1) β β'
         (projectedWidth (projectedRegion (polyhedron p M F) D d e))
         (B-sInf (Prod.fst '' projectedRegion (polyhedron p M F) D d e))
-        ((∀ x ∈ polyhedron p M F, e ≤ x 2) ∧ ¬ P ∣ Polynomial.X) Y) := by
+        ((∀ x ∈ polyhedron p M F, e ≤ x 2) ∧ ¬ P ∣ Polynomial.X) Y ∧
+        UnitOrdinateCongruences p P.natDegree D (D+d+e-1) e e' (B-1) β β') := by
   intro e'
   unfold PointChartComparedWithSeries
   intro Q B β
@@ -191,16 +211,67 @@ theorem contained_mixed_point_coefficients (p : ℕ) [Fact p.Prime] [CharP k p] 
     apply (le_div_iff₀ pd).mpr
     rw [leq]
     exact (show ((G.natDegree/P.natDegree:ℕ):ℝ)*P.natDegree ≤ G.natDegree by exact_mod_cast Nat.div_mul_le_self G.natDegree P.natDegree).trans width
-  refine ⟨left,i,m,N-i,n,on,leq,leq.symm ▸ fixed,⟨Nat.sub_pos_of_lt si,leq.symm ▸ beta,leq.symm ▸ degree.trans upper,leq.symm ▸ decay,?_⟩,offAxis,leq.symm ▸ degree.trans full,gap⟩
-  rw [leq]
-  intro ext nn large
-  have large' : 1 < p*e+L*β := large.trans_le (by linarith only [le_mul_of_one_le_left nn one])
-  have strict : (n:ℝ) < p*e+L*β := by
-    by_cases big : 1 < H.natDegree
-    · exact lt_of_lt_of_le (by exact_mod_cast bound.2 ext big) upper
-    · have small : (H.natDegree:ℝ) ≤ 1 := by exact_mod_cast le_of_not_gt big
-      exact (degree.trans small).trans_lt large'
-  exact strict
+  have row : ChartRowEstimate p e e' P.natDegree β β' (N-i) n := by
+    refine ⟨Nat.sub_pos_of_lt si,leq.symm ▸ beta,leq.symm ▸ degree.trans upper,leq.symm ▸ decay,?_⟩
+    rw [leq]
+    intro ext nn large
+    have large' : 1 < p*e+L*β := large.trans_le (by linarith only [le_mul_of_one_le_left nn one])
+    have strict : (n:ℝ) < p*e+L*β := by
+      by_cases big : 1 < H.natDegree
+      · exact lt_of_lt_of_le (by exact_mod_cast bound.2 ext big) upper
+      · have small : (H.natDegree:ℝ) ≤ 1 := by exact_mod_cast le_of_not_gt big
+        exact (degree.trans small).trans_lt large'
+    exact strict
+  refine ⟨left,⟨i,m,N-i,n,on,leq,leq.symm ▸ fixed,row,offAxis,leq.symm ▸ degree.trans full,gap⟩,?_⟩
+  intro ext e₀ e'₀ b₁ b'₁
+  rw [e₀,e'₀,b₁,b'₁] at row
+  obtain ⟨l₁,n₁⟩ := unit_ordinate_indices ext row
+  have unit : L=1 := by simpa only [l₁,Nat.cast_one] using leq.symm
+  have capH : H.natDegree ≤ 1 := by
+    rw [e₀,unit,b₁] at upper
+    exact_mod_cast (show (H.natDegree:ℝ) ≤ 1 by linarith only [upper])
+  have fac : coeff (planeIndex i m) h=Polynomial.X^0*H := by simp [H,b,i,m]
+  have restrict := (completed_slice_order_bound p h i m 0 H fac active clean P irr irr.natDegree_pos
+    (Or.inl rfl) z n (eq ▸ on.1)).2.1
+  have cannot (bad : ¬ p ∣ i ∨ ¬ p ∣ m) : False := by
+    have div := restrict (bad.elim Or.inl (fun h => Or.inr (Or.inl h)))
+    rw [Nat.div_eq_of_lt (by omega : H.natDegree<P.natDegree),n₁] at div
+    omega
+  have divides : p ∣ i ∧ p ∣ m := ⟨by_contra (fun bad => cannot (Or.inl bad)),by_contra (fun bad => cannot (Or.inr bad))⟩
+  obtain ⟨⟨a,ia⟩,⟨b₁,mb⟩⟩ := divides
+  refine ⟨a,b₁,?_,?_⟩
+  · change (p:ℝ)*D-i=1 at unit
+    rw [ia,Nat.cast_mul] at unit
+    linarith only [unit]
+  · rw [unit,div_one,mb,Nat.cast_mul] at fixed
+    change B-1+p*E=p*b₁
+    linarith only [fixed]
+
+/-- The order bounds of the supporting coefficient. -/
+theorem contained_mixed_point_coefficients (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F : MvPowerSeries (Fin 3) k) (boundary : Fin 3 →₀ ℕ) (prep : IsPrepared p boundary F)
+    (om : ((p-1 : ℕ):ℕ∞) ≤ M.order) (of' : (p:ℕ∞) ≤ F.order)
+    (w : Fin 2 → ℕ) (pw : 0 < w 1) (v : Fin 3 →₀ ℕ) (nz : coeff v F ≠ 0)
+    (below : v 0 < p*boundary 0)
+    (linear : ∀ u, coeff u M ≠ 0 → (p-1)*sourcePointWeight w v ≤ p*sourcePointWeight w u ∧
+      ((p-1)*sourcePointWeight w v = p*sourcePointWeight w u → (p-1)*v 0 < p*u 0))
+    (constant : ∀ u, coeff u F ≠ 0 → sourcePointWeight w v ≤ sourcePointWeight w u ∧
+      (sourcePointWeight w v = sourcePointWeight w u → v 0 ≤ u 0))
+    (D d e : ℝ) (integral : ∃ N : ℕ, (p:ℝ)*D=N) (front : 0 < (p:ℝ)*D-v 0)
+    (axis : ∀ x ∈ polyhedron p M F, d ≤ x 1)
+    (total : ∀ x ∈ polyhedron p M F, D+d+e ≤ x 0+x 1+x 2)
+    (balance : ((w 0:ℝ)+w 1)*D+w 1*(d+e) = (sourcePointWeight w v:ℝ)/p) :
+    ∀ e', PointChartComparedWithSeries p M F D d e e'
+      (fun {_} _ _ P B β β' Y => HasOrdinateCoefficient p P.natDegree D (D+d+e-1) e e' (B-1) β β'
+        (projectedWidth (projectedRegion (polyhedron p M F) D d e))
+        (B-sInf (Prod.fst '' projectedRegion (polyhedron p M F) D d e))
+        ((∀ x ∈ polyhedron p M F, e ≤ x 2) ∧ ¬ P ∣ Polynomial.X) Y) := by
+  intro e'
+  obtain ⟨g,h,lin,con,all⟩ := contained_mixed_point_coefficients_and_congruences p M F boundary prep om of' w pw v nz
+    below linear constant D d e integral front axis total balance e'
+  exact ⟨g,h,lin,con,fun P irr z smaller bounded =>
+    let result := all P irr z smaller bounded
+    ⟨result.1,result.2.1⟩⟩
 
 theorem contained_mixed_point_rows (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
     (M F : MvPowerSeries (Fin 3) k) (boundary : Fin 3 →₀ ℕ) (prep : IsPrepared p boundary F)

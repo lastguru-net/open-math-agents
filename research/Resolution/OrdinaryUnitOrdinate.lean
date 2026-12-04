@@ -9,18 +9,29 @@ namespace Resolution.ArtinSchreier.BoundaryPoint
 open MvPowerSeries
 variable {p : ℕ} [Fact p.Prime]
 
-omit [Fact p.Prime] in
-private theorem unit_row {q l n : ℕ} (ext : 1<q) (row : ChartRowEstimate p 0 0 q 1 1 l n) : l=1 := by
-  obtain ⟨lp,top,weak,decay,_⟩ := row
-  have pos : (0:ℝ)<l := by exact_mod_cast lp
-  simp only [mul_zero,sub_zero,zero_add,mul_one] at top weak decay
-  have ge : l ≤ n := by exact_mod_cast (show (l:ℝ) ≤ n by simpa using (le_div_iff₀ pos).mp top)
-  have le : n ≤ l := by exact_mod_cast weak
-  have eq : n=l := le_antisymm le ge
-  subst n
-  have cap : q*(l-1)+1 ≤ l := by exact_mod_cast decay lp
-  have lower := Nat.mul_le_mul_right (l-1) (show 2 ≤ q by omega)
-  omega
+/-- The nonrational unit-ordinate transition forces the numerator pD to
+be one modulo p, and similarly fixes the residue of the first chart
+coordinate at the target. -/
+theorem Step.ordinary_extension_congruences {s t : BoundaryPoint p} {D : ℝ} {q : ℕ}
+    (h : s.Step t D q) (ss : s.three=false) (tt : t.three=false) (src : s.Prepared D) (dst : t.Prepared D)
+    (integral : ∃ N : ℕ, (p:ℝ)*D=N) (e : (s.e:ℝ)=0) (e' : (t.e:ℝ)=0)
+    (beta : s.leftOrdinate D=1) (beta' : t.leftOrdinate D=1) (ext : 1<q) :
+    ∃ a b : ℕ, (p:ℝ)*D=p*a+1 ∧ t.abscissa D+p*t.d=p*b := by
+  simp only [Step,tt,ss,Bool.false_eq_true,if_false] at h
+  obtain ⟨offset,chart⟩ := h
+  obtain ⟨g,f,lin,con,all⟩ := general_point_chart_coefficients_and_congruences p s.equation.M s.equation.F src.prep
+    src.orderM src.orderF D s.d s.e src.rear integral src.offset src.axis src.total src.slice t.e
+  obtain ⟨P,irr,deg,z,smaller,actual⟩ := chart.mixed.realizes_coefficients g f lin con
+    (fun z => polyhedron_subset_of_prepared p _ _ z dst.prep)
+  have next := dst.total
+  rw [offset] at next
+  have lower := section_bddBelow_of_total D (D+s.d+s.e-1) t.e (s.sumMinimum D-1) next
+  obtain ⟨left,_,residues⟩ := all P irr z smaller (by simpa only [actual,sumMinimum,polygon] using lower)
+  have ident : t.abscissa D=s.sumMinimum D-1 := by simpa only [abscissa,polygon,offset,actual,sumMinimum] using left.csInf_eq
+  have congruences : UnitOrdinateCongruences p q D t.d s.e t.e (s.sumMinimum D-1) (s.leftOrdinate D) (t.leftOrdinate D) := by
+    simpa only [deg,actual,offset,sumMinimum,leftOrdinate,abscissa,polygon] using residues
+  rw [ident]
+  exact congruences ext e e' beta beta'
 
 /-- At consecutive ordinary two-component points of left ordinate one,
 a nontrivial residue extension forces the next abscissa to be integral.
@@ -30,29 +41,12 @@ theorem Step.integer_abscissa_of_extension {s t : BoundaryPoint p} {D : ℝ} {q 
     (integral : ∃ N : ℕ, (p:ℝ)*D=N) (e : (s.e:ℝ)=0) (e' : (t.e:ℝ)=0)
     (beta : s.leftOrdinate D=1) (beta' : t.leftOrdinate D=1) (ext : 1<q) :
     ∃ z : ℤ, t.abscissa D=z := by
-  simp only [Step,tt,ss,Bool.false_eq_true,if_false] at h
-  obtain ⟨offset,chart⟩ := h
-  obtain ⟨g,f,lin,con,all⟩ := general_point_chart_coefficients p s.equation.M s.equation.F src.prep
-    src.orderM src.orderF D s.d s.e src.rear integral src.offset src.axis src.total src.slice t.e
-  obtain ⟨P,irr,deg,z,smaller,actual⟩ := chart.mixed.realizes_coefficients g f lin con
-    (fun z => polyhedron_subset_of_prepared p _ _ z dst.prep)
-  have next := dst.total
-  rw [offset] at next
-  have lower := section_bddBelow_of_total D (D+s.d+s.e-1) t.e (s.sumMinimum D-1) next
-  obtain ⟨left,i,m,l,n,_,_,coord,row,_⟩ := all P irr z smaller (by simpa only [actual,sumMinimum,polygon] using lower)
-  have ident : t.abscissa D=s.sumMinimum D-1 := by simpa only [abscissa,polygon,offset,actual,sumMinimum] using left.csInf_eq
-  have est : ChartRowEstimate p 0 0 q 1 1 l n := by
-    have normalized : ChartRowEstimate p (s.e:ℝ) (t.e:ℝ) P.natDegree (s.leftOrdinate D) (t.leftOrdinate D) l n := by
-      simpa only [actual,leftOrdinate,polygon,abscissa,offset] using row
-    simpa only [deg,e,e',beta,beta'] using normalized
-  rw [unit_row ext est,Nat.cast_one,div_one] at coord
-  obtain ⟨h,hh⟩ := dst.offset
-  rw [e',add_zero] at hh
-  refine ⟨(m:ℤ)-h,?_⟩
-  rw [ident]
-  change ((m:ℝ)-p*(D+s.d+s.e-1))=s.sumMinimum D-1 at coord
-  rw [← offset,hh] at coord
-  simpa using coord.symm
+  obtain ⟨_,b,_,h⟩ := h.ordinary_extension_congruences ss tt src dst integral e e' beta beta' ext
+  obtain ⟨v,hv⟩ := dst.offset
+  rw [e',add_zero] at hv
+  refine ⟨(p:ℤ)*b-v,?_⟩
+  push_cast
+  linarith only [h,hv]
 
 /-- On an infinite two-component gamma-one sequence the stable abscissa
 is an integer, or all sufficiently late point blowups have residue degree
