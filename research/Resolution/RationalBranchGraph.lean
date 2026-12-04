@@ -27,6 +27,20 @@ private def projectAxis : Series →+* S := (substAlgHom (R := k) axis_subst).to
 private theorem project_apply (v : Series) : projectAxis v=subst (axis (k := k)) v :=
   substAlgHom_apply axis_subst _
 private theorem project_X (i : Fin 3) : projectAxis (X i : Series)=axis i := (project_apply _).trans (subst_X axis_subst i)
+/-- The generic point of the coordinate axis contains both transverse
+variables and misses the longitudinal parameter. -/
+theorem exists_transverse_axis_prime :
+    ∃ (J : Ideal Series) (_ : J.IsPrime), X (0:Fin 3) ∈ J ∧ X 2 ∈ J ∧ X 1 ∉ J := by
+  let : IsDomain (PowerSeries k) := NoZeroDivisors.to_isDomain _
+  refine ⟨RingHom.ker (projectAxis (k := k)),RingHom.ker_isPrime _,?_,?_,?_⟩
+  · change projectAxis (X 0 : Series)=0
+    rw [project_X]; rfl
+  · change projectAxis (X 2 : Series)=0
+    rw [project_X]; rfl
+  · change projectAxis (X 1 : Series)≠0
+    rw [project_X]
+    exact PowerSeries.X_ne_zero
+
 private theorem project_axisSeries (v : S) : projectAxis (axisSeries (1:Fin 3) v)=v := by
   rw [project_apply]; unfold axisSeries
   have hx : HasSubst (fun _ : Unit => (X (1:Fin 3) : Series)) := hasSubst_of_constantCoeff_zero (by simp)

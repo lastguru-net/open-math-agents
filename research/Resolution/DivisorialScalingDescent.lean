@@ -83,13 +83,12 @@ theorem formal_scaling_has_algebraic_divisor (M F : Poly) (ord : (M:Series).orde
   exact ⟨Q,inferInstance,Ideal.comap_mono sub,ht,borderline_order_at_minimal_branch p M F ord J I minimal (-b) ml fc⟩
 
 omit [PerfectField k] in
-/-- The order-p condition at a height-one polynomial prime contradicts
-normality of the monic cover over its local base ring. -/
-theorem not_hasMixedOrderAt_of_normal_divisor (M F : Poly) (Q : Ideal Poly) [Q.IsPrime] (one : Q.height=1)
-    [IsDomain (AdjoinRoot (coverPolynomial p (algebraMap Poly (Localization.AtPrime Q) M)
-      (algebraMap Poly (Localization.AtPrime Q) F)))]
-    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (algebraMap Poly (Localization.AtPrime Q) M)
-      (algebraMap Poly (Localization.AtPrime Q) F)))] : ¬ HasMixedOrderAt p M F Q := by
+/-- Over the local ring of a divisor, its prime generator supplies the
+common scaling forced by full order. -/
+theorem not_hasMixedOrderAt_of_divisor_obstruction (M F : Poly) (Q : Ideal Poly) [Q.IsPrime] (one : Q.height=1)
+    (excludes : NoMixedScalingOn p (maximalIdeal (Localization.AtPrime Q))
+      (algebraMap Poly (Localization.AtPrime Q) M) (algebraMap Poly (Localization.AtPrime Q) F)) :
+    ¬ HasMixedOrderAt p M F Q := by
   let D := Localization.AtPrime Q
   let φ := algebraMap Poly D
   let : CharP D p := charP_of_injective_ringHom (algebraMap k D).injective p
@@ -106,13 +105,26 @@ theorem not_hasMixedOrderAt_of_normal_divisor (M F : Poly) (Q : Ideal Poly) [Q.I
   have neg : (-b)^p = -b^p := by
     simpa only [zero_sub,zero_pow (Fact.out : p.Prime).ne_zero] using sub_pow_char (p := p) (0:D) b
   have nz : φ x ≠ 0 := fun eq => xn ((IsLocalization.injective D Q.primeCompl_le_nonZeroDivisors) (eq.trans (map_zero φ).symm))
-  apply noMixedScalingOn_of_normal p (maximalIdeal D) (maximalIdeal.isMaximal D).ne_top (φ M) (φ F)
+  apply excludes
     (φ x) (principal ▸ Ideal.mem_span_singleton_self _) nz (-b)
   rw [principal,Ideal.span_singleton_pow,Ideal.mem_span_singleton] at hm hf
   refine ⟨hm,?_⟩
   change φ x^p ∣ φ F+(-b)^p-φ M*(-b)
   rw [neg,show φ F + -b^p - φ M * -b = φ F - b^p + φ M*b by ring]
   exact hf
+
+omit [PerfectField k] in
+/-- The order-p condition at a height-one polynomial prime contradicts
+normality of the monic cover over its local base ring. -/
+theorem not_hasMixedOrderAt_of_normal_divisor (M F : Poly) (Q : Ideal Poly) [Q.IsPrime] (one : Q.height=1)
+    [IsDomain (AdjoinRoot (coverPolynomial p (algebraMap Poly (Localization.AtPrime Q) M)
+      (algebraMap Poly (Localization.AtPrime Q) F)))]
+    [IsIntegrallyClosed (AdjoinRoot (coverPolynomial p (algebraMap Poly (Localization.AtPrime Q) M)
+      (algebraMap Poly (Localization.AtPrime Q) F)))] : ¬ HasMixedOrderAt p M F Q := by
+  let D := Localization.AtPrime Q
+  let : CharP D p := charP_of_injective_ringHom (algebraMap k D).injective p
+  exact not_hasMixedOrderAt_of_divisor_obstruction p M F Q one
+    (noMixedScalingOn_of_normal p _ (maximalIdeal.isMaximal D).ne_top _ _)
 
 /-- Checking the polynomial divisors through a formal prime is sufficient
 to exclude every formal scaling in that prime. -/
