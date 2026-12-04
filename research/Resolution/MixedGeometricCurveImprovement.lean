@@ -10,7 +10,8 @@ open AlgebraicGeometry MvPowerSeries Resolution.Inseparable Resolution.PointTran
 universe u v
 variable {k : Type u} [Field k]
 
-private theorem curve_base_division {K : Type v} [Field K] (φ : k →+* K)
+/-- The transformed base coefficient is divisible along every geometric direction. -/
+theorem curve_base_division {K : Type v} [Field K] (φ : k →+* K)
     (i l : Fin 3) (il : i ≠ l) (v : Fin 3 → K) (n : ℕ) (f : TernarySeries k)
     (mem : f ∈ Ideal.span {X l,X i}^n) :
     ∃ g : TernarySeries K, subst (centerVariable {i} l v) (map φ f)=X l^n*g := by
@@ -24,14 +25,14 @@ private theorem curve_base_division {K : Type v} [Field K] (φ : k →+* K)
     simpa only [Finset.coe_singleton,Set.image_insert_eq,Set.image_singleton] using mapped
 
 set_option maxHeartbeats 800000 in
-/-- Suppose both coefficients belong to the p-th power of the ideal of a
-smooth coordinate curve and the prepared constant term has order exactly p.
+/-- Suppose the mixed cover is equimultiple along the coordinate curve, the
+linear term has ordinary order at least p, and the prepared constant has order p.
 On either base-direction chart the divided equation has order below p at
 every prime over the origin, including nonclosed primes. -/
-theorem mixed_curve_chart_all_primes (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+theorem mixed_curve_chart_all_primes_of_linear_order (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
     (M F : TernarySeries k) (i l : Fin 3) (il : i ≠ l)
     (ord : (prepared p F).order=p)
-    (lin : M ∈ Ideal.span {X l,X i}^p) (con : F ∈ Ideal.span {X l,X i}^p) :
+    (highM : p ≤ M.order) (lin : M ∈ Ideal.span {X l,X i}^(p-1)) (con : F ∈ Ideal.span {X l,X i}^p) :
     let R := Polynomial (TernarySeries k)
     let a : R := Polynomial.C (X l)
     let D := affineBlowUpAlgebra (adaptedCurveCenter k i l) a
@@ -44,7 +45,7 @@ theorem mixed_curve_chart_all_primes (p : ℕ) [Fact p.Prime] [CharP k p] [Perfe
   let J := adaptedCurveCenter k i l
   let : CharP (TernarySeries k) p := charP_of_injective_ringHom MvPowerSeries.C_injective p
   have la : (1:TernarySeries k)^(p-1)*M ∈ Ideal.span {X l,X i}^(p-1) := by
-    simpa only [one_pow,one_mul] using (Ideal.pow_le_pow_right (by omega : p-1≤p) lin)
+    simpa only [one_pow,one_mul] using lin
   have ca : (1:TernarySeries k)^p*F-0^p+1^(p-1)*M*0 ∈ Ideal.span {X l,X i}^p := by
     simpa [(Fact.out : p.Prime).ne_zero] using con
   have high : coverPolynomial p M F ∈ J^p := by
@@ -57,12 +58,9 @@ theorem mixed_curve_chart_all_primes (p : ℕ) [Fact p.Prime] [CharP k p] [Perfe
   intro K _ _ _ φ v
   let β := curveSubstitution φ i l v
   obtain ⟨g,hg⟩ := curve_base_division φ i l il v p F con
-  obtain ⟨m0,hm0⟩ := curve_base_division φ i l il v p M lin
+  obtain ⟨m,hm⟩ := curve_base_division φ i l il v (p-1) M lin
   let x : TernarySeries K := X l
-  let m := x*m0
   have pred : x^(p-1)*x=x^p := by rw [← pow_succ,Nat.sub_one_add_one (Fact.out : p.Prime).ne_zero]
-  have hm : subst (centerVariable {i} l v) (map φ M)=x^(p-1)*m := by
-    rw [hm0]; change x^p*m0=x^(p-1)*(x*m0); rw [← mul_assoc,pred]
   have ea : β a=Polynomial.C x := curveSubstitution_exceptional φ i l il v
   have xn : x ≠ 0 := by
     intro z
@@ -84,7 +82,36 @@ theorem mixed_curve_chart_all_primes (p : ℕ) [Fact p.Prime] [CharP k p] [Perfe
   have : IsDomain (TernarySeries K) := NoZeroDivisors.to_isDomain _
   obtain ⟨γ,comp,_,improved⟩ := test (Polynomial (TernarySeries K)) β _ nz
     (ea ▸ curveSubstitution_principal φ i l il v) cmp
-  refine ⟨γ,comp,fun b => improved _ (mixed_curve_ambient_order_drop p i l il v _ g m ?_ hg ⟨m0,rfl⟩ b)⟩
-  rwa [prepared_map_field,order_map_field]
+  refine ⟨γ,comp,fun b => improved _ (curve_ambient_order_drop_of_linear_order p i l il v _ g _ m ?_ ?_ hg hm b)⟩
+  · rwa [prepared_map_field,order_map_field]
+  · rwa [order_map_field]
+
+/-- Suppose both coefficients belong to the p-th power of the ideal of a
+smooth coordinate curve and the prepared constant term has order exactly p.
+On either base-direction chart the divided equation has order below p at
+every prime over the origin, including nonclosed primes. -/
+theorem mixed_curve_chart_all_primes (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (M F : TernarySeries k) (i l : Fin 3) (il : i ≠ l)
+    (ord : (prepared p F).order=p)
+    (lin : M ∈ Ideal.span {X l,X i}^p) (con : F ∈ Ideal.span {X l,X i}^p) :
+    let R := Polynomial (TernarySeries k)
+    let a : R := Polynomial.C (X l)
+    let D := affineBlowUpAlgebra (adaptedCurveCenter k i l) a
+    let h := algebraMap R D
+    ∃ y : D, h (coverPolynomial p M F)=(h a)^p*y ∧
+      ∀ (q : Ideal D) [q.IsPrime], (maximalIdeal (TernarySeries k)).map (h.comp Polynomial.C) ≤ q →
+        h Polynomial.X ∈ q →
+        algebraMap D (Localization.AtPrime q) y ∉ maximalIdeal (Localization.AtPrime q)^p := by
+  have inside : (Ideal.span {X l,X i} : Ideal (TernarySeries k)) ≤ maximalIdeal _ := by
+    rw [maximalIdeal_eq_span_range_X]
+    apply Ideal.span_mono
+    rintro _ (rfl | eq)
+    · exact Set.mem_range_self _
+    · obtain rfl := Set.mem_singleton_iff.mp eq
+      exact Set.mem_range_self _
+  have bound := Ideal.pow_right_mono inside p lin
+  rw [maximalIdeal_eq_span_range_X,mem_span_range_X_pow_iff_le_order] at bound
+  exact mixed_curve_chart_all_primes_of_linear_order p M F i l il ord bound
+    (Ideal.pow_le_pow_right (by omega : p-1≤p) lin) con
 
 end Resolution.ArtinSchreier
