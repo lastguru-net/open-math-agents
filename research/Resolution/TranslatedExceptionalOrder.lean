@@ -63,6 +63,31 @@ theorem localized_slice_order_bound (p : ℕ) [Fact p.Prime] [CharP k p] [Perfec
     refine ⟨by omega,fun _ => sharp,fun _ deg big => ?_⟩
     exact lt_of_le_of_lt sharp (Nat.div_lt_self (by omega) deg)
 
+/-- An entire exceptional polynomial, with no monomial factor removed,
+bounds the order even at rational points. -/
+theorem localized_full_degree (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (g : MvPowerSeries (Fin 2) (Polynomial k)) (i m : ℕ)
+    (nz : coeff (planeIndex i m) g ≠ 0)
+    (prepared : p ∣ i → p ∣ m → ¬ ∃ U : Polynomial k, U^p=coeff (planeIndex i m) g)
+    (P : Polynomial k) (irr : Irreducible P) (degree : 0<P.natDegree) :
+    let I := Ideal.span {P}
+    letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+    let R := Localization.AtPrime I
+    ∀ (z : MvPowerSeries (Fin 2) R) (n : ℕ),
+      coeff (planeIndex i m) (map (algebraMap (Polynomial k) R) g-z^p) ∈ IsLocalRing.maximalIdeal R^n →
+        n ≤ (coeff (planeIndex i m) g).natDegree := by
+  intro I R z n high
+  let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+  let : CharP R p := charP_of_injective_algebraMap (algebraMap k R).injective p
+  let H := coeff (planeIndex i m) g
+  by_cases both : p ∣ i ∧ p ∣ m
+  · rw [map_sub,coeff_map,← MvPowerSeries.map_frobenius_expand p (Fact.out : p.Prime).ne_zero,coeff_map,frobenius_def] at high
+    exact local_order_le_full_degree p P H irr degree (prepared both.1 both.2) _ n high
+  · have fac : coeff (planeIndex i m) g=Polynomial.X^0*H := by simp [H]
+    have sharp := (localized_slice_order_bound p g i m 0 H fac nz prepared P irr degree (Or.inl rfl) z n high).2.1
+    have nondiv : ¬ p ∣ i ∨ ¬ p ∣ m := not_and_or.mp both
+    exact (sharp (nondiv.imp_right Or.inl)).trans (Nat.div_le_self _ _)
+
 /-- A translated chart coefficient at UⁱVᵐ cannot have arbitrarily high
 order at a closed exceptional point. The loss of one is possible only when
 both chart exponents are p-divisible and the resulting order is not. -/

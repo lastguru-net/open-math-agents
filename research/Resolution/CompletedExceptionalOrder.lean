@@ -55,6 +55,28 @@ theorem completed_slice_order_bound {k : Type*} [Field k] [PerfectField k]
   obtain ⟨w,h⟩ := approximate_completed_translation p e (map (algebraMap (Polynomial k) R) g) z
   exact localized_slice_order_bound p g i m a G fac nz prepared P irr degree axis w e (h _ high)
 
+/-- The unfactored exceptional coefficient bounds all completed local
+orders. At a nonrational closed point the bound is strict in degree > 1. -/
+theorem completed_full_degree {k : Type*} [Field k] (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (g : MvPowerSeries (Fin 2) (Polynomial k)) (i m : ℕ)
+    (nz : coeff (planeIndex i m) g ≠ 0)
+    (prepared : p ∣ i → p ∣ m → ¬ ∃ U : Polynomial k, U^p=coeff (planeIndex i m) g)
+    (P : Polynomial k) (irr : Irreducible P) (degree : 0<P.natDegree) :
+    let I := Ideal.span {P}
+    letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+    let R := Localization.AtPrime I
+    let S := AdicCompletion (maximalIdeal R) R
+    let H := coeff (planeIndex i m) g
+    ∀ (z : MvPowerSeries (Fin 2) S) (n : ℕ),
+      coeff (planeIndex i m) (map (algebraMap R S) (map (algebraMap (Polynomial k) R) g)-z^p) ∈ maximalIdeal S^n →
+        n ≤ H.natDegree ∧ (1<P.natDegree → 1<H.natDegree → n<H.natDegree) := by
+  intro I R S H z n high
+  let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+  obtain ⟨w,jet⟩ := approximate_completed_translation p n (map (algebraMap (Polynomial k) R) g) z
+  have fac : coeff (planeIndex i m) g=Polynomial.X^0*H := by simp [H]
+  exact ⟨localized_full_degree p g i m nz prepared P irr degree w n (jet _ high),
+    (completed_slice_order_bound p g i m 0 H fac nz prepared P irr degree (Or.inl rfl) z n high).2.2 rfl⟩
+
 /-- The checked nonrational-point bound continues to hold against a
 translation with arbitrary coefficients in the completion at P. -/
 theorem completed_point_chart_order {k : Type*} [Field k] [PerfectField k]

@@ -149,6 +149,26 @@ theorem derivative_dvd_of_local_square (P H : k[X]) (irr : Irreducible P) :
   rw [Ideal.mem_span_singleton] at out
   exact ((irr.coprime_iff_not_dvd.mpr out).pow_right).dvd_of_dvd_mul_left diff
 
+/-- Without removing a boundary power, comparison with any local pth
+power has order at most the polynomial's degree. -/
+theorem local_order_le_full_degree [Fact p.Prime] [PerfectField k]
+    (P H : k[X]) (irr : Irreducible P) (degree : 0<P.natDegree) (clean : ¬ ∃ G : k[X], G^p=H) :
+    let I := Ideal.span {P}
+    letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+    let R := Localization.AtPrime I
+    ∀ (g : R) (e : ℕ), algebraMap k[X] R H-g^p ∈ IsLocalRing.maximalIdeal R^e → e ≤ H.natDegree := by
+  intro I R g e van
+  let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+  obtain ⟨U,V,hv,cleared⟩ := clear_local_pth_power p I H g e van
+  change V^p*H-U^p ∈ Ideal.span {P}^e at cleared
+  rw [Ideal.span_singleton_pow,Ideal.mem_span_singleton] at cleared
+  have deriv := derivative_ne_zero_of_not_pth_power p H clean
+  have nz : H.natDegree ≠ 0 := fun zero => deriv (derivative_of_natDegree_zero zero)
+  have bound := (exceptional_residue_order_no_boundary p P H U V e irr degree
+    (fun h => hv (Ideal.mem_span_singleton.mpr h)) deriv cleared).1
+  have cut := Nat.div_le_self (H.natDegree-1) P.natDegree
+  omega
+
 /-- At an actual closed point of the exceptional affine line, every local
 correction satisfies the degree bound. In the absence of a boundary factor,
 a nonrational closed point gives a strict improvement for deg F>1. -/
