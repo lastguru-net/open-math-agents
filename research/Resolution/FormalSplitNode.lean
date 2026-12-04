@@ -171,7 +171,7 @@ private theorem on_axis (d : Index) (hy : d 1 = 0) (hz : d 2 = 0) :
   ext i
   fin_cases i <;> simp [hy,hz]
 
-private theorem axis_factor {H : Series k} (hn : H ≠ 0) (ht : H ∈ m^3)
+theorem axis_factor {H : Series k} (hn : H ≠ 0) (ht : H ∈ m^3)
     (axis : ∀ d : Index, (d 1 ≠ 0 ∨ d 2 ≠ 0) → coeff d H = 0) :
     ∃ (n : ℕ) (W : Series k), IsUnit W ∧ H = X 0 ^ (n+3) * W := by
   classical
@@ -216,7 +216,7 @@ private theorem variables_equiv (p : Fin 3 → Series k)
   obtain ⟨e,_,v⟩ := powerSeries_parameter_equiv k p gen
   exact ⟨e,v⟩
 
-private theorem perturbed_generators {U V : Series k} (u : U ∈ m^2) (v : V ∈ m^2)
+theorem perturbed_generators {U V : Series k} (u : U ∈ m^2) (v : V ∈ m^2)
     (w : (Series k)ˣ) :
     Ideal.span (Set.range (![X 0,X 1+U,(w : Series k)*(X 2+V)] : Fin 3 → Series k)) = m := by
   let p : Fin 3 → Series k := ![X 0,X 1+U,(w : Series k)*(X 2+V)]

@@ -163,6 +163,39 @@ theorem zeroOmega_monomial_improvement {n : ℕ} (E : Finset (Fin n)) (f : MvPow
   · obtain ⟨e,clean,ce,eq⟩ := transverse_normal_form p E f cc j free lin
     exact ⟨b+Finsupp.single j 1,1,e,rootPart p f,one_ne_zero,ce,finish _ 1 one_ne_zero e ce eq clean⟩
 
+omit [PerfectField k] in
+/-- A coefficient-field preserving base automorphism and a pth-power
+translation induce the indicated isomorphism of the pure cover rings. -/
+theorem pure_cover_equiv_of_form {n : ℕ} (g f t : MvPowerSeries (Fin n) k)
+    (b : MvPowerSeries (Fin n) k ≃+* MvPowerSeries (Fin n) k)
+    (cb : ∀ a, b (C a) = C a) (rep : f = b g+t^p) :
+    let F := Polynomial.X^p + Polynomial.C g
+    let H := Polynomial.X^p + Polynomial.C f
+    ∃ e : AdjoinRoot F ≃+* AdjoinRoot H,
+      (∀ a : k, e (AdjoinRoot.mk F (Polynomial.C (C a))) = AdjoinRoot.mk H (Polynomial.C (C a))) ∧
+      e (AdjoinRoot.root F) = AdjoinRoot.mk H (Polynomial.X+Polynomial.C t) := by
+  let F := Polynomial.X^p + Polynomial.C g
+  let H := Polynomial.X^p + Polynomial.C f
+  let φ := (Polynomial.mapEquiv b).trans (Polynomial.taylorEquiv t).toRingEquiv
+  have var : φ Polynomial.X = Polynomial.X + Polynomial.C t := by
+    change Polynomial.taylor t (Polynomial.map b.toRingHom Polynomial.X) = _
+    rw [Polynomial.map_X,Polynomial.taylor_X]
+  have const (x) : φ (Polynomial.C x) = Polynomial.C (b x) := by
+    change Polynomial.taylor t (Polynomial.map b.toRingHom (Polynomial.C x)) = _
+    rw [Polynomial.map_C,Polynomial.taylor_C]
+    rfl
+  have : CharP (MvPowerSeries (Fin n) k) p := charP_of_injective_algebraMap (algebraMap k _).injective p
+  have eq : φ F = H := by
+    dsimp only [F,H]
+    rw [map_add,map_pow,var,const,add_pow_char _ _ p,rep,map_add,map_pow]
+    abel
+  have idl : Ideal.span {H} = (Ideal.span {F}).map φ.toRingHom := by
+    rw [Ideal.map_span,Set.image_singleton]
+    exact congrArg (fun x => Ideal.span {x}) eq.symm
+  let e := Ideal.quotientEquiv _ _ φ idl
+  exact ⟨e,fun a => congrArg (AdjoinRoot.mk H) ((const _).trans (congrArg Polynomial.C (cb a))),
+    congrArg (AdjoinRoot.mk H) var⟩
+
 /-- The change of base parameters and the shift in the cover coordinate induce
 an isomorphism on the cover rings over the formal base. The isomorphism
 respects the coefficient field and specifies the image of the cover coordinate. -/
@@ -176,26 +209,6 @@ theorem zeroOmega_cover_equiv {n : ℕ} (E : Finset (Fin n)) (f : MvPowerSeries 
         (∀ a : k, e (AdjoinRoot.mk F (Polynomial.C (C a))) = AdjoinRoot.mk H (Polynomial.C (C a))) ∧
         e (AdjoinRoot.root F) = AdjoinRoot.mk H (Polynomial.X+Polynomial.C t) := by
   obtain ⟨d,c,b,t,nz,cb,rep,red⟩ := zeroOmega_monomial_improvement p E f zero
-  let F := Polynomial.X^p + Polynomial.C (monomial d c : MvPowerSeries (Fin n) k)
-  let H := Polynomial.X^p + Polynomial.C f
-  let φ := (Polynomial.mapEquiv b).trans (Polynomial.taylorEquiv t).toRingEquiv
-  have var : φ Polynomial.X = Polynomial.X + Polynomial.C t := by
-    change Polynomial.taylor t (Polynomial.map b.toRingHom Polynomial.X) = _
-    rw [Polynomial.map_X,Polynomial.taylor_X]
-  have const (g) : φ (Polynomial.C g) = Polynomial.C (b g) := by
-    change Polynomial.taylor t (Polynomial.map b.toRingHom (Polynomial.C g)) = _
-    rw [Polynomial.map_C,Polynomial.taylor_C]
-    rfl
-  have : CharP (MvPowerSeries (Fin n) k) p := charP_of_injective_algebraMap (algebraMap k _).injective p
-  have eq : φ F = H := by
-    dsimp only [F,H]
-    rw [map_add,map_pow,var,const,add_pow_char _ _ p,rep,map_add,map_pow]
-    abel
-  have idl : Ideal.span {H} = (Ideal.span {F}).map φ.toRingHom := by
-    rw [Ideal.map_span,Set.image_singleton]
-    exact congrArg (fun x => Ideal.span {x}) eq.symm
-  let e := Ideal.quotientEquiv _ _ φ idl
-  exact ⟨d,c,t,nz,red,e,fun a => congrArg (AdjoinRoot.mk H) ((const _).trans (congrArg Polynomial.C (cb a))),
-    congrArg (AdjoinRoot.mk H) var⟩
+  exact ⟨d,c,t,nz,red,pure_cover_equiv_of_form p _ f t b cb rep⟩
 
 end Resolution.Inseparable
