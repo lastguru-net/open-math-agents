@@ -1,7 +1,7 @@
 import research.Resolution.QuadrantCurveTermination
 
 /-! Termination of a sequence staying at prepared three-component coordinate
-corners with D below one. Curve divisions translate every supporting point
+corners at a fixed projection height. Curve divisions translate every supporting point
 by the same vector, so the initial lattice gap still bounds the number of
 point centers needed to reach a quadrant. -/
 noncomputable section
@@ -35,16 +35,16 @@ private theorem SelectedCurve.lattice_support {c : BoundaryChart} {s t : Boundar
     apply Prod.ext <;> simp [latticePointAt] <;> ring
   exact ⟨o+δ,ident ▸ shifted⟩
 
-private theorem SelectedCurveRun.lattice_support {c : BoundaryChart} {s t : BoundaryPoint p} {D : ℝ} {n : ℕ}
-    (run : SelectedCurveRun c D n s t) {o : ℝ × ℝ} {scale : ℝ} {h : ι → ℕ × ℕ}
+private theorem CurveChain.lattice_support {s t : BoundaryPoint p} {D : ℝ} {m : ℕ × ℕ}
+    (run : CurveChain D m s t) {o : ℝ × ℝ} {scale : ℝ} {h : ι → ℕ × ℕ}
     (support : SupportsRegion (latticePointAt o scale ∘ h) (s.polygon D)) :
     ∃ o', SupportsRegion (latticePointAt o' scale ∘ h) (t.polygon D) := by
   induction run generalizing o with
   | nil => exact ⟨o,support⟩
   | cons step _ ih => obtain ⟨o',next⟩ := step.lattice_support support; exact ih next
 
-private theorem CornerCurveBlock.lattice_support {c : BoundaryChart} {s t : BoundaryPoint p} {D : ℝ} {n : ℕ}
-    (block : CornerCurveBlock c n s t D) (prep : s.Prepared D) {o : ℝ × ℝ} {scale : ℝ} {h : ι → ℕ × ℕ}
+private theorem MixedCornerBlock.lattice_support {c : BoundaryChart} {s t : BoundaryPoint p} {D : ℝ} {m : ℕ × ℕ}
+    (block : MixedCornerBlock c m s t D) (prep : s.Prepared D) {o : ℝ × ℝ} {scale : ℝ} {h : ι → ℕ × ℕ}
     (support : SupportsRegion (latticePointAt o scale ∘ h) (s.polygon D)) :
     ∃ o', SupportsRegion (latticePointAt o' scale ∘ (c.shear ∘ h)) (t.polygon D) := by
   obtain ⟨mid,point,run⟩ := block
@@ -56,12 +56,12 @@ private theorem CornerCurveBlock.lattice_support {c : BoundaryChart} {s t : Boun
   exact ident ▸ support.corner c
 
 /-- Under any sequence of the two corner charts, interleaved with
-permissible curve divisions on the exceptional axis, the polygon reaches
+permissible curve divisions on either axis, the polygon reaches
 a quadrant. The number of point centers is bounded by the endpoint gap
 of a lattice support of the initial equation. -/
-theorem corner_curve_blocks_reach_quadrant (s : ℕ → BoundaryPoint p) (D : ℚ)
+theorem mixed_corner_blocks_reach_quadrant (s : ℕ → BoundaryPoint p) (D : ℚ)
     (prep : ∀ i, (s i).Prepared D)
-    (blocks : ∀ i, ∃ (c : BoundaryChart) (n : ℕ), CornerCurveBlock c n (s i) (s (i+1)) D) :
+    (blocks : ∀ i, ∃ (c : BoundaryChart) (n : ℕ × ℕ), MixedCornerBlock c n (s i) (s (i+1)) D) :
     ∃ j u, (s j).polygon D=Set.Ici u := by
   classical
   choose c n block using blocks
@@ -91,6 +91,28 @@ theorem corner_curve_blocks_reach_quadrant (s : ℕ → BoundaryPoint p) (D : �
   intro hv
   obtain ⟨x,hx,small,left,right⟩ := support.mem j
   exact ⟨x,hx,small,left.trans hv.1,right.trans hv.2⟩
+
+/-- A sequence of prepared point centers cannot stay forever at
+three-component coordinate corners when the available coordinate curves
+are selected before each new point. No initial polygon shape is required. -/
+theorem not_infinite_mixed_corner_blocks (s : ℕ → BoundaryPoint p) (D : ℚ)
+    (prep : ∀ i, (s i).Prepared D) (offsets : ∀ i, 0 ≤ (s i).boundaryOffsets)
+    (reduced : ∀ i (c : BoundaryChart), (∀ v ∈ (s i).polygon D, c.permitsShift v) →
+      ¬ HasCurveCenterOrder p c.exceptionalIndex (s i).equation.M (s i).equation.F)
+    (blocks : ∀ i, ∃ (c : BoundaryChart) (n : ℕ × ℕ), MixedCornerBlock c n (s i) (s (i+1)) D) : False := by
+  obtain ⟨j,u,shape⟩ := mixed_corner_blocks_reach_quadrant s D prep blocks
+  exact not_infinite_mixed_quadrant_curve_blocks (fun i => s (j+i)) D (fun i => prep _) (fun i => offsets _)
+    ⟨u,shape⟩ (fun i => reduced _) (fun i => blocks _)
+
+/-- The single-axis block case also reaches a quadrant. -/
+theorem corner_curve_blocks_reach_quadrant (s : ℕ → BoundaryPoint p) (D : ℚ)
+    (prep : ∀ i, (s i).Prepared D)
+    (blocks : ∀ i, ∃ (c : BoundaryChart) (n : ℕ), CornerCurveBlock c n (s i) (s (i+1)) D) :
+    ∃ j u, (s j).polygon D=Set.Ici u := by
+  apply mixed_corner_blocks_reach_quadrant s D prep
+  intro i
+  obtain ⟨c,_,b⟩ := blocks i
+  exact ⟨c,b.mixed⟩
 
 /-- A low-D sequence of prepared point centers cannot stay forever at
 three-component coordinate corners when the available coordinate curves

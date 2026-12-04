@@ -145,5 +145,59 @@ theorem CornerCurveBlock.quadrant [Fact p.Prime] {c n} {s t : BoundaryPoint p} {
   refine ⟨polygon.trans (congrArg Set.Ici ?_),offset.trans ?_⟩ <;> cases c <;> apply Prod.ext <;>
     simp [BoundaryChart.subtractOnAxis,BoundaryChart.pointMap,BoundaryChart.offsets,BoundaryChart.afterPointCurves] <;> ring
 
+/-- The number of curve divisions on each transverse axis. -/
+def incrementCurveCount (c : BoundaryChart) (m : ℕ × ℕ) : ℕ × ℕ :=
+  match c with
+  | .second => (m.1+1,m.2)
+  | .third => (m.1,m.2+1)
+
+private def subtractCurves (T : ℝ) (m : ℕ × ℕ) (u : ℝ × ℝ) : ℝ × ℝ :=
+  (u.1-m.1*T,u.2-m.2*T)
+
+private theorem subtractCurves_cons (c : BoundaryChart) (T : ℝ) (m : ℕ × ℕ) (u : ℝ × ℝ) :
+    subtractCurves T m (c.subtractOnAxis T u)=subtractCurves T (incrementCurveCount c m) u := by
+  cases c <;> apply Prod.ext <;> simp [subtractCurves,incrementCurveCount,BoundaryChart.subtractOnAxis] <;> ring
+
+/-- A finite sequence of permissible curve divisions. Consecutive centers
+may use different axes. -/
+inductive CurveChain (D : ℝ) : (ℕ × ℕ) → BoundaryPoint p → BoundaryPoint p → Prop where
+  | nil (s) : CurveChain D (0,0) s s
+  | cons {c s t v m} : SelectedCurve c s t D → CurveChain D m t v → CurveChain D (incrementCurveCount c m) s v
+
+private theorem CurveChain.quadrant [Fact p.Prime] {D : ℝ} {m : ℕ × ℕ} {s t : BoundaryPoint p}
+    (chain : CurveChain D m s t) {u : ℝ × ℝ} (shape : s.polygon D=Set.Ici u) :
+    t.polygon D=Set.Ici (subtractCurves 1 m u) ∧ t.boundaryOffsets=subtractCurves (1-D) m s.boundaryOffsets := by
+  induction chain generalizing u with
+  | nil => simpa [subtractCurves] using shape
+  | cons step _ ih =>
+    obtain ⟨poly,offset⟩ := ih (step.quadrant shape)
+    rw [step.2.2.1,subtractCurves_cons] at offset
+    exact ⟨poly.trans (congrArg Set.Ici (subtractCurves_cons ..)),offset⟩
+
+/-- One point blowup with either coordinate corner, followed by any finite
+sequence of selected curve divisions in either coordinate. -/
+def MixedCornerBlock (c : BoundaryChart) (m : ℕ × ℕ) (s t : BoundaryPoint p) (D : ℝ) : Prop :=
+  ∃ mid, SelectedCorner c s mid D ∧ CurveChain D m mid t
+
+theorem MixedCornerBlock.quadrant [Fact p.Prime] {c m} {s t : BoundaryPoint p} {D : ℝ}
+    (block : MixedCornerBlock c m s t D) (prep : s.Prepared D) {u : ℝ × ℝ} (shape : s.polygon D=Set.Ici u) :
+    t.polygon D=Set.Ici (c.afterChartCurves 1 m u) ∧ t.boundaryOffsets=c.afterChartCurves (1-D) m s.boundaryOffsets := by
+  obtain ⟨mid,point,chain⟩ := block
+  obtain ⟨poly,offset⟩ := chain.quadrant (point.quadrant prep shape)
+  rw [point.2.2.1] at offset
+  refine ⟨poly.trans (congrArg Set.Ici ?_),offset.trans ?_⟩ <;> cases c <;> apply Prod.ext <;>
+    simp [subtractCurves,BoundaryChart.pointMap,BoundaryChart.offsets,BoundaryChart.afterChartCurves] <;> ring
+
+theorem CornerCurveBlock.mixed {c n} {s t : BoundaryPoint p} {D : ℝ} (block : CornerCurveBlock c n s t D) :
+    ∃ m, MixedCornerBlock c m s t D := by
+  obtain ⟨mid,point,run⟩ := block
+  suffices h : ∃ m, CurveChain D m mid t by
+    obtain ⟨m,chain⟩ := h
+    exact ⟨m,mid,point,chain⟩
+  clear point
+  induction run with
+  | nil v => exact ⟨_,.nil v⟩
+  | cons step _ ih => obtain ⟨_,chain⟩ := ih; exact ⟨_,.cons step chain⟩
+
 end BoundaryPoint
 end Resolution.ArtinSchreier

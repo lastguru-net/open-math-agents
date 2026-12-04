@@ -2,7 +2,7 @@ import research.Resolution.BoundaryCornerSequence
 
 /-! Termination of the two-axis numerical transitions of Cossart–Piltant
 6.17(b) on a quadrant, including arbitrary intervening curve centers on
-the selected exceptional axis. Coordinates are expressed in lattice units. -/
+either transverse axis. Coordinates are expressed in lattice units. -/
 namespace Resolution.ArtinSchreier
 
 namespace BoundaryChart
@@ -17,8 +17,8 @@ exceptional coordinate. The inequalities retain only what is needed for
 termination. N is one unit of projected abscissa and K corresponds to 1-D. -/
 def ReducedPointStep (c : BoundaryChart) (N K : ℤ) (a d b e : ℤ × ℤ) : Prop :=
   match c with
-  | .second => b.1 ≤ a.1+a.2-N ∧ b.2=a.2 ∧ e.1 ≤ d.1+d.2-K ∧ e.2=d.2
-  | .third => b.1=a.1 ∧ b.2 ≤ a.1+a.2-N ∧ e.1=d.1 ∧ e.2 ≤ d.1+d.2-K
+  | .second => b.1 ≤ a.1+a.2-N ∧ b.2 ≤ a.2 ∧ e.1 ≤ d.1+d.2-K ∧ e.2 ≤ d.2
+  | .third => b.1 ≤ a.1 ∧ b.2 ≤ a.1+a.2-N ∧ e.1 ≤ d.1 ∧ e.2 ≤ d.1+d.2-K
 
 /-- An integer bound for the remaining number of point centers. Its three
 cases correspond to two small abscissae, two small boundary offsets, or
