@@ -56,6 +56,26 @@ theorem projected_ordinate_lattice (p : ℕ) (hp : 1<p) (N : ℕ)
   · exact coefficient_ordinate_lattice p (p-1) N c (by omega) (by omega) (by omega) cap (v 0) (v 2) D e dc h ec front
   · exact coefficient_ordinate_lattice p p N c (by omega) (by omega) le_rfl cap (v 0) (v 2) D e dc h ec front
 
+/-- The leftmost projected abscissa is on the same uniform lattice when
+the first transverse offset has integral p-multiple. -/
+theorem projected_abscissa_lattice (p : ℕ) (hp : 1<p) (N : ℕ)
+    (M F : MvPowerSeries (Fin 3) k) (D d e : ℝ)
+    (integral : ∃ c : ℕ, c ≤ N ∧ (p:ℝ)*D=c) (offset : ∃ h : ℤ, (p:ℝ)*d=h)
+    (axis : ∀ x ∈ polyhedron p M F, d ≤ x 1)
+    (total : ∀ x ∈ polyhedron p M F, D+d+e ≤ x 0+x 1+x 2)
+    (slice : ∃ x ∈ polyhedron p M F, x 0<D) :
+    let P := projectedRegion (polyhedron p M F) D d e
+    ∃ n : ℤ, (((p*N).factorial:ℕ):ℝ)*sInf (Prod.fst '' P)=n := by
+  intro P
+  obtain ⟨c,cap,dc⟩ := integral
+  obtain ⟨h,ec⟩ := offset
+  obtain ⟨x,_,front,source,left,_⟩ := projected_vertical_vertex p M F D d e axis total slice
+  change _=sInf (Prod.fst '' P) at left
+  rw [← left]
+  rcases source with ⟨v,_,rfl⟩ | ⟨v,_,rfl⟩
+  · exact coefficient_ordinate_lattice p (p-1) N c (by omega) (by omega) (by omega) cap (v 0) (v 1) D d dc h ec front
+  · exact coefficient_ordinate_lattice p p N c (by omega) (by omega) le_rfl cap (v 0) (v 1) D d dc h ec front
+
 /-- A nonnegative, nonincreasing sequence on one such grid has a constant
 tail. In particular any transitions imposing strict descent end before
 some finite index. -/
