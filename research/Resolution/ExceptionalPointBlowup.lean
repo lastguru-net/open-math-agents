@@ -52,15 +52,14 @@ def HasPolynomialPointBlowup (p : ℕ) (g F : A) (r : k) : Prop :=
   ∀ x : affineBlowUp J, ∃ v : dirs,
     x∈(affineBlowUp.chart J ⟨v,Ideal.subset_span (Set.mem_insert_of_mem _ v.2)⟩).opensRange
 
-theorem point_blowup_of_closed_order (p : ℕ) [Fact p.Prime] [CharP k p] (g F : A) (r : k)
+/-- The order-p condition at the formal closed point supplies the two
+ordinary polynomial ideal powers for its algebraic point blowup. -/
+theorem point_order_coefficients (p : ℕ) [Fact p.Prime] [CharP k p] (g F : A) (r : k)
     (power : coverPolynomial p (g:S) (F:S)∈(LocalPolynomialOrder.center (maximalIdeal S) (C r))^p) :
-    HasPolynomialPointBlowup p g F r := by
-  let m := MvPolynomial.idealOfVars (Fin 3) k
-  let t := (MvPolynomial.C r:A)
-  let f := coverPolynomial p g F
-  let π := AdjoinRoot.mk f
-  let i := AdjoinRoot.of f
-  let K := ordinateCurveIdeal m 1 (-t)
+    let m := MvPolynomial.idealOfVars (Fin 3) k
+    let t := (MvPolynomial.C r:A)
+    (1:A)^(p-1)*g∈m^(p-1) ∧ (1:A)^p*F-(-t)^p+1^(p-1)*g*(-t)∈m^p := by
+  intro m t
   let O := LocalPolynomialOrder.center (maximalIdeal S) (C r)
   let : CharP S p := charP_of_injective_ringHom MvPowerSeries.C_injective p
   have high := (LocalPolynomialOrder.mem_local_pow_iff O _ p).mpr power
@@ -77,6 +76,18 @@ theorem point_blowup_of_closed_order (p : ℕ) [Fact p.Prime] [CharP k p] (g F :
     rw [show (algebraMap A S) t=C r from MvPolynomial.coe_C r]
     change (F:S)+(C r)^p+(g:S)* -(C r)∈maximalIdeal S^p
     convert hc using 1; ring
+  exact ⟨lin,con⟩
+
+theorem point_blowup_of_closed_order (p : ℕ) [Fact p.Prime] [CharP k p] (g F : A) (r : k)
+    (power : coverPolynomial p (g:S) (F:S)∈(LocalPolynomialOrder.center (maximalIdeal S) (C r))^p) :
+    HasPolynomialPointBlowup p g F r := by
+  let m := MvPolynomial.idealOfVars (Fin 3) k
+  let t := (MvPolynomial.C r:A)
+  let f := coverPolynomial p g F
+  let π := AdjoinRoot.mk f
+  let i := AdjoinRoot.of f
+  let K := ordinateCurveIdeal m 1 (-t)
+  obtain ⟨lin,con⟩ := point_order_coefficients p g F r power
   have blow := mixed_center_blowup A p g F (Set.range MvPolynomial.X) 1 (-t) lin con
   have fk : f∈K := Ideal.pow_le_self (Fact.out : p.Prime).ne_zero (by simpa using blow.1 : f∈K^p)
   let h := MvPolynomial.constantCoeff.comp (Polynomial.evalRingHom t)
