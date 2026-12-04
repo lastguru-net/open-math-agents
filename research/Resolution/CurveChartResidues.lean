@@ -180,6 +180,45 @@ private theorem exists_algebraically_closed_residue (A : Type u) [CommRing A] (q
   refine ⟨AlgebraicClosure q.ResidueField,inferInstance,inferInstance,ι.comp (algebraMap A q.ResidueField),fun x => ?_⟩
   rw [RingHom.comp_apply,_root_.map_eq_zero,Ideal.algebraMap_residueField_eq_zero]
 
+/-- Every prime in the closed fiber is the kernel of evaluation at two
+coordinates in an algebraically closed extension of the residue field. -/
+theorem curve_chart_geometric_prime {k : Type u} [Field k] (p : ℕ) [Fact p.Prime] [CharP k p]
+    (i l : Fin 3) (il : i ≠ l) :
+    let R := Polynomial (TernarySeries k)
+    let a : R := Polynomial.C (X l)
+    let D := affineBlowUpAlgebra (adaptedCurveCenter k i l) a
+    let h := algebraMap R D
+    ∀ (q : Ideal D) [q.IsPrime], (maximalIdeal (TernarySeries k)).map (h.comp Polynomial.C) ≤ q →
+      h Polynomial.X ∈ q →
+      ∃ (K : Type u) (_ : Field K) (_ : CharP K p) (_ : IsAlgClosed K) (φ : k →+* K) (v : Fin 3 → K) (b : K),
+        ∀ (γ : D →+* Polynomial (TernarySeries K)), γ.comp h=curveSubstitution φ i l v →
+          RingHom.ker ((chartValue b).comp γ)=q := by
+  intro R a D h q _ fiber atZ
+  obtain ⟨K,field,closed,ρ,ker⟩ := exists_algebraically_closed_residue D q
+  let φ := (ρ.comp h).comp (Polynomial.C.comp (C : k →+* TernarySeries k))
+  have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr (by
+    rw [← map_natCast φ,CharP.cast_eq_zero,map_zero])
+  have lift (s : TernarySeries k) : ρ (h (Polynomial.C s)) = φ (constantCoeff s) := by
+    let μ := (ρ.comp h).comp Polynomial.C
+    have diff : s-C (constantCoeff s) ∈ maximalIdeal (TernarySeries k) := by
+      rw [mem_maximalIdeal,mem_nonunits_iff,isUnit_iff_constantCoeff,map_sub,constantCoeff_C,sub_self]
+      exact not_isUnit_zero
+    have z : μ (s-C (constantCoeff s)) = 0 := (ker _).mpr (fiber (Ideal.mem_map_of_mem _ diff))
+    exact sub_eq_zero.mp ((map_sub μ _ _).symm.trans z)
+  obtain ⟨v,b,recover⟩ := curve_chart_residue φ i l il ρ lift ((ker _).mpr atZ)
+  refine ⟨K,field,inferInstance,closed,φ,v,b,fun γ comp => ?_⟩
+  rw [recover γ comp]
+  exact Ideal.ext fun x => ker x
+
+theorem chartValue_ker {D K : Type*} [CommRing D] [Field K]
+    (b : K) (γ : D →+* Polynomial (TernarySeries K)) :
+    (LocalPolynomialOrder.center (maximalIdeal (TernarySeries K)) (C b)).comap γ =
+      RingHom.ker ((chartValue b).comp γ) := by
+  ext x
+  change Polynomial.eval (C b) (γ x) ∈ maximalIdeal (TernarySeries K) ↔ _
+  rw [mem_maximalIdeal,mem_nonunits_iff,isUnit_iff_constantCoeff,isUnit_iff_ne_zero,not_not]
+  rfl
+
 /-- Geometric substitutions detecting small order at every ordinate detect it at
 all primes on the exceptional fiber of the adapted curve chart. -/
 theorem curve_chart_all_primes_of_directions {k : Type u} [Field k] (p : ℕ) [Fact p.Prime] [CharP k p]
@@ -196,27 +235,9 @@ theorem curve_chart_all_primes_of_directions {k : Type u} [Field k] (p : ℕ) [F
         h Polynomial.X ∈ q →
         algebraMap D (Localization.AtPrime q) y ∉ maximalIdeal (Localization.AtPrime q)^p := by
   intro R a D h y test q _ fiber atZ
-  obtain ⟨K,field,closed,ρ,ker⟩ := exists_algebraically_closed_residue D q
-  let φ := (ρ.comp h).comp (Polynomial.C.comp (C : k →+* TernarySeries k))
-  have : CharP K p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr (by
-    rw [← map_natCast φ,CharP.cast_eq_zero,map_zero])
-  have lift (s : TernarySeries k) : ρ (h (Polynomial.C s)) = φ (constantCoeff s) := by
-    let μ := (ρ.comp h).comp Polynomial.C
-    have diff : s-C (constantCoeff s) ∈ maximalIdeal (TernarySeries k) := by
-      rw [mem_maximalIdeal,mem_nonunits_iff,isUnit_iff_constantCoeff,map_sub,constantCoeff_C,sub_self]
-      exact not_isUnit_zero
-    have z : μ (s-C (constantCoeff s)) = 0 := (ker _).mpr (fiber (Ideal.mem_map_of_mem _ diff))
-    exact sub_eq_zero.mp ((map_sub μ _ _).symm.trans z)
-  obtain ⟨v,b,recover⟩ := curve_chart_residue φ i l il ρ lift ((ker _).mpr atZ)
+  obtain ⟨K,_,_,_,φ,v,b,recover⟩ := curve_chart_geometric_prime p i l il q fiber atZ
   obtain ⟨γ,comp,small⟩ := test K φ v
-  let Q := LocalPolynomialOrder.center (maximalIdeal (TernarySeries K)) (C b)
-  have prime : Q.comap γ = q := by
-    ext x
-    change Polynomial.eval (C b) (γ x) ∈ maximalIdeal (TernarySeries K) ↔ x ∈ q
-    rw [mem_maximalIdeal,mem_nonunits_iff,isUnit_iff_constantCoeff,isUnit_iff_ne_zero,not_not]
-    change ((chartValue b).comp γ) x = 0 ↔ x ∈ q
-    rw [recover γ comp]
-    exact ker x
+  have prime := (chartValue_ker b γ).trans (recover γ comp)
   exact prime ▸ small (C b)
 
 /-- On either base-direction chart the divided equation has order strictly
