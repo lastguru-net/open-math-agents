@@ -13,11 +13,12 @@ open IsLocalRing TensorProduct
 open scoped TensorProduct
 universe u v
 
-/-- If a prime extends to the given prime along a flat map, every order
-test in their local rings has the same result on elements of the source. -/
-theorem local_order_iff_of_extended_prime {D T : Type*} [CommRing D] [CommRing T]
+/-- Local orders agree under a flat map when the extended prime generates
+the maximal ideal after localization at the chosen branch. -/
+theorem local_order_iff_of_locally_extended_prime {D T : Type*} [CommRing D] [CommRing T]
     (j : D →+* T) (flat : j.Flat) (P : Ideal T) [P.IsPrime]
-    (extended : (P.comap j).map j = P) (f : D) (r : ℕ) :
+    (extended : ((P.comap j).map j).map (algebraMap T (Localization.AtPrime P)) =
+      maximalIdeal (Localization.AtPrime P)) (f : D) (r : ℕ) :
     algebraMap T (Localization.AtPrime P) (j f) ∈ maximalIdeal (Localization.AtPrime P)^r ↔
       algebraMap D (Localization.AtPrime (P.comap j)) f ∈ maximalIdeal (Localization.AtPrime (P.comap j))^r := by
   let q := P.comap j
@@ -27,8 +28,8 @@ theorem local_order_iff_of_extended_prime {D T : Type*} [CommRing D] [CommRing T
   have comp : g.comp (algebraMap D L) = (algebraMap T M).comp j :=
     RingHom.ext (Localization.localRingHom_to_map q P j rfl)
   have mg : (maximalIdeal L).map g = maximalIdeal M := by
-    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal q L,Ideal.map_map,comp,← Ideal.map_map,extended]
-    exact IsLocalization.AtPrime.map_eq_maximalIdeal P M
+    rw [← IsLocalization.AtPrime.map_eq_maximalIdeal q L,Ideal.map_map,comp,← Ideal.map_map]
+    exact extended
   let := g.toAlgebra
   have : IsLocalHom (algebraMap L M) := Localization.isLocalHom_localRingHom q P j rfl
   have : Module.Flat L M := flat.localRingHom P q rfl
@@ -36,6 +37,16 @@ theorem local_order_iff_of_extended_prime {D T : Type*} [CommRing D] [CommRing T
   rw [← Localization.localRingHom_to_map q P j rfl,← mg,← Ideal.map_pow]
   change algebraMap D L f ∈ (((maximalIdeal L)^r).map (algebraMap L M)).comap (algebraMap L M) ↔ _
   rw [Ideal.comap_map_eq_self_of_faithfullyFlat]
+
+/-- If a prime extends to the given prime along a flat map, every order
+test in their local rings has the same result on elements of the source. -/
+theorem local_order_iff_of_extended_prime {D T : Type*} [CommRing D] [CommRing T]
+    (j : D →+* T) (flat : j.Flat) (P : Ideal T) [P.IsPrime]
+    (extended : (P.comap j).map j = P) (f : D) (r : ℕ) :
+    algebraMap T (Localization.AtPrime P) (j f) ∈ maximalIdeal (Localization.AtPrime P)^r ↔
+      algebraMap D (Localization.AtPrime (P.comap j)) f ∈ maximalIdeal (Localization.AtPrime (P.comap j))^r := by
+  apply local_order_iff_of_locally_extended_prime j flat P
+  rw [extended,IsLocalization.AtPrime.map_eq_maximalIdeal]
 
 variable (A : Type u) [CommRing A] (I : Ideal A)
     (D : Type v) [CommRing D] [Algebra A D]
