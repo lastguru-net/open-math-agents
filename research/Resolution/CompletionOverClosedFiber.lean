@@ -16,10 +16,10 @@ universe u v
 variable (A : Type u) [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
     (D : Type v) [CommRing D] [Algebra A D]
 
-private theorem approximation_in_completion (b : AdicCompletion (maximalIdeal A) A) (n : ℕ) :
-    ∃ a : A, b - algebraMap A _ a ∈ ((maximalIdeal A)^n).map (algebraMap A _) := by
-  let m := maximalIdeal A
-  let B := AdicCompletion m A
+omit [IsLocalRing A] in
+/-- Every class of the I-adic completion modulo an ideal power has a representative in A. -/
+theorem approximation_in_completion (m : Ideal A) (b : AdicCompletion m A) (n : ℕ) :
+    ∃ a : A, b - algebraMap A _ a ∈ (m^n).map (algebraMap A _) := by
   obtain ⟨a,ha⟩ := Ideal.Quotient.mk_surjective (b.val n)
   refine ⟨a,?_⟩
   rw [← Submodule.restrictScalars_mem A,← Ideal.smul_top_eq_map,
@@ -44,7 +44,7 @@ theorem ringHom_ext_from_completion {S : Type v} [CommRing S] (J : Ideal S) [IsH
   apply DFunLike.coe_injective
   apply IsHausdorff.funext' J
   intro n x
-  obtain ⟨a,ha⟩ := approximation_in_completion A x n
+  obtain ⟨a,ha⟩ := approximation_in_completion A (maximalIdeal A) x n
   have approx (h : AdicCompletion m A →+* S) (H : m.map (h.comp ι) ≤ J) :
       Ideal.Quotient.mk (J^n) (h x) = Ideal.Quotient.mk (J^n) (h (ι a)) := by
     apply Ideal.Quotient.eq.mpr
@@ -82,7 +82,7 @@ theorem closed_fiber_powers (q : Ideal D) (liesOver : (maximalIdeal A).map (alge
     induction y using TensorProduct.induction_on with
     | zero => exact ⟨0,by simp⟩
     | tmul d b =>
-      obtain ⟨a,ha⟩ := approximation_in_completion A b n
+      obtain ⟨a,ha⟩ := approximation_in_completion A (maximalIdeal A) b n
       refine ⟨d * algebraMap A D a,?_⟩
       have prod : d ⊗ₜ[A] b = j d * ι b := by
         change _ = (d ⊗ₜ[A] (1 : B)) * ((1 : D) ⊗ₜ[A] b)
