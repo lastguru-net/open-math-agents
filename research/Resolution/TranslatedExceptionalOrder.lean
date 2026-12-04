@@ -30,6 +30,39 @@ private theorem local_unchanged_bound (P F : Polynomial k) (a e : ℕ)
   rw [Polynomial.natDegree_pow] at small
   exact (Nat.le_div_iff_mul_le degree).mpr small
 
+/-- The exceptional order bound only needs preparation of the selected
+polynomial slice when both chart exponents are divisible by p. -/
+theorem localized_slice_order_bound (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
+    (g : MvPowerSeries (Fin 2) (Polynomial k))
+    (i m a : ℕ) (G : Polynomial k) (fac : coeff (planeIndex i m) g = Polynomial.X^a*G) (nz : G ≠ 0)
+    (prepared : p ∣ i → p ∣ m → ¬ ∃ U : Polynomial k, U^p=coeff (planeIndex i m) g)
+    (P : Polynomial k) (irr : Irreducible P) (degree : 0 < P.natDegree) (axis : a=0 ∨ ¬ P ∣ Polynomial.X) :
+    let I := Ideal.span {P}
+    letI : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+    let R := Localization.AtPrime I
+    ∀ (z : MvPowerSeries (Fin 2) R) (e : ℕ),
+      coeff (planeIndex i m) (map (algebraMap (Polynomial k) R) g-z^p) ∈ IsLocalRing.maximalIdeal R^e →
+      e ≤ 1+G.natDegree/P.natDegree ∧ ((¬ p ∣ i ∨ ¬ p ∣ m ∨ p ∣ e) → e ≤ G.natDegree/P.natDegree) ∧
+      (a=0 → 1 < P.natDegree → 1 < G.natDegree → e < G.natDegree) := by
+  intro I R z e vanish
+  let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
+  have : CharP R p := charP_of_injective_algebraMap (algebraMap k R).injective p
+  have hp := (Fact.out : p.Prime).ne_zero
+  rw [map_sub,coeff_map,fac,← MvPowerSeries.map_frobenius_expand p hp,coeff_map,frobenius_def] at vanish
+  by_cases both : p ∣ i ∧ p ∣ m
+  · have hclean := prepared both.1 both.2
+    rw [fac] at hclean
+    obtain ⟨weak,sharp,improve⟩ := local_exceptional_residue_order p P G a irr degree axis hclean _ e vanish
+    exact ⟨weak,fun h => sharp ((h.resolve_left (not_not.mpr both.1)).resolve_left (not_not.mpr both.2)),improve⟩
+  · have off : coeff (planeIndex i m) (expand p hp z) = 0 := by
+      by_cases di : p ∣ i
+      · exact coeff_expand_of_not_dvd p hp z (i := 1) (fun dm => both ⟨di,dm⟩)
+      · exact coeff_expand_of_not_dvd p hp z (i := 0) di
+    rw [off,zero_pow hp,sub_zero] at vanish
+    have sharp := local_unchanged_bound P G a e irr degree axis nz vanish
+    refine ⟨by omega,fun _ => sharp,fun _ deg big => ?_⟩
+    exact lt_of_le_of_lt sharp (Nat.div_lt_self (by omega) deg)
+
 /-- A translated chart coefficient at UⁱVᵐ cannot have arbitrarily high
 order at a closed exceptional point. The loss of one is possible only when
 both chart exponents are p-divisible and the resulting order is not. -/
@@ -45,25 +78,9 @@ theorem translated_point_chart_order (p : ℕ) [Fact p.Prime] [CharP k p] [Perfe
       coeff (planeIndex i m) (map (algebraMap (Polynomial k) R) g-z^p) ∈ IsLocalRing.maximalIdeal R^e →
       e ≤ 1+G.natDegree/P.natDegree ∧ ((¬ p ∣ i ∨ ¬ p ∣ m ∨ p ∣ e) → e ≤ G.natDegree/P.natDegree) ∧
       (a=0 → 1 < P.natDegree → 1 < G.natDegree → e < G.natDegree) := by
-  intro I R z e vanish
-  let : I.IsMaximal := PrincipalIdealRing.isMaximal_of_irreducible irr
-  have : CharP R p := charP_of_injective_algebraMap (algebraMap k R).injective p
-  have hp := (Fact.out : p.Prime).ne_zero
-  rw [map_sub,coeff_map,fac,← MvPowerSeries.map_frobenius_expand p hp,coeff_map,frobenius_def] at vanish
-  by_cases both : p ∣ i ∧ p ∣ m
-  · have hn : coeff (planeIndex i m) g ≠ 0 := fac ▸ mul_ne_zero (pow_ne_zero _ Polynomial.X_ne_zero) nz
-    have hclean := exceptional_slice_not_pth_power p f clean g pull i m both.1 both.2 hn
-    rw [fac] at hclean
-    obtain ⟨weak,sharp,improve⟩ := local_exceptional_residue_order p P G a irr degree axis hclean _ e vanish
-    exact ⟨weak,fun h => sharp ((h.resolve_left (not_not.mpr both.1)).resolve_left (not_not.mpr both.2)),improve⟩
-  · have off : coeff (planeIndex i m) (expand p hp z) = 0 := by
-      by_cases di : p ∣ i
-      · exact coeff_expand_of_not_dvd p hp z (i := 1) (fun dm => both ⟨di,dm⟩)
-      · exact coeff_expand_of_not_dvd p hp z (i := 0) di
-    rw [off,zero_pow hp,sub_zero] at vanish
-    have sharp := local_unchanged_bound P G a e irr degree axis nz vanish
-    refine ⟨by omega,fun _ => sharp,fun _ deg big => ?_⟩
-    exact lt_of_le_of_lt sharp (Nat.div_lt_self (by omega) deg)
+  have hn : coeff (planeIndex i m) g ≠ 0 := fac ▸ mul_ne_zero (pow_ne_zero _ Polynomial.X_ne_zero) nz
+  exact localized_slice_order_bound p g i m a G fac nz
+    (fun di dm => exceptional_slice_not_pth_power p f clean g pull i m di dm hn) P irr degree axis
 
 /-- Starting with the original series, construct the point chart and bound
 its translated coefficients in terms of their original total degree and
