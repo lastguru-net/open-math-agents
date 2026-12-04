@@ -51,7 +51,7 @@ theorem initialPolynomial_homogeneous (f : MvPowerSeries σ k) {m : ℕ} (ord : 
   rw [ord,ENat.toNat_natCast]
   exact MvPolynomial.homogeneousComponent_isHomogeneous _ _
 
-private theorem shear_initial_coeff (j : σ) (a : σ → k) (f : MvPowerSeries σ k)
+theorem shear_initial_coeff (j : σ) (a : σ → k) (f : MvPowerSeries σ k)
     {m : ℕ} (ord : f.order = m) (v : σ →₀ ℕ) (deg : v.degree = m) :
     MvPolynomial.coeff v (shearPoly j a (initialPolynomial f)) = coeff v (subst (shearVariable j a) f) := by
   have tail : ((m+1 : ℕ) : ℕ∞) ≤ (f-(initialPolynomial f : MvPowerSeries σ k)).order := by
