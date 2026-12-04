@@ -98,7 +98,7 @@ theorem exists_chart_division (T : Finset σ) (j : σ) (hj : j ∉ T) (n : ℕ) 
 variable (p : ℕ) [Fact p.Prime] [CharP k p] [PerfectField k]
 
 omit [Fintype σ] [DecidableEq σ] in
-private theorem prepared_of_clean (f : MvPowerSeries σ k) (clean : ∀ d, coeff (p • d) f = 0) :
+theorem prepared_of_clean (f : MvPowerSeries σ k) (clean : ∀ d, coeff (p • d) f = 0) :
     prepared p f = f := by
   ext d
   by_cases hit : d ∈ Set.range (fun e : σ →₀ ℕ => p • e)
