@@ -37,7 +37,8 @@ theorem polynomial_monic (m : ℕ) (f : Fin m → P σ k) :
   exact ⟨(Polynomial.monic_X_pow m).add_of_left lt,Polynomial.natDegree_eq_of_degree_eq_some
     ((Polynomial.degree_add_eq_left_of_degree_lt lt).trans main)⟩
 
-private theorem chart_dvd (S : Set σ) (j : σ) (n : ℕ) {g : P σ k} (hg : g ∈ coordinateIdeal k S ^ n) :
+/-- On a coordinate chart, order along the center gives divisibility by the exceptional parameter. -/
+theorem chart_dvd (S : Set σ) (j : σ) (n : ℕ) {g : P σ k} (hg : g ∈ coordinateIdeal k S ^ n) :
     (X j)^n ∣ chartSubst k S j g := by
   classical
   let β := (chartSubst k S j).toRingHom
