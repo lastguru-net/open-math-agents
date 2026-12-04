@@ -83,23 +83,18 @@ private theorem ordinary_powers_of_local_center {A : Type*} [CommRing A] (P : Id
   rw [Ideal.map_pow,show (LocalPolynomialOrder.center P t).map e.toRingHom=J₀ from mapped] at mem
   exact ⟨e s,ne,(map_mul e s f) ▸ mem⟩
 
-/-- At every persistent order-p prime over an exceptional curve, the
-ordinate is a formal function on the regular graph, the base quotient is
-a one-variable formal series ring, and the graph is a permissible center. -/
-theorem persistent_exceptional_curve_permissible (p : ℕ) [Fact p.Prime] [CharP k p]
-    (i j : Fin 3) (ij : i≠j) (a : Base i) (M g F : S) (ord : M.order=(p-1:ℕ))
-    (div : sectionPull i j a M=X j^(p-1)*g) (same : g.order=(p-1:ℕ)) :
-    ∃ b : Base i, constantCoeff b=0 ∧ ∀ (Q : Ideal (Polynomial S)) [Q.IsPrime],
-      (Q.comap Polynomial.C).height≤2 → Polynomial.C (X j)∈Q →
-      algebraMap _ (Localization.AtPrime Q) (coverPolynomial p g F) ∈ (maximalIdeal (Localization.AtPrime Q))^p →
-      let P := Q.comap Polynomial.C
-      P=Ideal.span {X j,X i+transverseBase i b} ∧ Nonempty ((S ⧸ P) ≃+* PowerSeries k) ∧
-        ∃ t : S, Q=LocalPolynomialOrder.center P t ∧ g∈P^(p-1) ∧ t^p-g*t+F∈P^p := by
-  obtain ⟨b,zero,all⟩ := persistent_mixed_cover_prime_graph p i j ij a M g F ord div same
+/-- Local order on a regular graph gives ordinary ideal-power conditions
+for both coefficients after lifting the ordinate from the curve. -/
+theorem mixed_cover_powers_on_graph (p : ℕ) [Fact p.Prime] [CharP k p]
+    (i j : Fin 3) (ij : i≠j) (b : Base i) (zero : constantCoeff b=0) (g F : S)
+    (Q : Ideal (Polynomial S)) [Q.IsPrime] (base : Q.comap Polynomial.C=Ideal.span {X j,X i+transverseBase i b})
+    (high : algebraMap _ (Localization.AtPrime Q) (coverPolynomial p g F) ∈ (maximalIdeal (Localization.AtPrime Q))^p) :
+    let P := Q.comap Polynomial.C
+    Nonempty ((S ⧸ P) ≃+* PowerSeries k) ∧ ∃ t : S, Q=LocalPolynomialOrder.center P t ∧
+      g∈P^(p-1) ∧ t^p-g*t+F∈P^p := by
+  intro P
+  change P=Ideal.span {X j,X i+transverseBase i b} at base
   obtain ⟨⟨iso⟩,cancel⟩ := graph_curve_powers i j ij b zero
-  refine ⟨b,zero,?_⟩
-  intro Q prime height exc high P
-  have base : P=Ideal.span {X j,X i+transverseBase i b} := all Q height exc high
   let e := (Ideal.quotEquivOfEq base).trans iso
   have normal : IsIntegrallyClosed (S ⧸ P) := IsIntegrallyClosed.of_equiv e.symm
   have cp : CharP S p := charP_of_injective_ringHom MvPowerSeries.C_injective p
@@ -116,9 +111,27 @@ theorem persistent_exceptional_curve_permissible (p : ℕ) [Fact p.Prime] [CharP
   rw [shift] at jets
   let c := t^p-g*t+F
   change ∀ n, (coverPolynomial p g c).coeff n∈P^(p-n) at jets
-  refine ⟨base,⟨e⟩,t,center,?_,?_⟩
+  refine ⟨⟨e⟩,t,center,?_,?_⟩
   · simpa [coverPolynomial,Polynomial.coeff_X_pow,show 1≠p by omega] using jets 1
   · change c∈P^p
     simpa [coverPolynomial,Polynomial.coeff_X_pow,show 0≠p by omega] using jets 0
+
+/-- At every persistent order-p prime over an exceptional curve, the
+ordinate is a formal function on the regular graph, the base quotient is
+a one-variable formal series ring, and the graph is a permissible center. -/
+theorem persistent_exceptional_curve_permissible (p : ℕ) [Fact p.Prime] [CharP k p]
+    (i j : Fin 3) (ij : i≠j) (a : Base i) (M g F : S) (ord : M.order=(p-1:ℕ))
+    (div : sectionPull i j a M=X j^(p-1)*g) (same : g.order=(p-1:ℕ)) :
+    ∃ b : Base i, constantCoeff b=0 ∧ ∀ (Q : Ideal (Polynomial S)) [Q.IsPrime],
+      (Q.comap Polynomial.C).height≤2 → Polynomial.C (X j)∈Q →
+      algebraMap _ (Localization.AtPrime Q) (coverPolynomial p g F) ∈ (maximalIdeal (Localization.AtPrime Q))^p →
+      let P := Q.comap Polynomial.C
+      P=Ideal.span {X j,X i+transverseBase i b} ∧ Nonempty ((S ⧸ P) ≃+* PowerSeries k) ∧
+        ∃ t : S, Q=LocalPolynomialOrder.center P t ∧ g∈P^(p-1) ∧ t^p-g*t+F∈P^p := by
+  obtain ⟨b,zero,all⟩ := persistent_mixed_cover_prime_graph p i j ij a M g F ord div same
+  refine ⟨b,zero,?_⟩
+  intro Q prime height exc high P
+  have base : P=Ideal.span {X j,X i+transverseBase i b} := all Q height exc high
+  exact ⟨base,mixed_cover_powers_on_graph p i j ij b zero g F Q base high⟩
 
 end Resolution.ArtinSchreier
