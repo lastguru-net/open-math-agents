@@ -108,6 +108,25 @@ theorem first_ordinate_section_nonempty {k : Type*} [Field k] (p : ℕ)
     exact (show u.1 ≤ (t 1-d)/(D-t 0) by simpa [u,weightedProjectedSlope] using done).trans h1
   exact ⟨u.2,low.csInf_eq ▸ mem⟩
 
+/-- The minimum coordinate sum on the projected region is realized by a point. -/
+theorem projected_sum_witness {k : Type*} [Field k] (p : ℕ)
+    (M F : MvPowerSeries (Fin 3) k) (D d e : ℝ)
+    (bounds : ∀ x ∈ polyhedron p M F, d ≤ x 1 ∧ e ≤ x 2) (slice : ∃ x ∈ polyhedron p M F, x 0 < D) :
+    let P := projectedRegion (polyhedron p M F) D d e
+    ∃ v ∈ P, ∀ u ∈ P, v.1+v.2 ≤ u.1+u.2 := by
+  intro P
+  obtain ⟨x,hx,lt,_,least,_⟩ := projected_slope_attained p M F D (d+e)
+    (fun y hy => add_le_add (bounds y hy).1 (bounds y hy).2) slice
+  let v := ((x 1-d)/(D-x 0),(x 2-e)/(D-x 0))
+  have vm : v ∈ P := ⟨x,hx,lt,le_rfl,le_rfl⟩
+  have sum (z : Fin 3 → ℝ) : projectedSlope D (d+e) z = (z 1-d)/(D-z 0)+(z 2-e)/(D-z 0) := by
+    unfold projectedSlope; rw [← add_div]; ring
+  refine ⟨v,vm,?_⟩
+  rintro u ⟨y,hy,ly,h1,h2⟩
+  have h := least.2 (show projectedSlope D (d+e) y ∈ _ from ⟨y,hy,ly,rfl⟩)
+  rw [sum x,sum y] at h
+  exact h.trans (add_le_add h1 h2)
+
 /-- In the actual third blowup chart a transition from two to three
 boundary components strictly lowers gamma whenever the old gamma exceeds
 two. Equality at an old gamma at least two forces beta=2 and C=1. -/
@@ -131,16 +150,8 @@ theorem two_boundary_third_chart {k : Type*} [Field k] (p : ℕ) (hp : 1 < p)
   have nonempty := first_ordinate_section_nonempty p M F D d e (fun x hx => (bounds x hx).1) slice
   have law := projected_region_point_transform p hp M F M' F' D d e lin con
     (fun x hx => (bounds x hx).1) (fun x hx => (bounds x hx).2.2)
-  obtain ⟨x,hx,lt,_,least,_⟩ := projected_slope_attained p M F D (d+e)
-    (fun y hy => add_le_add (bounds y hy).1 (bounds y hy).2.1) slice
-  let v := ((x 1-d)/(D-x 0),(x 2-e)/(D-x 0))
-  have vm : v ∈ P := ⟨x,hx,lt,le_rfl,le_rfl⟩
-  have sum (z : Fin 3 → ℝ) : projectedSlope D (d+e) z = (z 1-d)/(D-z 0)+(z 2-e)/(D-z 0) := by
-    unfold projectedSlope; rw [← add_div]; ring
-  apply case_one_image law (fun u hu => projectedRegion_nonnegative (fun x hx => ⟨(bounds x hx).1,(bounds x hx).2.1⟩) hu) v vm _ nonempty
-  rintro u ⟨y,hy,ly,h1,h2⟩
-  have h := least.2 (show projectedSlope D (d+e) y ∈ _ from ⟨y,hy,ly,rfl⟩)
-  rw [sum x,sum y] at h
-  exact h.trans (add_le_add h1 h2)
+  obtain ⟨v,hv,least⟩ := projected_sum_witness p M F D d e (fun x hx => ⟨(bounds x hx).1,(bounds x hx).2.1⟩) slice
+  exact case_one_image law (fun u hu => projectedRegion_nonnegative (fun x hx => ⟨(bounds x hx).1,(bounds x hx).2.1⟩) hu)
+    v hv least nonempty
 
 end Resolution.ArtinSchreier

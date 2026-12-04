@@ -43,6 +43,18 @@ private theorem point_polyhedron_image (p : ℕ) (hp : 1 < p)
   · rintro ⟨x,hx,le⟩ C _ up inc
     exact up ((chartPoint_eq_pointImage x) ▸ le) (inc x hx)
 
+/-- The old transverse and total lower bounds become coordinate bounds
+throughout the third-chart polyhedron, including beyond the projection center. -/
+theorem point_chart_transverse_bounds (p : ℕ) (hp : 1 < p)
+    (M F M' F' : MvPowerSeries (Fin 3) k) (d δ : ℝ)
+    (lin : subst (chartVariable {0,1} 2) M = X 2^(p-1)*M')
+    (con : subst (chartVariable {0,1} 2) F = X 2^p*F')
+    (bounds : ∀ x ∈ polyhedron p M F, d ≤ x 1 ∧ δ ≤ x 0+x 1+x 2) :
+    ∀ y ∈ polyhedron p M' F', d ≤ y 1 ∧ δ-1 ≤ y 2 := by
+  intro y hy
+  obtain ⟨x,hx,le⟩ := (point_polyhedron_image p hp M F M' F' lin con y).mp hy
+  exact ⟨(bounds x hx).1.trans (le 1),(sub_le_sub_right (bounds x hx).2 1).trans (le 2)⟩
+
 /-- Project from first coordinate D onto the two transverse coordinates,
 with offsets d and e, and include the positive quadrant above each point. -/
 def projectedRegion (P : Set (Fin 3 → ℝ)) (D d e : ℝ) : Set (ℝ × ℝ) :=
