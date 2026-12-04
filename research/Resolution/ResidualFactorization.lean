@@ -3,37 +3,13 @@ Copyright (c) 2026 Resolution. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Chris Elliott (Resolution): formalization performed by Claude Fable 5.1
 -/
+import Hironaka.Scheme.IdealSheaf.Order.Basic
 import research.Resolution.ResidualBaseChange
 
 /-! Factorization of the global transform and its behavior away from the
-center (Stacks 0AHH). The stalk criterion for support is from
-resolutionorg/hironaka, Scheme/IdealSheaf/Order/Basic, revision 29f3df9. -/
+center (Stacks 0AHH). -/
 
 noncomputable section
-namespace AlgebraicGeometry.Scheme.IdealSheafData
-open IsLocalRing
-universe u
-variable {X : Scheme.{u}} (I : X.IdealSheafData) {x : X}
-
-/-- A point lies in the support `V(I)` exactly when the stalk ideal is proper, i.e. contained in
-the maximal ideal of `𝒪_{X,x}`: every section of `I` over an affine neighbourhood is a non-unit at
-`x` (Mathlib's `mem_zeroLocus_iff` and `Scheme.mem_basicOpen`). -/
-theorem mem_support_iff_stalkIdeal_le_maximalIdeal :
-    x ∈ I.support ↔ I.stalkIdeal x ≤ maximalIdeal (X.presheaf.stalk x) := by
-  obtain ⟨U, hxU⟩ := exists_affineOpens_mem x
-  rw [mem_support_iff_of_mem hxU, mem_zeroLocus_iff, stalkIdeal_eq_map_germ I U hxU,
-    Ideal.map_le_iff_le_comap]
-  constructor
-  · intro h f hf
-    rw [Ideal.mem_comap, mem_maximalIdeal, mem_nonunits_iff]
-    exact fun hu => h f hf ((Scheme.mem_basicOpen X f x hxU).mpr hu)
-  · intro h f hf hxf
-    have := h hf
-    rw [Ideal.mem_comap, mem_maximalIdeal, mem_nonunits_iff] at this
-    exact this ((Scheme.mem_basicOpen X f x hxU).mp hxf)
-
-end AlgebraicGeometry.Scheme.IdealSheafData
-
 namespace Resolution.Lipman
 open AlgebraicGeometry CategoryTheory IsLocalRing TopologicalSpace Scheme.IdealSheafData
 universe u
