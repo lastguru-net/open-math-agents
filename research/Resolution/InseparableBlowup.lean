@@ -31,7 +31,7 @@ theorem chart_product (T : Finset σ) (j : σ) (d : σ →₀ ℕ) :
   rfl
 
 omit [Fintype σ] [DecidableEq σ] in
-private theorem multiple_iff (p : ℕ) (d : σ →₀ ℕ) :
+theorem multiple_iff (p : ℕ) (d : σ →₀ ℕ) :
     (∃ e : σ →₀ ℕ, d = p • e) ↔ ∀ i, p ∣ d i := by
   constructor
   · rintro ⟨e,rfl⟩ i
